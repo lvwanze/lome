@@ -67,12 +67,14 @@ class AppDialog {
             title: title,
             content: content,
             actions: [
-              AppButton(
-                label: confirmText,
-                variant: AppButtonVariant.primary,
-                size: AppButtonSize.medium,
-                expand: true,
-                onPressed: () => Navigator.of(dialogContext).pop(),
+              Expanded(
+                child: AppButton(
+                  label: confirmText,
+                  variant: AppButtonVariant.primary,
+                  size: AppButtonSize.medium,
+                  expand: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
               ),
             ],
           ),
