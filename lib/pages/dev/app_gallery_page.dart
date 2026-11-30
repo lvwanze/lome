@@ -1,0 +1,322 @@
+import 'package:flutter/material.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_dialog.dart';
+import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_state_view.dart';
+import 'package:lome/widgets/app_toast.dart';
+
+/// 组件预览页（/gallery）。新组件先在这里自测，再进业务页面。
+class AppGalleryPage extends StatelessWidget {
+  const AppGalleryPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('组件预览'),
+        centerTitle: true,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppTextStyles.spacingL),
+        children: [
+          _section('按钮 · 样式', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                AppButton(
+                  label: '主要操作',
+                  onPressed: () => AppToast.info(context, '主要按钮'),
+                ),
+                AppButton(
+                  label: '次要操作',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => AppToast.info(context, '次要按钮'),
+                ),
+                AppButton(
+                  label: '幽灵按钮',
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => AppToast.info(context, '幽灵按钮'),
+                ),
+                AppButton(
+                  label: '危险操作',
+                  variant: AppButtonVariant.danger,
+                  onPressed: () => AppToast.warning(context, '危险按钮'),
+                ),
+              ],
+            ),
+          ]),
+          _section('按钮 · 尺寸与状态', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppButton(label: '大号', onPressed: () {}),
+                AppButton(
+                  label: '中号',
+                  size: AppButtonSize.medium,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: '小号',
+                  size: AppButtonSize.small,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: '带图标',
+                  icon: Icons.favorite_border_rounded,
+                  size: AppButtonSize.medium,
+                  onPressed: () {},
+                ),
+                const AppButton(label: '禁用'),
+                AppButton(
+                  label: '提交中',
+                  loading: true,
+                  size: AppButtonSize.medium,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ]),
+          _section('轻提示 AppToast', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                AppButton(
+                  label: '信息',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => AppToast.info(context, '这是一条普通提示'),
+                ),
+                AppButton(
+                  label: '成功',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => AppToast.success(context, '保存成功'),
+                ),
+                AppButton(
+                  label: '失败',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => AppToast.error(context, '网络开小差了，请重试'),
+                ),
+                AppButton(
+                  label: '警告',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => AppToast.warning(context, '还有内容未保存'),
+                ),
+              ],
+            ),
+          ]),
+          _section('弹窗 AppDialog', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                AppButton(
+                  label: '普通确认',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () async {
+                    final ok = await AppDialog.confirm(
+                      context,
+                      title: '保存修改？',
+                      content: '修改会同步给对方。',
+                      confirmText: '保存',
+                    );
+                    if (ok && context.mounted) {
+                      AppToast.success(context, '已保存');
+                    }
+                  },
+                ),
+                AppButton(
+                  label: '危险确认',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.danger,
+                  onPressed: () async {
+                    final ok = await AppDialog.confirm(
+                      context,
+                      title: '删除这封信？',
+                      content: '删除后不可恢复。',
+                      confirmText: '删除',
+                      destructive: true,
+                    );
+                    if (ok && context.mounted) {
+                      AppToast.success(context, '已删除');
+                    }
+                  },
+                ),
+                AppButton(
+                  label: '仅告知',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.secondary,
+                  onPressed:
+                      () => AppDialog.alert(
+                        context,
+                        title: '已发送',
+                        content: '对方会在你设定的时间收到这封信。',
+                      ),
+                ),
+              ],
+            ),
+          ]),
+          _section('三态 AppStateView', [
+            SizedBox(height: 180, child: AppStateView.loading()),
+            SizedBox(
+              height: 220,
+              child: AppStateView.empty(
+                message: '还没有留言\n去写下第一条吧',
+                icon: Icons.chat_bubble_outline_rounded,
+              ),
+            ),
+            SizedBox(
+              height: 260,
+              child: AppStateView.error(
+                onRetry: () => AppToast.info(context, '正在重试…'),
+              ),
+            ),
+          ]),
+          _section('页头 AppPageHeader（日历同款）', [
+            Container(
+              padding: const EdgeInsets.only(top: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: AppPageHeader(title: '日历', onBack: () {}, bottomGap: 8),
+            ),
+          ]),
+          _section('卡片 AppCard（玻璃卡）', [
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('今日记录', style: AppTextStyles.cardTitle),
+                  const SizedBox(height: 8),
+                  Text(
+                    '白 82% + 圆角 20 + 轻投影，和日历页卡片同一口径。',
+                    style: AppTextStyles.body,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppCard(
+              onTap: () => AppToast.info(context, '卡片可点击'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  const Icon(Icons.bar_chart_rounded, color: AppColors.sage),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('可点击卡片 · 周报', style: AppTextStyles.body),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textHint,
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          _section('文字规范 AppTextStyles（字体 / 字色）', [
+            _textSpec('heroTitle', 'Lome · 手写大标题', AppTextStyles.heroTitle),
+            _textSpec('heroDate', '12 月 25 日 · 手写日期', AppTextStyles.heroDate),
+            _textSpec('pageTitle', '页面大标题', AppTextStyles.pageTitle),
+            _textSpec('title', '区块标题', AppTextStyles.title),
+            _textSpec('dialogTitle', '弹窗标题', AppTextStyles.dialogTitle),
+            _textSpec('cardTitle', '卡片标题', AppTextStyles.cardTitle),
+            _textSpec('body', '正文：和 TA 的第 100 天', AppTextStyles.body),
+            _textSpec('caption', '辅助说明文字', AppTextStyles.caption),
+            _textSpec('navLabel', '导航标签', AppTextStyles.navLabel),
+          ]),
+          _section('色板 AppColors（低饱和）', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _swatch('primary', AppColors.primary),
+                _swatch('primarySoft', AppColors.primarySoft),
+                _swatch('secondary', AppColors.secondary),
+                _swatch('sage', AppColors.sage),
+                _swatch('sageSoft', AppColors.sageSoft),
+                _swatch('gold', AppColors.gold),
+                _swatch('goldSoft', AppColors.goldSoft),
+                _swatch('sky', AppColors.sky),
+                _swatch('sand', AppColors.sand),
+                _swatch('textPrimary', AppColors.textPrimary),
+                _swatch('textSecondary', AppColors.textSecondary),
+                _swatch('textHint', AppColors.textHint),
+                _swatch('success', AppColors.success),
+                _swatch('warning', AppColors.warning),
+                _swatch('error', AppColors.error),
+                _swatch('border', AppColors.border),
+              ],
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String title, List<Widget> children) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppTextStyles.title),
+        const SizedBox(height: 12),
+        ...children,
+        const SizedBox(height: AppTextStyles.spacingXL),
+      ],
+    );
+  }
+
+  Widget _textSpec(String name, String sample, TextStyle style) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: AppTextStyles.caption),
+          const SizedBox(height: 4),
+          Text(sample, style: style),
+        ],
+      ),
+    );
+  }
+
+  Widget _swatch(String name, Color color) {
+    return SizedBox(
+      width: 96,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(name, style: AppTextStyles.caption),
+          Text(_hex(color), style: AppTextStyles.caption),
+        ],
+      ),
+    );
+  }
+
+  String _hex(Color color) =>
+      '#${color.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0').substring(2)}';
+}
