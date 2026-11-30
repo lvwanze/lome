@@ -7,14 +7,6 @@ LOME 面向青年人，重点服务异地、高压力忙碌的挚友或恋人，
 
 ---
 
-## 📌 赛事选题匹配说明（传智杯 AI 创新应用赛道 / VibeCoding 挑战赛）
-
-本项目属于赛事推荐方向 **7. 数字孪生与轻量具身智能仿真** 的场景化落地：面向亲密关系痛点，搭建具备完整 CRUD 数据流转、异步留言与定时投递能力的 Flutter + 腾讯云开发跨端应用。
-
-依托 Vibe Coding 模式，借助大模型辅助完成全流程开发；仓库内保留逐功能迭代的 Git 提交历史与开发日志，保障开发链路可复现。
-
----
-
 ## 📜 复现性声明
 
 1. **真实开发过程**：本项目为团队真实 Vibe-Coding 协同开发产物，非直接复制完整开源项目。代码由 AI 辅助生成，全部经过人工阅读、审查、重构、Bug 调试，模块架构、业务逻辑、产品需求均由团队自主定义。
@@ -112,7 +104,21 @@ LOME 面向青年人，重点服务异地、高压力忙碌的挚友或恋人，
 - 后端 21 个单元/集成测试：`cd cloudbase && npm test`（全部通过，使用内存数据库替身，不触碰线上环境）
 - 共享代码一致性校验：`npm run check:common`、`npm run check:letters`
 - API 文档：`docs/calendar_api.md`（约 1000 行，日历模块接口）
-- 已知缺口：仓库内无 CI 与提交门禁；`flutter analyze` 现存 409 条告警（0 error / 16 warning / 393 info，其中 308 条为 `withOpacity` 弃用）；`dart format` 下 45 个 Dart 文件中 36 个不符合格式；`test/widget_test.dart` 为空文件
+- 已知缺口：仓库内无 CI 与提交门禁；`flutter analyze` 现存 402 条告警（0 error / 16 warning / 386 info，其中 301 条为 `withOpacity` 弃用）；`dart format` 下 51 个 Dart 文件中 31 个不符合格式；`test/widget_test.dart` 为空文件
+
+---
+
+## 🎨 设计规范与组件库
+
+组件库是全 App 视觉与交互的**唯一基准**，页面之间不互相抄样式。取值基准来自已实现的日历模块，整体为低饱和暖色系。
+
+- **设计令牌**（`lib/styles/`）：
+  - `app_colors.dart` — 唯一色板：暖白底、粉 / 玫瑰灰主色、暖棕文字灰阶、鼠尾草绿 / 暖金 / 淡蓝点缀、低饱和状态色、82% / 95% 白玻璃面
+  - `app_text_styles.dart` — 9 级字体（手写大标题 → 页面标题 → 弹窗 / 卡片标题 → 正文 → 辅助文字）与间距常量
+  - `app_motion.dart` — 动效时长（120–500ms，含 150ms 按压）与三条缓动曲线
+- **基础组件**（`lib/widgets/app_*.dart`）：`AppButton`（4 变体 × 3 尺寸、按压缩放回弹）、`AppToast`、`AppDialog`（含危险操作确认）、`AppStateView`（loading / empty / error 三态）、`AppCard`（玻璃卡）、`AppPageHeader`（页头）
+- **验收方式**：`flutter run -t lib/gallery_main.dart` 独立打开组件预览页（或运行主 App 后访问 `/gallery` 路由），按钮 / 提示 / 弹窗 / 三态 / 页头 / 卡片 / 字体 / 色板均可交互查看，改动以该页定稿为准
+- **使用约定**：页面禁止裸写 `Color(0xFF…)`、`Duration(...)`，禁止自造按钮 / 弹窗 / 提示条；缺组件先在 `/gallery` 补基础件再进业务页；组件体由组件库维护人统一修改
 
 ---
 
@@ -134,15 +140,16 @@ LOME 面向青年人，重点服务异地、高压力忙碌的挚友或恋人，
 
 ```text
 lome/
-├── lib/                            # Flutter 前端（45 个 .dart 文件）
+├── lib/                            # Flutter 前端（51 个 .dart 文件）
 │   ├── config/env.dart             # dotenv 读取封装（尚未接入启动流程）
 │   ├── models/                     # 4 个数据模型：api_response / calendar_models / message_model / user_model
-│   ├── pages/                      # 18 个业务页面（扁平目录，未按模块分子目录）
+│   ├── pages/                      # 19 个业务页面（扁平目录 + pages/dev 组件预览）
 │   ├── services/                   # 6 个服务：api/auth/letter_store/message_service/slow_letter_api + 遗留的 cloudbase_service
-│   ├── styles/                     # 3 个：颜色、字体、主题
+│   ├── styles/                     # 3 个设计令牌：颜色 app_colors / 字体 app_text_styles / 动效 app_motion
 │   ├── utils/                      # 3 个：app_constants、校验器等
-│   ├── widgets/                    # 9 个公共组件（含 widgets/login/）
-│   └── main.dart                   # 入口与命名路由表
+│   ├── widgets/                    # 13 个公共组件（组件库基础件 app_* / 信封 / 网络图，原 widgets/login 已删除）
+│   ├── gallery_main.dart           # 组件库预览独立入口（flutter run -t lib/gallery_main.dart）
+│   └── main.dart                   # 入口与命名路由表（含 /gallery 预览路由）
 │
 ├── cloudbase/                      # 腾讯云开发后端
 │   ├── functions/                  # 37 个云函数 + 6 份共享模块源文件
@@ -218,28 +225,31 @@ npm test
 
 ```bash
 cd cloudbase
-cp .env.example .env                                  # 填 ENV_ID / JWT_SECRET / LETTER_MASTER_KEYS
-node tools/slow-letter-cloud.js deploy <你的环境ID>
+# 先确认本机已登录 CloudBase MCP（部署脚本复用本机登录态）
+node tools/cloudbase-mcp-client.js status
+# 演示环境之外的环境需显式登记；全新环境若无法自动识别网关域名，再加 LOME_GATEWAY_DOMAIN
+LOME_ALLOWED_ENVS=<你的环境ID> node tools/slow-letter-cloud.js deploy <你的环境ID>
 ```
 
-部署前请注意三件事：
+部署脚本一条命令完成：9 个集合创建与 ADMINONLY 权限、全量 37 个云函数部署（环境变量缺失的 `JWT_SECRET` / `LETTER_MASTER_KEYS` 自动生成且不打印明文）、慢信维护函数定时触发器、33 条 HTTP 网关路由（`auth: false`，鉴权在函数内部执行）。
 
-1. `cloudbase/tools/slow-letter-cloud.js:107` 把允许的环境 ID 写死为演示环境，部署到自建环境需修改该处校验。
+部署前请注意：
+
+1. 环境白名单机制：默认只允许演示环境，其他环境必须用 `LOME_ALLOWED_ENVS=<envId>` 显式登记，防止误部署。
 2. 各函数目录内的 `common.js`、`slow_letter_*.js` 是**部署副本**：只改 `cloudbase/functions/` 根目录那份，再执行 `npm run sync:letters` 同步，避免副本漂移。
-3. 云数据库集合权限需设为仅管理端可读写；HTTP 网关路由当前为 `auth: false`，鉴权逻辑在函数内部执行。
+3. 前端未调用的旧函数（`messageReplyDelete` / `interaction` / `importantDayList`）只部署、不建路由；`LETTER_MASTER_KEYS` 只在 `letter*` 函数上配置。
 
 ### 步骤 5：指向你自己的后端并启动 App
 
-客户端尚未接入环境变量注入（`flutter_dotenv` 已在依赖里，但 `dotenv.load()` 未被调用），需手动修改硬编码地址：
-
-- `lib/utils/app_constants.dart:9` — **实际生效**的 HTTP 网关 `baseUrl`（`ApiService`、`SlowLetterApi` 都取这里）
-- `lib/services/cloudbase_service.dart:12-14` — 同样一份地址，但该文件在 `lib/` 内无任何引用，属遗留代码，改不改都不影响运行
-
-> 待改造项：地址应统一到一处，并用 `flutter run --dart-define=CLOUD_BASE_URL=...` 注入。
+`baseUrl` 已支持编译参数注入，默认指向演示环境，不需要改代码：
 
 ```bash
-flutter run
+flutter run --dart-define=CLOUD_BASE_URL=https://<你的环境域名>
 ```
+
+- `lib/utils/app_constants.dart` — 默认地址与接口路径的唯一入口（`ApiService`、`SlowLetterApi` 都取这里）
+- `lib/services/cloudbase_service.dart` — 同样一份地址，但该文件在 `lib/` 内无任何引用，属遗留代码，不影响运行
+- `flutter_dotenv` 仍在依赖中但未接入启动流程，当前环境注入统一走 `--dart-define`
 
 ### 复现说明
 
@@ -274,7 +284,8 @@ GitHub：[https://github.com/lvwanze/lome](https://github.com/lvwanze/lome)
 - **指导教师**：朱泰隆
 - **参赛者**：
   - 吕宛泽（队长、全栈开发）
-  团队成员（李卓、岳英昊、范嘉博、申金玄）
+  - 队内成员协助：李卓（组件库维护、聊天）、范嘉博（留言板）、岳英昊（慢信）、申金玄（设置 / 个人信息 / 引导页）
+
 ---
 
 ## 📄 声明
