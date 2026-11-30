@@ -21,6 +21,11 @@ class AppColors {
   static const Color textSecondary = Color(0xFF887882); // 灰紫棕：次级说明
   static const Color textHint = Color(0xFFC9C0C6); // 提示 / 占位
 
+  // ===== 主页（深色背景图）文字 =====
+  static const Color homeBackdrop = Color(0xFF1A1A2E); // 主页深色兜底背景
+  static const Color textOnDark = Color(0xFFFFFFFF); // 白：昵称 / 选中的导航标签
+  static const Color textOnDarkWarm = Color(0xFFEBD9D9); // 淡褐：云按钮文字（干杯 / 抱抱）
+
   // ===== 点缀色（与日历页同源） =====
   static const Color sage = Color(0xFFA8C9A8); // 鼠尾草绿：完成 / 分隔条
   static const Color sageSoft = Color(0xFFDEF9F0); // 薄荷：规划

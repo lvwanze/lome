@@ -239,6 +239,28 @@ class AppGalleryPage extends StatelessWidget {
             _textSpec('body', '正文：和 TA 的第 100 天', AppTextStyles.body),
             _textSpec('caption', '辅助说明文字', AppTextStyles.caption),
             _textSpec('navLabel', '导航标签', AppTextStyles.navLabel),
+            const SizedBox(height: 4),
+            Text('字色', style: AppTextStyles.caption),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _inkChip(
+                    'textOnDark · 白（主页）',
+                    '和 TA 的第 100 天',
+                    AppColors.textOnDark,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _inkChip(
+                    'textOnDarkWarm · 淡褐（主页）',
+                    '干杯 · 抱抱',
+                    AppColors.textOnDarkWarm,
+                  ),
+                ),
+              ],
+            ),
           ]),
           _section('色板 AppColors（低饱和）', [
             Wrap(
@@ -290,6 +312,36 @@ class AppGalleryPage extends StatelessWidget {
           Text(name, style: AppTextStyles.caption),
           const SizedBox(height: 4),
           Text(sample, style: style),
+        ],
+      ),
+    );
+  }
+
+  Widget _inkChip(String name, String sample, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.homeBackdrop,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            sample,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$name\n${_hex(color)}',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textOnDark.withValues(alpha: 0.6),
+            ),
+          ),
         ],
       ),
     );
