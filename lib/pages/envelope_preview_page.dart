@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:lome/pages/my_letters_page.dart';
 import 'package:lome/pages/slow_letter_open_page.dart';
 import 'package:lome/services/letter_store.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/envelope_template.dart';
 
 class EnvelopePreviewPage extends StatefulWidget {
@@ -28,13 +31,13 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   static const Color _inkGreen = Color(0xFF7F9A5E);
   static const Color _titleGreen = Color(0xFF9DBF8C);
   static const Color _softText = Color(0xFF8FA57F);
-  static const Color _noteYellow = Color(0xFFF8F0D3);
 
   late Letter _letter;
   List<Letter> _inTransitLetters = const [];
   int _inTransitIndex = -1;
   Timer? _ticker;
   double _envelopeScale = 1.0;
+  bool _openingLetter = false;
 
   @override
   void initState() {
@@ -53,6 +56,7 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   }
 
   void _onTapWithHaptic(VoidCallback action) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     if (Theme.of(context).platform == TargetPlatform.iOS ||
         Theme.of(context).platform == TargetPlatform.android) {
       HapticFeedback.lightImpact();
@@ -170,32 +174,18 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   Widget _buildTopBar() {
     return Row(
       children: [
-        GestureDetector(
-          onTap: () => _onTapWithHaptic(() => Navigator.pop(context)),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.55),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withOpacity(0.6)),
-              boxShadow: [
-                BoxShadow(
-                  color: _inkGreen.withOpacity(0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.arrow_back, size: 20, color: _softText),
-          ),
+        AppButton(
+          label: '返回',
+          icon: Icons.arrow_back,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => _onTapWithHaptic(() => Navigator.pop(context)),
         ),
         Expanded(
           child: Center(
             child: Text(
               '信封预览',
-              style: TextStyle(
-                fontSize: 15,
+              style: AppTextStyles.body.copyWith(
                 letterSpacing: 2,
                 color: _softText.withOpacity(0.95),
               ),
@@ -549,87 +539,66 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   }
 
   Widget _buildBottomNavBar() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppTextStyles.spacingS,
+      runSpacing: AppTextStyles.spacingS,
       children: [
-        _buildRoundButton(Icons.mail_outline, () => _openLetterList()),
-        GestureDetector(
-          onTap: () => _onTapWithHaptic(_handleEnvelopeTap),
-          child: Container(
-            width: 120,
-            height: 50,
-            decoration: BoxDecoration(
-              color: _noteYellow,
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Icon(
-                _letter.stage == LetterStage.delivered
-                    ? Icons.mark_email_unread_outlined
-                    : Icons.notifications_none,
-                color: const Color(0xFFC0B090),
-                size: 26,
-              ),
-            ),
-          ),
+        AppButton(
+          label: '信件列表',
+          icon: Icons.mail_outline,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => _onTapWithHaptic(_openLetterList),
         ),
-        _buildRoundButton(Icons.schedule, () => _showSnapshot()),
+        AppButton(
+          label: switch (_letter.stage) {
+            LetterStage.inTransit => '查看送达',
+            LetterStage.delivered => '拆信',
+            LetterStage.opened => '读信',
+          },
+          size: AppButtonSize.small,
+          onPressed: () => _onTapWithHaptic(_handleEnvelopeTap),
+        ),
+        AppButton(
+          label: '信件快照',
+          icon: Icons.schedule,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => _onTapWithHaptic(_showSnapshot),
+        ),
       ],
     );
   }
 
-  Widget _buildRoundButton(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: () => _onTapWithHaptic(onTap),
-      child: Container(
-        width: 45,
-        height: 45,
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.5),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.7)),
-        ),
-        child: Icon(icon, color: _softText.withOpacity(0.9), size: 20),
-      ),
-    );
-  }
-
   Future<void> _handleEnvelopeTap() async {
-    final stage = _letter.stage;
-    if (stage == LetterStage.inTransit) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '这封信还在路上，还有 ${_letter.remaining.inDays} 天 '
-            '${_letter.remaining.inHours % 24} 小时到达',
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _inkGreen.withOpacity(0.92),
-        ),
+    final letter = _letter;
+    if (letter.stage == LetterStage.inTransit) {
+      AppToast.info(
+        context,
+        '这封信还在路上，还有 ${letter.remaining.inDays} 天 '
+        '${letter.remaining.inHours % 24} 小时到达',
       );
       return;
     }
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder:
-            (_) => SlowLetterOpenPage(
-              letterId: _letter.id,
-              letterNo: _letter.code,
-              recipientLabel: _currentRecipient,
-            ),
-      ),
-    );
-    if (!mounted) return;
-    widget.onOpened?.call(_letter);
+    if (_openingLetter) return;
+    _openingLetter = true;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder:
+              (_) => SlowLetterOpenPage(
+                letterId: letter.id,
+                letterNo: letter.code,
+                recipientLabel: _currentRecipient,
+              ),
+        ),
+      );
+      if (mounted) widget.onOpened?.call(letter);
+    } finally {
+      _openingLetter = false;
+    }
   }
 
   void _showSnapshot() {
