@@ -2,17 +2,19 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lome/pages/envelope_preview_page.dart';
+import 'package:lome/pages/my_letters_page.dart';
+import 'package:lome/pages/slow_letter_editor_page.dart';
+import 'package:lome/pages/slow_letter_open_page.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/services/letter_store.dart';
 import 'package:lome/services/slow_letter_api.dart';
-
-// 引入队友写的列表页和预览页
-import 'package:lome/pages/envelope_preview_page.dart';
-import 'package:lome/pages/my_letters_page.dart';
-
-// 引入你的两个页面
-import 'package:lome/pages/slow_letter_open_page.dart';
-import 'package:lome/pages/slow_letter_editor_page.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_state_view.dart';
+import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/usage_guide_sheet.dart';
 
 class SlowMessageHomePage extends StatefulWidget {
   const SlowMessageHomePage({super.key});
@@ -22,17 +24,13 @@ class SlowMessageHomePage extends StatefulWidget {
 }
 
 class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
-  static const Color _inkGreen = Color(0xFF7F9A5E);
-  static const Color _titleGreen = Color(0xFF9DBF8C);
-  static const Color _softText = Color(0xFF8FA57F);
-  static const Color _paper = Color(0xFFFFFDF6);
-
   List<Letter> _letters = <Letter>[];
-  String _partnerName = 'Name';
+  String _partnerName = '对方';
   String _myName = '我';
-  double _backScale = 1.0;
   Map<String, dynamic>? _overviewCounts;
-  String? _loadError;
+  int _loadRequest = 0;
+  bool _hasLoadedLetters = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -42,25 +40,33 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   }
 
   Future<void> _loadLetters() async {
+    if (!mounted) return;
+    final request = ++_loadRequest;
+    if (_loadFailed) setState(() => _loadFailed = false);
     try {
       final letters = await LetterStore.load();
-      if (!mounted) return;
+      if (!mounted || request != _loadRequest) return;
       setState(() {
         _letters = letters;
-        _loadError = null;
+        _overviewCounts = null;
+        _hasLoadedLetters = true;
       });
       try {
         final overview = await SlowLetterApi.instance.overview();
-        if (mounted) {
+        if (mounted && request == _loadRequest) {
           setState(
             () => _overviewCounts = overview['counts'] as Map<String, dynamic>?,
           );
         }
       } catch (_) {
-        if (mounted) setState(() => _overviewCounts = null);
+        if (mounted && request == _loadRequest) {
+          setState(() => _overviewCounts = null);
+        }
       }
-    } catch (error) {
-      if (mounted) setState(() => _loadError = error.toString());
+    } catch (_) {
+      if (mounted && request == _loadRequest) {
+        setState(() => _loadFailed = true);
+      }
     }
   }
 
@@ -87,6 +93,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   }
 
   void _onTapWithHaptic(VoidCallback action) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     if (Theme.of(context).platform == TargetPlatform.iOS ||
         Theme.of(context).platform == TargetPlatform.android) {
       HapticFeedback.lightImpact();
@@ -94,24 +101,19 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
     action();
   }
 
-  // ============ 跳转队友的列表页 ============
   void _openLetters({required bool receivedOnly}) {
-    _onTapWithHaptic(() {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MyLettersPage(receivedOnly: receivedOnly),
-        ),
-      ).then((_) => _loadLetters());
-    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MyLettersPage(receivedOnly: receivedOnly),
+      ),
+    ).then((_) => _loadLetters());
   }
 
   // ============ 点击在途信件处理 ============
   Future<void> _openLatestIncomingInTransit(List<Letter> letters) async {
     if (letters.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('目前没有在途信件')));
+      AppToast.info(context, '目前没有在途信件');
       return;
     }
 
@@ -136,7 +138,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   }
 
   // ============ 跳转你的编辑器页面 ============
-  Future<void> _navigateToEditor({Map<String, dynamic>? existingRecord}) async {
+  Future<void> _navigateToEditor() async {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const SlowLetterEditorPage()),
@@ -148,9 +150,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   Future<void> _navigateToOpenLetter(Letter letter) async {
     // 拦截在途信件
     if (letter.stage == LetterStage.inTransit) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('信件还在路上，等一等吧~')));
+      AppToast.info(context, '信件还在路上，等一等吧~');
       return;
     }
 
@@ -190,12 +190,12 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
     final latest = LetterStore.latestReceived(_letters);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFA5D6A7),
+      backgroundColor: AppColors.sage,
       body: Stack(
         fit: StackFit.expand,
         children: [
           Image.asset('assets/images/slow_message_bg.png', fit: BoxFit.cover),
-          Container(color: Colors.white.withOpacity(0.06)),
+          Container(color: AppColors.surface.withValues(alpha: 0.06)),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -216,86 +216,86 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                           _buildTopBar(),
                           const SizedBox(height: 14),
                           _buildIntroBar(),
-                          if (_loadError != null) ...[
+                          if (_loadFailed) ...[
                             const SizedBox(height: 10),
-                            Material(
-                              color: const Color(0xFFFFFDF6),
-                              borderRadius: BorderRadius.circular(8),
-                              child: ListTile(
-                                dense: true,
-                                title: Text(_loadError!),
-                                trailing: IconButton(
-                                  tooltip: '重试',
-                                  onPressed: _loadLetters,
-                                  icon: const Icon(Icons.refresh),
-                                ),
-                              ),
+                            AppStateView.error(
+                              message: '慢信加载失败，请重试',
+                              onRetry: _loadLetters,
                             ),
                           ],
-                          const SizedBox(height: 14),
-                          _buildGroupCard(
-                            title: '$_partnerName 的信',
-                            children: [
-                              _buildListTile(
-                                title: '$_partnerName的在途信件',
-                                count: _count(
-                                  'receivedInTransit',
-                                  partnerInTransit.length,
+                          if (!_loadFailed && !_hasLoadedLetters)
+                            const AppStateView.loading(message: '正在加载慢信…'),
+                          if (_hasLoadedLetters) ...[
+                            const SizedBox(height: 14),
+                            _buildGroupCard(
+                              title: '$_partnerName 的信',
+                              children: [
+                                _buildListTile(
+                                  title: '$_partnerName的在途信件',
+                                  count: _count(
+                                    'receivedInTransit',
+                                    partnerInTransit.length,
+                                  ),
+                                  hint:
+                                      partnerInTransit.isEmpty
+                                          ? '暂时没有在路上的信'
+                                          : '最近一封 ${_formatDate(partnerInTransit.first.deliverAt)} 送达',
+                                  onTap:
+                                      () => _openLatestIncomingInTransit(
+                                        partnerInTransit,
+                                      ),
                                 ),
-                                hint:
-                                    partnerInTransit.isEmpty
-                                        ? '暂时没有在路上的信'
-                                        : '最近一封 ${_formatDate(partnerInTransit.first.deliverAt)} 送达',
-                                onTap:
-                                    () => _openLatestIncomingInTransit(
-                                      partnerInTransit,
-                                    ),
-                              ),
-                              _buildListDivider(),
-                              _buildListTile(
-                                title: '$_partnerName的历史信件',
-                                count: _count(
-                                  'receivedArchive',
-                                  partnerHistory.length,
+                                _buildListDivider(),
+                                _buildListTile(
+                                  title: '$_partnerName的历史信件',
+                                  count: _count(
+                                    'receivedArchive',
+                                    partnerHistory.length,
+                                  ),
+                                  hint:
+                                      partnerHistory.isEmpty
+                                          ? '还没有收到的信'
+                                          : '最近一封 ${_formatDate(partnerHistory.first.deliverAt)} 已到达',
+                                  onTap: () => _openLetters(receivedOnly: true),
                                 ),
-                                hint:
-                                    partnerHistory.isEmpty
-                                        ? '还没有收到的信'
-                                        : '最近一封 ${_formatDate(partnerHistory.first.deliverAt)} 已到达',
-                                onTap: () => _openLetters(receivedOnly: true),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 22),
-                          _buildReceivedLetterCard(latest),
-                          const SizedBox(height: 22),
-                          _buildGroupCard(
-                            title: '$_myName 的信',
-                            children: [
-                              _buildListTile(
-                                title: '我的在途信件',
-                                count: _count(
-                                  'sentInTransit',
-                                  myInTransit.length,
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            _buildReceivedLetterCard(latest),
+                            const SizedBox(height: 22),
+                            _buildGroupCard(
+                              title: '$_myName 的信',
+                              children: [
+                                _buildListTile(
+                                  title: '我的在途信件',
+                                  count: _count(
+                                    'sentInTransit',
+                                    myInTransit.length,
+                                  ),
+                                  hint:
+                                      myInTransit.isEmpty
+                                          ? '还没有寄出的信'
+                                          : '还有 ${_remaining(myInTransit.first.deliverAt)} 到达',
+                                  onTap:
+                                      () => _openLetters(receivedOnly: false),
                                 ),
-                                hint:
-                                    myInTransit.isEmpty
-                                        ? '还没有寄出的信'
-                                        : '还有 ${_remaining(myInTransit.first.deliverAt)} 到达',
-                                onTap: () => _openLetters(receivedOnly: false),
-                              ),
-                              _buildListDivider(),
-                              _buildListTile(
-                                title: '我的历史信件',
-                                count: _count('sentArchive', myHistory.length),
-                                hint:
-                                    myHistory.isEmpty
-                                        ? '还没有寄出的信'
-                                        : '共 ${myHistory.length} 封已到达',
-                                onTap: () => _openLetters(receivedOnly: false),
-                              ),
-                            ],
-                          ),
+                                _buildListDivider(),
+                                _buildListTile(
+                                  title: '我的历史信件',
+                                  count: _count(
+                                    'sentArchive',
+                                    myHistory.length,
+                                  ),
+                                  hint:
+                                      myHistory.isEmpty
+                                          ? '还没有寄出的信'
+                                          : '共 ${myHistory.length} 封已到达',
+                                  onTap:
+                                      () => _openLetters(receivedOnly: false),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 120),
                         ],
                       ),
@@ -306,10 +306,21 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
             ),
           ),
           Positioned(
-            bottom: 28,
+            bottom: 0,
             left: 0,
             right: 0,
-            child: Center(child: _buildWriteLetterButton()),
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: AppTextStyles.spacingL),
+              child: Center(
+                child: AppButton(
+                  label: '写一封信',
+                  icon: Icons.edit_outlined,
+                  size: AppButtonSize.medium,
+                  onPressed: () => _onTapWithHaptic(_navigateToEditor),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -327,61 +338,28 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   Widget _buildTopBar() {
     return Row(
       children: [
-        GestureDetector(
-          onTapDown: (_) => setState(() => _backScale = 0.92),
-          onTapUp: (_) => setState(() => _backScale = 1.0),
-          onTapCancel: () => setState(() => _backScale = 1.0),
-          onTap: () => _onTapWithHaptic(() => Navigator.pop(context)),
-          child: AnimatedScale(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.elasticOut,
-            scale: _backScale,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.55),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.60)),
-                boxShadow: [
-                  BoxShadow(
-                    color: _inkGreen.withOpacity(0.12),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: const Icon(Icons.arrow_back, size: 20, color: _titleGreen),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              label: '返回',
+              icon: Icons.arrow_back,
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.small,
+              onPressed: () => _onTapWithHaptic(() => Navigator.pop(context)),
             ),
           ),
         ),
-        const Expanded(
-          child: Center(
-            child: Text(
-              '慢信',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w600,
-                color: _titleGreen,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => _onTapWithHaptic(_showHelp),
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.35),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withOpacity(0.5)),
-            ),
-            child: Icon(
-              Icons.help_outline,
-              size: 20,
-              color: _titleGreen.withOpacity(0.9),
+        Text('慢信', style: AppTextStyles.title),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              label: '使用说明',
+              icon: Icons.help_outline,
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.small,
+              onPressed: () => _onTapWithHaptic(_showHelp),
             ),
           ),
         ),
@@ -397,26 +375,22 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.28),
+            color: AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: Colors.white.withOpacity(0.4)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.hourglass_bottom,
                 size: 15,
-                color: _softText.withOpacity(0.9),
+                color: AppColors.textSecondary,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   '慢信会走上几天才送达，等待本身也是信件的一部分。',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: Color(0xFF8FA57F),
-                  ),
+                  style: AppTextStyles.body,
                 ),
               ),
             ],
@@ -436,14 +410,14 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
         filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.16),
+            color: AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.35)),
-            boxShadow: [
+            border: Border.all(color: AppColors.border),
+            boxShadow: const [
               BoxShadow(
-                color: _inkGreen.withOpacity(0.10),
+                color: AppColors.shadow,
                 blurRadius: 12,
-                offset: const Offset(0, 6),
+                offset: Offset(0, 6),
               ),
             ],
           ),
@@ -452,14 +426,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1.5,
-                    color: _softText.withOpacity(0.8),
-                  ),
-                ),
+                child: Text(title, style: AppTextStyles.cardTitle),
               ),
               const SizedBox(height: 6),
               ...children,
@@ -473,10 +440,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   Widget _buildListDivider() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        height: 1,
-        color: const Color(0xFF7F9A5E).withOpacity(0.18),
-      ),
+      child: const Divider(height: 1, color: AppColors.border),
     );
   }
 
@@ -503,10 +467,8 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: _softText,
-                            fontWeight: FontWeight.w500,
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -517,14 +479,13 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.5),
+                          color: AppColors.sageSoft,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '$count 封',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: _softText.withOpacity(0.95),
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -535,15 +496,18 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                     hint,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _softText.withOpacity(0.75),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, size: 22, color: _titleGreen),
+            const Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: AppColors.secondary,
+            ),
           ],
         ),
       ),
@@ -553,31 +517,14 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   Widget _buildReceivedLetterCard(Letter? latest) {
     if (latest == null) {
       return Container(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.7),
+          color: AppColors.surfaceGlass,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withOpacity(0.6)),
+          border: Border.all(color: AppColors.border),
         ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.mark_email_unread_outlined,
-              size: 26,
-              color: _inkGreen.withOpacity(0.5),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '还没有收到信，等一等也会有好消息的。',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.6,
-                  color: _softText.withOpacity(0.85),
-                ),
-              ),
-            ),
-          ],
+        child: const AppStateView.empty(
+          message: '还没有收到信，等一等也会有好消息的。',
+          icon: Icons.mark_email_unread_outlined,
         ),
       );
     }
@@ -591,13 +538,13 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.82),
+          color: AppColors.surfaceGlass,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
-              color: _inkGreen.withOpacity(0.15),
+              color: AppColors.shadow,
               blurRadius: 14,
-              offset: const Offset(0, 6),
+              offset: Offset(0, 6),
             ),
           ],
         ),
@@ -614,15 +561,13 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                         height: 18,
                         decoration: BoxDecoration(
                           color:
-                              isDelivered
-                                  ? const Color(0xFFBFD8CB)
-                                  : const Color(0xFFC9D9E8),
+                              isDelivered ? AppColors.sageSoft : AppColors.sky,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           isDelivered ? Icons.check : Icons.schedule,
                           size: 11,
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -633,9 +578,8 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                               : '${latest.code} 已于 ${_formatDate(latest.deliverAt)} 送达',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF9AA79A),
-                            fontSize: 12,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -646,11 +590,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                     latest.title.isEmpty ? '一封慢信' : latest.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF7B8A74),
-                    ),
+                    style: AppTextStyles.cardTitle,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -659,11 +599,8 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                         : stage == LetterStage.opened
                         ? '已拆开过，再看看 →'
                         : '拆开看看 →',
-                    style: const TextStyle(
-                      color: Color(0xFFA8B5A2),
-                      fontSize: 12.5,
+                    style: AppTextStyles.navLabel.copyWith(
                       decoration: TextDecoration.underline,
-                      decorationColor: Color(0xFFA8B5A2),
                     ),
                   ),
                 ],
@@ -674,14 +611,14 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
               width: 88,
               height: 62,
               decoration: BoxDecoration(
-                color: const Color(0xFFE6F1EA),
+                color: AppColors.sageSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Center(
                 child: Icon(
                   Icons.mail_outline,
                   size: 34,
-                  color: Color(0xFFA8C4BA),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -691,172 +628,12 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
     );
   }
 
-  // ============ 写一封信按钮直接跳转你的编辑页 ============
-  Widget _buildWriteLetterButton() {
-    return GestureDetector(
-      onTap: () => _onTapWithHaptic(() => _navigateToEditor()),
-      child: Container(
-        width: 190,
-        height: 50,
-        decoration: BoxDecoration(
-          color: _paper,
-          borderRadius: BorderRadius.circular(25),
-          boxShadow: [
-            BoxShadow(
-              color: _inkGreen.withOpacity(0.18),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.edit_outlined, color: Color(0xFFA8B897), size: 20),
-            SizedBox(width: 8),
-            Text(
-              '写一封信',
-              style: TextStyle(
-                color: Color(0xFFA8B897),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 1,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showHelp() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) {
-        return _SheetFrame(
-          title: '慢信怎么用',
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _helpItem('在途信件', '还在路上的信，会显示预计送达时间和倒计时。'),
-              _helpItem('历史信件', '已经送达的信，点开就能读到里面的文字和图片。'),
-              _helpItem('写一封信', '选择寄送天数，写下想说的话，慢慢寄出去。'),
-              _helpItem('收到信后', '信封会变成可拆开状态，拆封时间会被记录下来。'),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _helpItem(String title, String body) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            margin: const EdgeInsets.only(top: 6),
-            decoration: const BoxDecoration(
-              color: _titleGreen,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF7B8A74),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  body,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.5,
-                    color: _softText.withOpacity(0.95),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SheetFrame extends StatelessWidget {
-  const _SheetFrame({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.72,
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F4E8).withOpacity(0.95),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: const Color(0xFF7F9A5E).withOpacity(0.25),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF7F9A5E).withOpacity(0.25),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF7F9A5E),
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Flexible(child: child),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _showHelp() {
+    return showUsageGuide(context, '慢信怎么用', const [
+      (title: '在途信件', body: '还在路上的信，会显示预计送达时间和倒计时。'),
+      (title: '历史信件', body: '已经送达的信，点开就能读到里面的文字和图片。'),
+      (title: '写一封信', body: '选择寄送天数，写下想说的话，慢慢寄出去。'),
+      (title: '收到信后', body: '信封会变成可拆开状态，拆封时间会被记录下来。'),
+    ]);
   }
 }

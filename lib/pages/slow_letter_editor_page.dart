@@ -11,7 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/slow_letter_api.dart';
+import '../styles/app_colors.dart';
+import '../styles/app_text_styles.dart';
 import '../utils/app_constants.dart';
+import '../widgets/app_button.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/app_state_view.dart';
+import '../widgets/app_toast.dart';
 
 class SlowLetterEditorPage extends StatefulWidget {
   const SlowLetterEditorPage({super.key});
@@ -42,8 +48,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   static const Color _textColor = Color(0xFFC0A9A6);
 
   static const Color _darkTextColor = Color(0xFF8F8070);
-
-  static const Color _buttonColor = Color(0xFFDDD4C7);
 
   static const Color _borderColor = Color(0xFFF2EAE5);
 
@@ -86,6 +90,8 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   String _selectedEnvelope = 'envelope_default_v1';
 
   bool _uploadingImage = false;
+
+  bool _confirmingSend = false;
 
   bool _sending = false;
 
@@ -247,7 +253,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       _draftChanged = false;
     } catch (_) {
       if (mounted) {
-        _showMessage('草稿保存失败，请检查设备存储权限');
+        _showMessage('草稿保存失败，请检查设备存储权限', type: AppToastType.error);
       }
     }
   }
@@ -285,6 +291,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       if (file == null) return;
 
       final bytes = await file.readAsBytes();
+      if (!mounted) return;
 
       if (bytes.length > _maxImageBytes) {
         _showMessage('图片不能超过 2 MiB，请选择较小的图片');
@@ -316,7 +323,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
       await _uploadImage(bytes: bytes, mimeType: mimeType);
     } catch (_) {
-      _showMessage('选择图片失败，请重试');
+      _showMessage('选择图片失败，请重试', type: AppToastType.error);
     }
   }
 
@@ -345,7 +352,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         _attachmentId = attachmentId;
       });
 
-      _showMessage('图片已添加');
+      _showMessage('图片已添加', type: AppToastType.success);
     } catch (e) {
       if (!mounted) return;
 
@@ -353,7 +360,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         _attachmentId = null;
       });
 
-      _showMessage('图片上传失败，请重新选择');
+      _showMessage('图片上传失败，请重新选择', type: AppToastType.error);
     } finally {
       if (mounted) {
         setState(() {
@@ -402,10 +409,10 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: _darkTextColor,
-              onPrimary: Colors.white,
-              surface: _panelColor,
-              onSurface: _darkTextColor,
+              primary: AppColors.primary,
+              onPrimary: AppColors.textPrimary,
+              surface: AppColors.surfaceSheet,
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -428,10 +435,10 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: _darkTextColor,
-              onPrimary: Colors.white,
-              surface: _panelColor,
-              onSurface: _darkTextColor,
+              primary: AppColors.primary,
+              onPrimary: AppColors.textPrimary,
+              surface: AppColors.surfaceSheet,
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -544,9 +551,9 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               decoration: BoxDecoration(
-                color: _panelColor,
+                color: AppColors.surfaceSheet,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: _borderColor),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -555,19 +562,12 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: _darkTextColor.withValues(alpha: 0.25),
+                      color: AppColors.textSecondary.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    '选择${item.title}',
-                    style: const TextStyle(
-                      color: _darkTextColor,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text('选择${item.title}', style: AppTextStyles.dialogTitle),
                   const SizedBox(height: 16),
                   Flexible(
                     child: GridView.builder(
@@ -806,7 +806,9 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Future<void> _confirmSend() async {
-    if (_sending || _uploadingImage) return;
+    if (_confirmingSend || _sending || _uploadingImage || _restoringDraft) {
+      return;
+    }
 
     final error = _validateForm();
 
@@ -815,56 +817,20 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: _panelColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: const Text(
-            '确认寄出这封信？',
-            style: TextStyle(
-              color: _darkTextColor,
-              fontSize: 21,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          content: const Text(
-            '寄出后将无法修改、撤回或删除。\n\n'
-            '请确认信件内容和预计送达时间。',
-            style: TextStyle(color: _textColor, fontSize: 15, height: 1.8),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text(
-                '再检查一下',
-                style: TextStyle(color: _darkTextColor),
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _buttonColor,
-                foregroundColor: _darkTextColor,
-              ),
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('确认寄出'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    await _sendLetter();
+    _confirmingSend = true;
+    try {
+      final confirmed = await AppDialog.confirm(
+        context,
+        title: '确认寄出这封信？',
+        content: '寄出后将无法修改、撤回或删除。\n\n请确认信件内容和预计送达时间。',
+        confirmText: '确认寄出',
+        cancelText: '再检查一下',
+        barrierDismissible: false,
+      );
+      if (confirmed && mounted) await _sendLetter();
+    } finally {
+      _confirmingSend = false;
+    }
   }
 
   // ============================================================
@@ -872,33 +838,34 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Future<void> _sendLetter() async {
-    final token = await _getToken();
-
-    if (token == null || token.isEmpty) {
-      _showMessage('登录状态已失效，请重新登录');
-      return;
-    }
-
-    late final User user;
-    try {
-      user = await AuthService().getUserInfo();
-    } catch (_) {
-      _showMessage('无法确认绑定对象，请检查网络后重试');
-      return;
-    }
-    final expectedPartnerId = user.partnerId;
-    if (!user.isBound ||
-        expectedPartnerId == null ||
-        expectedPartnerId.isEmpty) {
-      _showMessage('请先完成绑定，再寄出慢信');
-      return;
-    }
-
     setState(() {
       _sending = true;
     });
 
     try {
+      final token = await _getToken();
+      if (!mounted) return;
+      if (token == null || token.isEmpty) {
+        _showMessage('登录状态已失效，请重新登录');
+        return;
+      }
+
+      late final User user;
+      try {
+        user = await AuthService().getUserInfo();
+      } catch (_) {
+        _showMessage('无法确认绑定对象，请检查网络后重试', type: AppToastType.error);
+        return;
+      }
+      if (!mounted) return;
+      final expectedPartnerId = user.partnerId;
+      if (!user.isBound ||
+          expectedPartnerId == null ||
+          expectedPartnerId.isEmpty) {
+        _showMessage('请先完成绑定，再寄出慢信');
+        return;
+      }
+
       _pendingRequestId ??= _generateUuid();
       // 先保存当前草稿。
       await _saveDraft();
@@ -939,58 +906,11 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
       if (!mounted) return;
 
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return AlertDialog(
-            backgroundColor: _panelColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.mark_email_read_outlined,
-                  size: 56,
-                  color: _darkTextColor,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  '信件已经寄出',
-                  style: TextStyle(
-                    color: _darkTextColor,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _formatLetterNo(letterNo),
-                  style: const TextStyle(color: _textColor, fontSize: 19),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  '愿这份心意，在约定的时间抵达。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _textColor, height: 1.7),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                },
-                child: const Text(
-                  '完成',
-                  style: TextStyle(color: _darkTextColor),
-                ),
-              ),
-            ],
-          );
-        },
+      await AppDialog.alert(
+        context,
+        title: '信件已经寄出',
+        content: '${_formatLetterNo(letterNo)}\n\n愿这份心意，在约定的时间抵达。',
+        confirmText: '完成',
       );
 
       if (mounted) {
@@ -998,7 +918,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       }
     } catch (e) {
       if (mounted) {
-        _showMessage('寄出失败：$e');
+        _showMessage('寄出失败：$e', type: AppToastType.error);
       }
     } finally {
       if (mounted) {
@@ -1035,19 +955,12 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // 16. 提示信息
   // ============================================================
 
-  void _showMessage(String message) {
+  void _showMessage(
+    String message, {
+    AppToastType type = AppToastType.warning,
+  }) {
     if (!mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: _darkTextColor,
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-        ),
-      );
+    AppToast.show(context, message, type: type);
   }
 
   // ============================================================
@@ -1078,7 +991,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
           // 背景浅色遮罩，让主面板更突出。
           Positioned.fill(
-            child: ColoredBox(color: Colors.white.withValues(alpha: 0.08)),
+            child: ColoredBox(color: AppColors.surface.withValues(alpha: 0.08)),
           ),
 
           SafeArea(
@@ -1112,10 +1025,8 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
           if (_restoringDraft)
             Positioned.fill(
               child: ColoredBox(
-                color: Colors.white.withValues(alpha: 0.45),
-                child: const Center(
-                  child: CircularProgressIndicator(color: _darkTextColor),
-                ),
+                color: AppColors.surface.withValues(alpha: 0.45),
+                child: const AppStateView.loading(message: '正在恢复草稿…'),
               ),
             ),
         ],
@@ -1132,32 +1043,15 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
       child: Row(
         children: [
-          Material(
-            color: Colors.white.withValues(alpha: 0.55),
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () async {
-                if (_draftChanged) {
-                  await _saveDraft();
-                }
-
-                if (mounted) {
-                  Navigator.of(context).maybePop();
-                }
-              },
-              child: const SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                  color: Color(0xFF8FA57F),
-                ),
-              ),
-            ),
+          AppButton(
+            label: '返回',
+            icon: Icons.arrow_back,
+            size: AppButtonSize.medium,
+            variant: AppButtonVariant.ghost,
+            onPressed: () async {
+              if (_draftChanged) await _saveDraft();
+              if (mounted) Navigator.of(context).maybePop();
+            },
           ),
         ],
       ),
@@ -1251,7 +1145,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
             const Center(
               child: Icon(
                 Icons.image_outlined,
-                color: Color(0xFFF5F0EC),
+                color: AppColors.sand,
                 size: 100,
               ),
             ),
@@ -1260,13 +1154,17 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
             Positioned(
               top: 12,
               right: 12,
-              child: Material(
-                color: Colors.white.withValues(alpha: 0.88),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  onPressed: _removeImage,
-                  icon: const Icon(Icons.close_rounded, color: _darkTextColor),
-                  tooltip: '移除图片',
+              child: DecoratedBox(
+                decoration: const ShapeDecoration(
+                  color: AppColors.surfaceSheet,
+                  shape: StadiumBorder(),
+                ),
+                child: AppButton(
+                  label: '移除图片',
+                  icon: Icons.close_rounded,
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.small,
+                  onPressed: _sending || _uploadingImage ? null : _removeImage,
                 ),
               ),
             ),
@@ -1275,46 +1173,18 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
             alignment: Alignment.bottomCenter,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: Colors.white.withValues(alpha: 0.94),
-                elevation: 2,
-                shadowColor: Colors.black12,
-                borderRadius: BorderRadius.circular(36),
-                child: InkWell(
-                  onTap: _pickImage,
-                  borderRadius: BorderRadius.circular(36),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.camera_alt_rounded,
-                          size: 31,
-                          color: _darkTextColor,
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Text(
-                            _uploadingImage
-                                ? '正在上传图片...'
-                                : _imageBytes == null
-                                ? '更换图片（最多1张）'
-                                : '重新选择图片',
-                            style: const TextStyle(
-                              color: _textColor,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              child: AppButton(
+                label:
+                    _uploadingImage
+                        ? '正在上传图片…'
+                        : _imageBytes == null
+                        ? '添加图片（最多 1 张）'
+                        : '重新选择图片',
+                icon: Icons.camera_alt_rounded,
+                variant: AppButtonVariant.secondary,
+                size: AppButtonSize.medium,
+                loading: _uploadingImage,
+                onPressed: _sending ? null : _pickImage,
               ),
             ),
           ),
@@ -1630,57 +1500,20 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Widget _buildArriveTimeCard() {
-    return Material(
-      color: _cardColor,
-      elevation: 2,
-      shadowColor: Colors.black12,
-      borderRadius: BorderRadius.circular(32),
-      child: InkWell(
-        onTap: _selectArriveTime,
-        borderRadius: BorderRadius.circular(32),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 126),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: _darkTextColor,
-                size: 48,
-              ),
-              const SizedBox(width: 22),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      '预计送达时间',
-                      style: TextStyle(color: _textColor, fontSize: 18),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _arriveAt == null
-                          ? '请选择送达时间'
-                          : _formatDateTime(_arriveAt!),
-                      style: const TextStyle(
-                        color: _textColor,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: _darkTextColor,
-                size: 35,
-              ),
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('预计送达时间', style: AppTextStyles.cardTitle),
+        const SizedBox(height: AppTextStyles.spacingS),
+        AppButton(
+          label: _arriveAt == null ? '选择送达时间' : _formatDateTime(_arriveAt!),
+          icon: Icons.calendar_month_outlined,
+          variant: AppButtonVariant.secondary,
+          size: AppButtonSize.medium,
+          expand: true,
+          onPressed: _sending ? null : _selectArriveTime,
         ),
-      ),
+      ],
     );
   }
 
@@ -1689,49 +1522,12 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Widget _buildSendButton() {
-    return Material(
-      color: _buttonColor,
-      elevation: 2,
-      shadowColor: Colors.black12,
-      borderRadius: BorderRadius.circular(50),
-      child: InkWell(
-        onTap: _sending || _uploadingImage ? null : _confirmSend,
-        borderRadius: BorderRadius.circular(50),
-        child: Container(
-          height: 82,
-          alignment: Alignment.center,
-          child:
-              _sending
-                  ? const SizedBox(
-                    width: 27,
-                    height: 27,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: _textColor,
-                    ),
-                  )
-                  : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.send_outlined,
-                        color: Color(0xFFF8F5F0),
-                        size: 34,
-                      ),
-                      const SizedBox(width: 20),
-                      Text(
-                        _uploadingImage ? '图片上传中' : '寄出',
-                        style: const TextStyle(
-                          color: _textColor,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 3,
-                        ),
-                      ),
-                    ],
-                  ),
-        ),
-      ),
+    return AppButton(
+      label: _uploadingImage ? '图片上传中' : '寄出',
+      icon: Icons.send_outlined,
+      loading: _sending,
+      expand: true,
+      onPressed: _uploadingImage || _restoringDraft ? null : _confirmSend,
     );
   }
 

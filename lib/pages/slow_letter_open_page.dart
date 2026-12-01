@@ -1,6 +1,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_state_view.dart';
 
 import '../services/slow_letter_api.dart';
 
@@ -211,7 +215,7 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
           final paperWidth =
               math.min(envelopeWidth * 0.68, maxPaperHeight / 1.72).toDouble();
           final paperHeight = paperWidth * 1.72;
-            final paperStartOffset = paperHeight * 1.8;
+          final paperStartOffset = paperHeight * 1.8;
 
           return Stack(
             fit: StackFit.expand,
@@ -230,31 +234,31 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
               // 翻盖打开到 90° 后，切换到信纸后方。
               if (_flapIsBehind)
                 Positioned(
-                left: envelopeLeft - envelopeWidth * 0.04,
-                width: envelopeWidth * 1.08,
-                bottom: -envelopeHeight * 0.12,
-                height: envelopeHeight * 1.08,
-                child: AnimatedBuilder(
-                  animation: _flapAnimation,
-                  builder: (context, child) {
-                    return Transform(
-                      alignment: Alignment.topCenter,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.001)
-                        ..rotateX(-math.pi * _flapAnimation.value),
-                      child: child,
-                    );
-                  },
-                  child: Transform.rotate(
-                    angle: math.pi,
-                    child: Image.asset(
-                      'assets/images/纯色信封后层底形 · 上半部分.png',
-                      fit: BoxFit.fill,
+                  left: envelopeLeft - envelopeWidth * 0.04,
+                  width: envelopeWidth * 1.08,
+                  bottom: -envelopeHeight * 0.12,
+                  height: envelopeHeight * 1.08,
+                  child: AnimatedBuilder(
+                    animation: _flapAnimation,
+                    builder: (context, child) {
+                      return Transform(
+                        alignment: Alignment.topCenter,
+                        transform:
+                            Matrix4.identity()
+                              ..setEntry(3, 2, 0.001)
+                              ..rotateX(-math.pi * _flapAnimation.value),
+                        child: child,
+                      );
+                    },
+                    child: Transform.rotate(
+                      angle: math.pi,
+                      child: Image.asset(
+                        'assets/images/纯色信封后层底形 · 上半部分.png',
+                        fit: BoxFit.fill,
+                      ),
                     ),
                   ),
                 ),
-              ),
-
 
               // 第二阶段：翻盖打开后，信纸才开始向上抽出。
               AnimatedBuilder(
@@ -365,7 +369,6 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
                 ),
               ),
 
-
               // 信封底形始终位于信纸前方，遮挡信纸下端。
               Positioned(
                 left: envelopeLeft,
@@ -378,34 +381,34 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
                 ),
               ),
 
-
               // 初始状态及翻盖翻转前半段：翻盖位于信纸前方。
               if (!_flapIsBehind)
                 Positioned(
-                left: envelopeLeft - envelopeWidth * 0.04,
-                width: envelopeWidth * 1.08,
-                bottom: -envelopeHeight * 0.08,
-                height: envelopeHeight * 1.08,
-                child: AnimatedBuilder(
-                  animation: _flapAnimation,
-                  builder: (context, child) {
-                    return Transform(
-                      alignment: Alignment.topCenter,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.001)
-                        ..rotateX(-math.pi * _flapAnimation.value),
-                      child: child,
-                    );
-                  },
-                  child: Transform.rotate(
-                    angle: math.pi,
-                    child: Image.asset(
-                      'assets/images/纯色信封后层底形 · 上半部分.png',
-                      fit: BoxFit.fill,
+                  left: envelopeLeft - envelopeWidth * 0.04,
+                  width: envelopeWidth * 1.08,
+                  bottom: -envelopeHeight * 0.08,
+                  height: envelopeHeight * 1.08,
+                  child: AnimatedBuilder(
+                    animation: _flapAnimation,
+                    builder: (context, child) {
+                      return Transform(
+                        alignment: Alignment.topCenter,
+                        transform:
+                            Matrix4.identity()
+                              ..setEntry(3, 2, 0.001)
+                              ..rotateX(-math.pi * _flapAnimation.value),
+                        child: child,
+                      );
+                    },
+                    child: Transform.rotate(
+                      angle: math.pi,
+                      child: Image.asset(
+                        'assets/images/纯色信封后层底形 · 上半部分.png',
+                        fit: BoxFit.fill,
+                      ),
                     ),
                   ),
                 ),
-              ),
               Positioned(
                 left: envelopeLeft,
                 width: envelopeWidth,
@@ -480,9 +483,7 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
                             child: Transform.translate(
                               offset: Offset(
                                 0,
-                                envelopeHeight *
-                                    0.28 *
-                                    _sealAnimation.value,
+                                envelopeHeight * 0.28 * _sealAnimation.value,
                               ),
                               child: Transform.rotate(
                                 angle: 0.55 * _sealAnimation.value,
@@ -503,70 +504,41 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
               Positioned(
                 top: MediaQuery.of(context).padding.top + 18,
                 left: 20,
-                child: GestureDetector(
-                  onTap: () => Navigator.maybePop(context),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.60),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF7F9A5E,
-                          ).withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back,
-                      color: Color(0xFF8FA57F),
-                      size: 20,
-                    ),
-                  ),
+                child: AppButton(
+                  label: '返回',
+                  icon: Icons.arrow_back,
+                  size: AppButtonSize.small,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => Navigator.maybePop(context),
                 ),
               ),
               if (_contentLoading || _readInProgress)
-                const Center(
-                  child: CircularProgressIndicator(color: _textColor),
+                AppStateView.loading(
+                  message: _contentLoading ? '正在获取信件…' : '正在确认已读…',
                 ),
-              if (errorMessage != null)
+              if (errorMessage != null && !_contentLoading && !_readInProgress)
                 Positioned(
-                  left: 24,
-                  right: 24,
+                  left: AppTextStyles.spacingXL,
+                  right: AppTextStyles.spacingXL,
                   top: MediaQuery.of(context).padding.top + 82,
-                  child: Material(
-                    color: const Color(0xFFFFFDF6),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            errorMessage,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: _textColor),
-                          ),
-                          TextButton.icon(
-                            onPressed:
-                                _contentLoading || _readInProgress
-                                    ? null
-                                    : _loadError != null
+                  bottom: AppTextStyles.spacingM,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: Material(
+                          color: AppColors.surfaceSheet,
+                          borderRadius: BorderRadius.circular(16),
+                          child: AppStateView.error(
+                            message: errorMessage,
+                            retryText: _loadError != null ? '重试获取信件' : '重试确认已读',
+                            onRetry:
+                                _loadError != null
                                     ? _loadLetterContent
                                     : _acknowledgeRead,
-                            icon: const Icon(Icons.refresh),
-                            label: Text(
-                              _loadError != null ? '重试获取信件' : '重试确认已读',
-                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
