@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:lome/services/message_service.dart';
-import 'package:lome/services/auth_service.dart';
 import 'package:lome/models/message_model.dart';
 import 'package:lome/pages/message_detail_page.dart';
 import 'package:lome/pages/message_editor_page.dart';
-import 'package:lome/widgets/app_network_image.dart';
+import 'package:lome/services/auth_service.dart';
+import 'package:lome/services/message_service.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_state_view.dart';
 
 class MessageBoardPage extends StatefulWidget {
   const MessageBoardPage({super.key});
@@ -15,617 +21,438 @@ class MessageBoardPage extends StatefulWidget {
 
 class _MessageBoardPageState extends State<MessageBoardPage> {
   final List<Message> _messages = [];
-  bool _isLoading = true;
+  bool _isLoading = false;
   bool _hasMore = true;
   int? _nextCursor;
+  int _requestId = 0;
+  String? _error;
   String _currentTab = 'mine';
   String _partnerName = 'Ta';
+  bool _showWeeklySummary = false;
+  bool _openingPage = false;
+
+  bool get _isMine => _currentTab == 'mine';
 
   @override
   void initState() {
     super.initState();
     _loadPartnerName();
     _loadMessages();
-    _markAllRead();
   }
 
-  // ============ 获取伴侣昵称 ============
   Future<void> _loadPartnerName() async {
     try {
       final user = await AuthService().getUserInfo();
-      if (mounted) {
-        setState(() {
-          _partnerName = user.partnerNickname ?? 'Ta';
-        });
+      final name = user.partnerNickname;
+      if (mounted && name != null && name.isNotEmpty) {
+        setState(() => _partnerName = name);
       }
-      print('【留言板】伴侣昵称: $_partnerName');
-    } catch (e) {
-      print('【留言板】获取伴侣昵称失败: $e');
+    } catch (_) {
+      // 昵称不可用时，标签继续使用默认称呼。
     }
   }
 
-  // ============ 数据加载 ============
   Future<void> _loadMessages({bool refresh = false}) async {
-    if (refresh) {
-      setState(() {
+    if (!refresh && (_isLoading || !_hasMore)) return;
+    final requestId = ++_requestId;
+    setState(() {
+      if (refresh) {
         _messages.clear();
         _nextCursor = null;
         _hasMore = true;
-      });
-    }
-    if (!_hasMore) return;
-    setState(() => _isLoading = true);
-
+      }
+      _error = null;
+      _isLoading = true;
+    });
     try {
       final response = await MessageService.getList(
         type: _currentTab,
-        pageSize: 20,
         cursor: _nextCursor,
       );
-
-      if (response['code'] == 0) {
-        final data = response['data'];
-        final list = (data['list'] as List?)?.map((e) => Message.fromJson(e)).toList() ?? [];
-        setState(() {
-          _messages.addAll(list);
-          _hasMore = data['hasMore'] ?? false;
-          _nextCursor = data['nextCursor'];
-          _isLoading = false;
-        });
-      } else {
+      // 切换标签或刷新以后，旧请求即使后到，也不能写进当前列表。
+      if (!mounted || requestId != _requestId) return;
+      if (response['code'] != 0) {
+        setState(() => _error = response['message'] ?? '留言加载失败，请重试');
+        return;
+      }
+      final data = response['data'];
+      final list =
+          (data['list'] as List).map((item) => Message.fromJson(item)).toList();
+      setState(() {
+        _messages.addAll(list);
+        _hasMore =
+            data['hasMore'] == true &&
+            data['nextCursor'] != null &&
+            data['nextCursor'] != _nextCursor;
+        _nextCursor = data['nextCursor'];
+      });
+    } catch (_) {
+      if (mounted && requestId == _requestId) {
+        setState(() => _error = '留言加载失败，请检查网络');
+      }
+    } finally {
+      if (mounted && requestId == _requestId) {
         setState(() => _isLoading = false);
       }
-    } catch (e) {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _markAllRead() async {
-    try {
-      await MessageService.markAllRead();
-    } catch (e) {
-      // 静默失败
     }
   }
 
   void _switchTab(String tab) {
     if (_currentTab == tab) return;
-    setState(() {
-      _currentTab = tab;
-      _messages.clear();
-      _nextCursor = null;
-      _hasMore = true;
-    });
-    _loadMessages();
+    _currentTab = tab;
+    _loadMessages(refresh: true);
   }
 
-  void _navigateToEditor() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const NewMessagePage()),
-    ).then((result) {
-      if (result == true) {
-        _loadMessages(refresh: true);
-      }
-    });
+  Future<void> _navigateToEditor() async {
+    if (_openingPage) return;
+    _openingPage = true;
+    final bool? saved;
+    try {
+      saved = await Navigator.of(
+        context,
+      ).push<bool>(MaterialPageRoute(builder: (_) => const NewMessagePage()));
+    } finally {
+      _openingPage = false;
+    }
+    if (mounted && saved == true) {
+      _currentTab = 'mine';
+      await _loadMessages(refresh: true);
+    }
   }
-  void _navigateToDetail(Message message) async {
-  final result = await Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => MessageDetailPage(message: message)),
-  );
 
-  if (result == true) {
-    setState(() {
-      final index = _messages.indexWhere((m) => m.id == message.id);
-      if (index != -1) {
-        _messages[index] = message.copyWith(isRead: true);
-      }
-    });
+  void _updateMessage(Message message) {
+    if (!mounted) return;
+    final index = _messages.indexWhere((item) => item.id == message.id);
+    if (index != -1) setState(() => _messages[index] = message);
   }
-}
-  // ============ 查看图片 ============
-  void _showImagePreview(String imageUrl) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: AppNetworkImage(
-                  imageUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (ctx, error, stack) {
-                    return const Icon(
-                      Icons.broken_image,
-                      size: 80,
-                      color: Colors.grey,
-                    );
-                  },
-                ),
+
+  Future<void> _navigateToDetail(Message message) async {
+    if (_openingPage) return;
+    _openingPage = true;
+    final isMine = _isMine;
+    final bool? changed;
+    try {
+      changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder:
+              (_) => MessageDetailPage(
+                message: message,
+                isMine: isMine,
+                onMessageChanged: _updateMessage,
               ),
-            ),
-          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBackButton(VoidCallback onTap) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: onTap,
-      child: Container(
-        width: 48,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF6EFE4).withOpacity(0.16),
-          border: Border.all(
-            color: const Color(0xFFF6EFE4).withOpacity(0.28),
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D000000),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-              spreadRadius: 0,
-            )
-          ],
-        ),
-        child: const Icon(
-          Icons.arrow_back_ios_new,
-          size: 18,
-          color: Color(0xFF98B4BC),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _buildBackButton(() => Navigator.pop(context)),
-        ),
-        const Text(
-          "留言板",
-          style: TextStyle(
-            fontSize: 28,
-            color: Color(0xFFBED5DB),
-            letterSpacing: 2,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: _navigateToEditor,
-            child: Container(
-              width: 48,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6EFE4).withOpacity(0.16),
-                border: Border.all(
-                  color: const Color(0xFFF6EFE4).withOpacity(0.28),
-                  width: 1,
-                ),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 1),
-                    spreadRadius: 0,
-                  )
-                ],
-              ),
-              child: const Icon(
-                Icons.add,
-                size: 22,
-                color: Color(0xFF98B4BC),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTabBar() {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildTabItem("我的留言", "mine"),
-            const SizedBox(width: 4),
-            _buildTabItem("$_partnerName的留言", "partner"),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTabItem(String label, String tab) {
-    final isSelected = _currentTab == tab;
-    return GestureDetector(
-      onTap: () => _switchTab(tab),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withOpacity(0.8)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(26),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 16,
-            color: isSelected ? const Color(0xFF776B65) : const Color(0xFFB8A8A2),
-            fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMessageList() {
-    if (_isLoading && _messages.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFB8A8A2)),
       );
+    } finally {
+      _openingPage = false;
     }
-
-    if (_messages.isEmpty) {
-      return _buildEmptyState();
+    if (mounted && isMine && changed == true) {
+      await _loadMessages(refresh: true);
     }
-
-    return RefreshIndicator(
-      onRefresh: () => _loadMessages(refresh: true),
-      color: const Color(0xFFB8A8A2),
-      backgroundColor: Colors.white.withOpacity(0.9),
-      child: ListView.separated(
-        itemCount: _messages.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (ctx, index) {
-          if (index == _messages.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Color(0xFFB8A8A2),
-                  ),
-                ),
-              ),
-            );
-          }
-          return _buildMessageCard(_messages[index]);
-        },
-      ),
-    );
   }
 
-  Widget _buildEmptyState() {
-    final isMine = _currentTab == 'mine';
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildWeeklySummary() {
+    final today = DateTime.now();
+    final cutoff =
+        DateTime(today.year, today.month, today.day - 6).millisecondsSinceEpoch;
+    final recent = _messages.where((message) => message.createTime >= cutoff);
+    final counts = <String, int>{};
+    for (final message in recent) {
+      final tag = message.emotionTag;
+      if (tag != null && tag.isNotEmpty) counts[tag] = (counts[tag] ?? 0) + 1;
+    }
+    final author = _isMine ? '你' : _partnerName;
+    final count = recent.length;
+    var summary =
+        count == 0 ? '近 7 天，$author还没有写留言。' : '近 7 天，$author写了 $count 条留言。';
+    if (counts.isNotEmpty) {
+      final top = counts.entries.reduce((a, b) => a.value >= b.value ? a : b);
+      summary += '「${top.key}」出现了 ${top.value} 次。';
+    }
+    if (_hasMore &&
+        _messages.isNotEmpty &&
+        _messages.last.createTime >= cutoff) {
+      summary += '仅统计已加载的留言。';
+    }
+    return AppCard(
+      child: Row(
         children: [
-          Icon(
-            Icons.chat_bubble_outline,
-            size: 64,
-            color: const Color(0xFFB8A8A2).withOpacity(0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            isMine ? "你还没有留言，写下第一句话吧" : "$_partnerName 还没有留言",
-            style: const TextStyle(fontSize: 18, color: Color(0xFFB8A8A2)),
-          ),
+          const Icon(Icons.auto_graph, color: AppColors.secondary),
+          const SizedBox(width: AppTextStyles.spacingS),
+          Expanded(child: Text(summary, style: AppTextStyles.body)),
         ],
       ),
     );
   }
 
-  // ============ 留言卡片 ============
-  Widget _buildMessageCard(Message message) {
-    final isPartnerTab = _currentTab == 'partner';
-    final isSealed = isPartnerTab && !message.isRead;
-
-    return GestureDetector(
-      onTap: () => _navigateToDetail(message),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.75),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ===== 头部 =====
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8E2DD),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Center(
-                    child: Text(
-                      message.authorName.isNotEmpty ? message.authorName[0] : '?',
-                      style: const TextStyle(fontSize: 18, color: Color(0xFFB8A8A2)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            message.authorName,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF776B65),
-                            ),
-                          ),
-                          if (isPartnerTab) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE8E2DD),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                _partnerName,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFFB8A8A2)),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        _formatTime(message.createTime),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFFB8A8A2)),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isPartnerTab)
-                  Icon(
-                    isSealed ? Icons.mail : Icons.drafts,
-                    size: 28,
-                    color: isSealed
-                        ? const Color(0xFFE8A87C)
-                        : const Color(0xFFD4C8C0),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // ===== 内容 =====
-            if (isSealed) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFFE8E2DD),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.lock_outline,
-                      size: 18,
-                      color: Color(0xFFB8A8A2),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      "点击拆开留言",
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF94847D),
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (message.images.isNotEmpty)
-                      const Icon(
-                        Icons.photo_library_outlined,
-                        size: 16,
-                        color: Color(0xFFB8A8A2),
-                      ),
-                  ],
-                ),
-              ),
-            ] else ...[
-              // 显示内容摘要
-              Text(
-                message.content.length > 30
-                    ? '${message.content.substring(0, 30)}...'
-                    : message.content,
-                style: const TextStyle(fontSize: 16, color: Color(0xFF776B65)),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              // ===== 图片（真实图片 + 点击查看） =====
-              if (message.images.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: message.images.map((img) {
-                    return GestureDetector(
-                      onTap: () => _showImagePreview(img),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: AppNetworkImage(
-                          img,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                          errorBuilder: (ctx, error, stack) {
-                            return Container(
-                              width: 60,
-                              height: 60,
-                              color: const Color(0xFFE8E2DD),
-                              child: const Icon(
-                                Icons.broken_image,
-                                color: Color(0xFFB8A8A2),
-                              ),
-                            );
-                          },
-                          loadingBuilder: (ctx, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              width: 60,
-                              height: 60,
-                              color: const Color(0xFFE8E2DD),
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Color(0xFFB8A8A2),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-              if (message.emotionTag != null && message.emotionTag!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    message.emotionTag!,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF94847D)),
-                  ),
-                ),
-              ],
-              if (message.hasReply && message.replyContent != null) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.reply, size: 14, color: Color(0xFF94847D)),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          message.replyContent!,
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF94847D)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ],
+  Widget _tabButton(String label, String tab) {
+    final selected = _currentTab == tab;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        child: AppButton(
+          label: label,
+          size: AppButtonSize.medium,
+          expand: true,
+          variant: selected ? AppButtonVariant.primary : AppButtonVariant.ghost,
+          onPressed: () => _switchTab(tab),
         ),
       ),
     );
   }
 
-  String _formatTime(int timestamp) {
-    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    final now = DateTime.now();
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
-      return '今天 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    }
-    return '${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  Widget _buildMessageCard(Message message) {
+    final sealed = !_isMine && !message.isRead;
+    final author =
+        message.authorName.isNotEmpty
+            ? message.authorName
+            : (_isMine ? '我' : _partnerName);
+    final emotion = message.emotionTag;
+    final reply = message.replyContent;
+    return AppCard(
+      onTap: () => _navigateToDetail(message),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: AppColors.sand,
+                child: Text(
+                  author.characters.first,
+                  style: AppTextStyles.cardTitle,
+                ),
+              ),
+              const SizedBox(width: AppTextStyles.spacingS),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle,
+                    ),
+                    Text(
+                      formatMessageTime(message.createTime),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!_isMine)
+                Icon(
+                  sealed ? Icons.mail : Icons.drafts,
+                  semanticLabel: sealed ? '未读' : '已读',
+                  color: sealed ? AppColors.warning : AppColors.secondary,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTextStyles.spacingS),
+          if (sealed)
+            Row(
+              children: [
+                const Icon(
+                  Icons.lock_outline,
+                  size: 18,
+                  color: AppColors.secondary,
+                ),
+                const SizedBox(width: AppTextStyles.spacingS),
+                Expanded(child: Text('点击拆开留言', style: AppTextStyles.body)),
+                if (message.images.isNotEmpty)
+                  const Icon(
+                    Icons.photo_library_outlined,
+                    size: 18,
+                    color: AppColors.secondary,
+                  ),
+              ],
+            )
+          else ...[
+            if (message.content.isNotEmpty)
+              Text(
+                message.content,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            if (message.images.isNotEmpty) ...[
+              const SizedBox(height: AppTextStyles.spacingS),
+              Wrap(
+                spacing: AppTextStyles.spacingS,
+                runSpacing: AppTextStyles.spacingS,
+                children: [
+                  for (final url in message.images)
+                    MessageImageThumbnail.network(url, size: 60),
+                ],
+              ),
+            ],
+            if (emotion != null && emotion.isNotEmpty) ...[
+              const SizedBox(height: AppTextStyles.spacingXS),
+              Text(emotion, style: AppTextStyles.navLabel),
+            ],
+            if (message.hasReply && reply != null) ...[
+              const SizedBox(height: AppTextStyles.spacingS),
+              Row(
+                children: [
+                  const Icon(Icons.reply, size: 16, color: AppColors.secondary),
+                  const SizedBox(width: AppTextStyles.spacingXS),
+                  Expanded(
+                    child: Text(
+                      reply,
+                      style: AppTextStyles.body,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildList() {
+    return RefreshIndicator(
+      onRefresh: () => _loadMessages(refresh: true),
+      color: AppColors.secondary,
+      backgroundColor: AppColors.surfaceSheet,
+      child: CustomScrollView(
+        key: ValueKey(_currentTab),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (_messages.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child:
+                  _isLoading
+                      ? const AppStateView.loading(message: '正在加载留言…')
+                      : _error != null
+                      ? AppStateView.error(
+                        message: _error,
+                        onRetry: _loadMessages,
+                      )
+                      : AppStateView.empty(
+                        icon: Icons.chat_bubble_outline,
+                        message:
+                            _isMine ? '你还没有留言，写下第一句话吧' : '$_partnerName 还没有留言',
+                      ),
+            )
+          else ...[
+            SliverList.separated(
+              itemCount: _messages.length,
+              itemBuilder: (_, index) => _buildMessageCard(_messages[index]),
+              separatorBuilder:
+                  (_, _) => const SizedBox(height: AppTextStyles.spacingS),
+            ),
+            if (_hasMore)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppTextStyles.spacingM,
+                  ),
+                  child:
+                      _error != null
+                          ? AppStateView.error(
+                            message: _error,
+                            onRetry: _loadMessages,
+                          )
+                          : AppButton(
+                            label: '加载更多',
+                            loading: _isLoading,
+                            size: AppButtonSize.medium,
+                            variant: AppButtonVariant.secondary,
+                            onPressed: _loadMessages,
+                          ),
+                ),
+              ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: AppTextStyles.spacingM),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFE8EBD8),
-      body: Container(
+      backgroundColor: AppColors.background,
+      body: DecoratedBox(
         decoration: const BoxDecoration(
           image: DecorationImage(
-            image: AssetImage("assets/images/summer_wallpaper_mobile.JPG"),
+            image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
             fit: BoxFit.cover,
           ),
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTextStyles.spacingM,
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 40),
-                _buildTopBar(),
-                const SizedBox(height: 16),
-                Center(
-                  child: Container(
-                    width: 1600.0,
-                    height: 10.0,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFAFC5AE).withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(100.0),
+                const AppPageHeader(
+                  title: '留言板',
+                  bottomGap: AppTextStyles.spacingM,
+                ),
+                Row(
+                  children: [
+                    _tabButton('我的留言', 'mine'),
+                    const SizedBox(width: AppTextStyles.spacingS),
+                    _tabButton('$_partnerName的留言', 'partner'),
+                  ],
+                ),
+                const SizedBox(height: AppTextStyles.spacingS),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: AppButton(
+                        label: _showWeeklySummary ? '收起状态' : '本周状态',
+                        icon: Icons.auto_graph,
+                        size: AppButtonSize.small,
+                        variant: AppButtonVariant.secondary,
+                        onPressed:
+                            () => setState(
+                              () => _showWeeklySummary = !_showWeeklySummary,
+                            ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: AppTextStyles.spacingS),
+                    Flexible(
+                      child: AppButton(
+                        label: '写留言',
+                        icon: Icons.add,
+                        size: AppButtonSize.small,
+                        onPressed: _navigateToEditor,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 30),
-                _buildTabBar(),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: _buildMessageList(),
+                AnimatedSize(
+                  duration: AppMotion.base,
+                  curve: AppMotion.standard,
+                  child:
+                      _showWeeklySummary &&
+                              (_messages.isNotEmpty ||
+                                  (!_isLoading && _error == null))
+                          ? Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppTextStyles.spacingS,
+                            ),
+                            child: _buildWeeklySummary(),
+                          )
+                          : const SizedBox.shrink(),
                 ),
+                const SizedBox(height: AppTextStyles.spacingS),
+                Expanded(child: _buildList()),
               ],
             ),
           ),
