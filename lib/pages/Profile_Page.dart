@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lome/models/user_model.dart';
 import 'package:lome/pages/bind_success_page.dart';
 import 'package:lome/pages/login_page.dart';
 import 'package:lome/pages/welcome_guide_page.dart';
+import 'package:lome/services/api_service.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_dialog.dart';
+import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
@@ -17,7 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 个人信息页。
 ///
 /// 归属说明：本页只调用 `AuthService` / `ApiService` 已有方法，
-/// 不新增接口、不改共享文件；绑定日期暂存端侧（见 _resolve 注释）。
+/// 不新增接口、不改共享文件；绑定日期与头像暂存端侧（见 _resolve 注释）。
 class ProfilePage extends StatefulWidget {
   final bool isBound;
 
@@ -31,14 +34,18 @@ class _ProfilePageState extends State<ProfilePage> {
   /// 与日历页 / 周报页共用的键：值为 ISO8601，可被 DateTime.parse 直接解析。
   static const String _kBindDate = 'bind_date';
   static const String _kPartnerName = 'partner_name';
+  static const String _kAvatarUrl = 'avatar_url';
+  static const String _kAvatarFileId = 'avatar_file_id';
   static const double _avatarSize = 132;
 
   User? _user;
   bool _isBound = false;
   bool _isLoading = true;
   String? _loadError;
+  String? _avatarUrl;
   DateTime? _bindDate;
 
+  bool _isUploadingAvatar = false;
   bool _isUnbinding = false;
   bool _isLoggingOut = false;
 
@@ -63,6 +70,7 @@ class _ProfilePageState extends State<ProfilePage> {
       setState(() {
         _user = user;
         _isBound = user.isBound;
+        _avatarUrl = prefs.getString(_kAvatarUrl);
         _bindDate = bindDate;
         _isLoading = false;
       });
@@ -179,6 +187,113 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  // ============ 头像 ============
+  Future<void> _showAvatarSheet() async {
+    if (_isUploadingAvatar) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceSheet,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder:
+          (sheetContext) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: AppTextStyles.spacingM),
+                Text('选择头像', style: AppTextStyles.dialogTitle),
+                const SizedBox(height: AppTextStyles.spacingM),
+                _SheetAction(
+                  icon: Icons.photo_library_outlined,
+                  label: '从相册选一张',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickAvatar(ImageSource.gallery);
+                  },
+                ),
+                _SheetAction(
+                  icon: Icons.photo_camera_outlined,
+                  label: '拍一张',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickAvatar(ImageSource.camera);
+                  },
+                ),
+                if (_avatarUrl != null && _avatarUrl!.isNotEmpty)
+                  _SheetAction(
+                    icon: Icons.delete_outline_rounded,
+                    label: '换回默认头像',
+                    danger: true,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _clearAvatar();
+                    },
+                  ),
+                const SizedBox(height: AppTextStyles.spacingS),
+              ],
+            ),
+          ),
+    );
+  }
+
+  Future<void> _pickAvatar(ImageSource source) async {
+    if (_isUploadingAvatar) return;
+    setState(() => _isUploadingAvatar = true);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1080,
+        imageQuality: 88,
+      );
+      if (picked == null) {
+        if (mounted) setState(() => _isUploadingAvatar = false);
+        return;
+      }
+      final bytes = await picked.readAsBytes();
+      if (bytes.lengthInBytes > ApiService.maxUploadBytes) {
+        throw Exception('图片过大');
+      }
+      // folder 传空：后端 uploadImage 有目录白名单（calendar/records、
+      // calendar/plans、messages），白名单外的值会被直接判 400。
+      // 留空会落到默认目录 images/<userId>，不需要改后端就能用。
+      // 建议后续请队长在白名单加 'users/avatars'，这里再改成显式目录。
+      final response = await ApiService.uploadImage(
+        imageBytes: bytes,
+        folder: '',
+        fileName: 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      final data = response['data'];
+      if (response['code'] != 0 || data is! Map) {
+        throw Exception(response['message'] ?? '上传失败');
+      }
+      final url = (data['url'] ?? '').toString();
+      final fileId = (data['fileId'] ?? '').toString();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kAvatarUrl, url);
+      await prefs.setString(_kAvatarFileId, fileId);
+      if (!mounted) return;
+      setState(() {
+        _avatarUrl = url.isEmpty ? null : url;
+        _isUploadingAvatar = false;
+      });
+      AppToast.success(context, '头像已换好');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isUploadingAvatar = false);
+      AppToast.error(context, '头像没传上去，再试一次');
+    }
+  }
+
+  Future<void> _clearAvatar() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kAvatarUrl);
+    await prefs.remove(_kAvatarFileId);
+    if (!mounted) return;
+    setState(() => _avatarUrl = null);
+    AppToast.info(context, '已换回默认头像');
+  }
+
   // ============ 展示 ============
   String get _bindDateText {
     final date = _bindDate;
@@ -188,17 +303,74 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _avatarBlock() {
-    return Container(
-      width: _avatarSize,
-      height: _avatarSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border, width: 2),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 8)],
+    final hasAvatar = _avatarUrl != null && _avatarUrl!.isNotEmpty;
+    return Semantics(
+      button: true,
+      label: '选择头像',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _isUploadingAvatar ? null : _showAvatarSheet,
+        child: SizedBox(
+          width: _avatarSize,
+          height: _avatarSize,
+          child: Stack(
+            children: [
+              Container(
+                width: _avatarSize,
+                height: _avatarSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surface,
+                  border: Border.all(color: AppColors.border, width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: AppColors.shadow, blurRadius: 8),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child:
+                    hasAvatar
+                        ? AppNetworkImage(
+                          _avatarUrl!,
+                          width: _avatarSize,
+                          height: _avatarSize,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _avatarPlaceholder(),
+                        )
+                        : _avatarPlaceholder(),
+              ),
+              Positioned(
+                right: 2,
+                bottom: 2,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primary,
+                    border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.surface, width: 2),
+                    ),
+                  ),
+                  child:
+                      _isUploadingAvatar
+                          ? const Padding(
+                            padding: EdgeInsets.all(9),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.textPrimary,
+                            ),
+                          )
+                          : const Icon(
+                            Icons.add_a_photo_outlined,
+                            size: 16,
+                            color: AppColors.textPrimary,
+                          ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: _avatarPlaceholder(),
     );
   }
 
@@ -397,6 +569,49 @@ class _ProfilePageState extends State<ProfilePage> {
         style: AppTextStyles.navLabel.copyWith(
           color: bound ? AppColors.success : AppColors.error,
         ),
+      ),
+    );
+  }
+}
+
+class _SheetAction extends StatelessWidget {
+  const _SheetAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: AppColors.surface,
+      borderRadius: 16,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTextStyles.spacingM,
+        vertical: AppTextStyles.spacingM,
+      ),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: danger ? AppColors.error : AppColors.secondary,
+          ),
+          const SizedBox(width: AppTextStyles.spacingM),
+          Text(
+            label,
+            style: AppTextStyles.body.copyWith(
+              color: danger ? AppColors.error : AppColors.textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }
