@@ -26,7 +26,8 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
     super.initState();
     _loadPartnerName();
     _loadMessages();
-    _markAllRead();
+    // 不在进入列表页时批量已读：已读只能由「打开某一条详情」触发
+    // （后端 messageDetail 的单条兜底已覆盖这一行为，这里不再调用 markAllRead）
   }
 
   // ============ 获取伴侣昵称 ============
@@ -65,7 +66,9 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
 
       if (response['code'] == 0) {
         final data = response['data'];
-        final list = (data['list'] as List?)?.map((e) => Message.fromJson(e)).toList() ?? [];
+        final list =
+            (data['list'] as List?)?.map((e) => Message.fromJson(e)).toList() ??
+            [];
         setState(() {
           _messages.addAll(list);
           _hasMore = data['hasMore'] ?? false;
@@ -80,12 +83,97 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
     }
   }
 
-  Future<void> _markAllRead() async {
-    try {
-      await MessageService.markAllRead();
-    } catch (e) {
-      // 静默失败
+  // ============ 本周留言状态（纯本地统计，不调用新接口） ============
+  bool _showWeeklySummary = false;
+
+  /// 统计当前 tab 最近 7 天（含今天）的留言条数与各情绪标签出现次数。
+  /// 只统计已加载到本地的留言（首页 20 条），一周内超过 20 条时数字会偏少。
+  Map<String, dynamic> _buildWeeklySummary() {
+    final now = DateTime.now();
+    final weekAgo = now.subtract(const Duration(days: 7));
+    final cutoff = DateTime(weekAgo.year, weekAgo.month, weekAgo.day);
+
+    // _messages 已经是当前 tab（我的/Ta的）按 authorId 过滤后的结果，这里只再按时间过滤
+    final weekMessages =
+        _messages.where((m) {
+          final t = DateTime.fromMillisecondsSinceEpoch(m.createTime);
+          return !t.isBefore(cutoff);
+        }).toList();
+
+    final tagCounts = <String, int>{};
+    for (final m in weekMessages) {
+      final tag = m.emotionTag;
+      if (tag != null && tag.isNotEmpty) {
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+      }
     }
+    final topTag =
+        tagCounts.entries.isEmpty
+            ? null
+            : (tagCounts.entries.toList()
+                  ..sort((a, b) => b.value.compareTo(a.value)))
+                .first;
+
+    return {
+      'count': weekMessages.length,
+      'topTag': topTag?.key,
+      'topTagCount': topTag?.value ?? 0,
+      'tagCounts': tagCounts,
+    };
+  }
+
+  void _toggleWeeklySummary() {
+    setState(() => _showWeeklySummary = !_showWeeklySummary);
+  }
+
+  Widget _buildWeeklySummaryCard() {
+    final summary = _buildWeeklySummary();
+    final count = summary['count'] as int;
+    final topTag = summary['topTag'] as String?;
+    final topTagCount = summary['topTagCount'] as int;
+
+    String text;
+    if (count == 0) {
+      text =
+          _currentTab == 'mine'
+              ? '这周你还没有写留言，想说点什么吗？'
+              : '这周 $_partnerName 还没有写留言';
+    } else if (topTag != null) {
+      text =
+          _currentTab == 'mine'
+              ? '这周你写了 $count 条留言，其中「$topTag」出现了 $topTagCount 次'
+              : '这周 $_partnerName 写了 $count 条留言，其中「$topTag」出现了 $topTagCount 次';
+    } else {
+      text =
+          _currentTab == 'mine'
+              ? '这周你写了 $count 条留言'
+              : '这周 $_partnerName 写了 $count 条留言';
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.7),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.auto_graph, size: 20, color: Color(0xFF94847D)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF776B65)),
+            ),
+          ),
+          GestureDetector(
+            onTap: _toggleWeeklySummary,
+            child: const Icon(Icons.close, size: 18, color: Color(0xFFB8A8A2)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _switchTab(String tab) {
@@ -109,49 +197,60 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
       }
     });
   }
-  void _navigateToDetail(Message message) async {
-  final result = await Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => MessageDetailPage(message: message)),
-  );
 
-  if (result == true) {
-    setState(() {
-      final index = _messages.indexWhere((m) => m.id == message.id);
-      if (index != -1) {
-        _messages[index] = message.copyWith(isRead: true);
-      }
-    });
+  void _navigateToDetail(Message message) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MessageDetailPage(message: message)),
+    );
+    if (!mounted) return;
+
+    // 详情页里有变化（已读 / 回应 / 编辑 / 删除）：整页刷新拿服务端最新状态
+    if (result == true) {
+      _loadMessages(refresh: true);
+      return;
+    }
+
+    // 打开过对方的留言 = 这一条已读（只改这一条，其他留言状态不动）
+    if (_currentTab == 'partner' && !message.isRead) {
+      setState(() {
+        final index = _messages.indexWhere((m) => m.id == message.id);
+        if (index != -1) {
+          _messages[index] = _messages[index].copyWith(isRead: true);
+        }
+      });
+    }
   }
-}
+
   // ============ 查看图片 ============
   void _showImagePreview(String imageUrl) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: AppNetworkImage(
-                  imageUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (ctx, error, stack) {
-                    return const Icon(
-                      Icons.broken_image,
-                      size: 80,
-                      color: Colors.grey,
-                    );
-                  },
+        builder:
+            (_) => Scaffold(
+              backgroundColor: Colors.black,
+              body: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: AppNetworkImage(
+                      imageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (ctx, error, stack) {
+                        return const Icon(
+                          Icons.broken_image,
+                          size: 80,
+                          color: Colors.grey,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -177,7 +276,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
               blurRadius: 2,
               offset: Offset(0, 1),
               spreadRadius: 0,
-            )
+            ),
           ],
         ),
         child: const Icon(
@@ -227,14 +326,10 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                     blurRadius: 2,
                     offset: Offset(0, 1),
                     spreadRadius: 0,
-                  )
+                  ),
                 ],
               ),
-              child: const Icon(
-                Icons.add,
-                size: 22,
-                color: Color(0xFF98B4BC),
-              ),
+              child: const Icon(Icons.add, size: 22, color: Color(0xFF98B4BC)),
             ),
           ),
         ),
@@ -269,16 +364,16 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withOpacity(0.8)
-              : Colors.transparent,
+          color:
+              isSelected ? Colors.white.withOpacity(0.8) : Colors.transparent,
           borderRadius: BorderRadius.circular(26),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 16,
-            color: isSelected ? const Color(0xFF776B65) : const Color(0xFFB8A8A2),
+            color:
+                isSelected ? const Color(0xFF776B65) : const Color(0xFFB8A8A2),
             fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
           ),
         ),
@@ -382,8 +477,13 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                   ),
                   child: Center(
                     child: Text(
-                      message.authorName.isNotEmpty ? message.authorName[0] : '?',
-                      style: const TextStyle(fontSize: 18, color: Color(0xFFB8A8A2)),
+                      message.authorName.isNotEmpty
+                          ? message.authorName[0]
+                          : '?',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Color(0xFFB8A8A2),
+                      ),
                     ),
                   ),
                 ),
@@ -395,32 +495,24 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                       Row(
                         children: [
                           Text(
-                            message.authorName,
+                            // 作者名已经是「我」或伴侣昵称，不再额外叠加一个同义角标
+                            message.authorName.isNotEmpty
+                                ? message.authorName
+                                : _partnerName,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                               color: Color(0xFF776B65),
                             ),
                           ),
-                          if (isPartnerTab) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE8E2DD),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                _partnerName,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFFB8A8A2)),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                       Text(
                         _formatTime(message.createTime),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFFB8A8A2)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB8A8A2),
+                        ),
                       ),
                     ],
                   ),
@@ -429,9 +521,10 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                   Icon(
                     isSealed ? Icons.mail : Icons.drafts,
                     size: 28,
-                    color: isSealed
-                        ? const Color(0xFFE8A87C)
-                        : const Color(0xFFD4C8C0),
+                    color:
+                        isSealed
+                            ? const Color(0xFFE8A87C)
+                            : const Color(0xFFD4C8C0),
                   ),
               ],
             ),
@@ -440,14 +533,14 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
             // ===== 内容 =====
             if (isSealed) ...[
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFFE8E2DD),
-                    width: 1,
-                  ),
+                  border: Border.all(color: const Color(0xFFE8E2DD), width: 1),
                 ),
                 child: Row(
                   children: [
@@ -491,62 +584,70 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: message.images.map((img) {
-                    return GestureDetector(
-                      onTap: () => _showImagePreview(img),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: AppNetworkImage(
-                          img,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                          errorBuilder: (ctx, error, stack) {
-                            return Container(
+                  children:
+                      message.images.map((img) {
+                        return GestureDetector(
+                          onTap: () => _showImagePreview(img),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: AppNetworkImage(
+                              img,
                               width: 60,
                               height: 60,
-                              color: const Color(0xFFE8E2DD),
-                              child: const Icon(
-                                Icons.broken_image,
-                                color: Color(0xFFB8A8A2),
-                              ),
-                            );
-                          },
-                          loadingBuilder: (ctx, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              width: 60,
-                              height: 60,
-                              color: const Color(0xFFE8E2DD),
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                              fit: BoxFit.cover,
+                              errorBuilder: (ctx, error, stack) {
+                                return Container(
+                                  width: 60,
+                                  height: 60,
+                                  color: const Color(0xFFE8E2DD),
+                                  child: const Icon(
+                                    Icons.broken_image,
                                     color: Color(0xFFB8A8A2),
                                   ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                                );
+                              },
+                              loadingBuilder: (ctx, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  width: 60,
+                                  height: 60,
+                                  color: const Color(0xFFE8E2DD),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFFB8A8A2),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      }).toList(),
                 ),
               ],
-              if (message.emotionTag != null && message.emotionTag!.isNotEmpty) ...[
+              if (message.emotionTag != null &&
+                  message.emotionTag!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.5),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     message.emotionTag!,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF94847D)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF94847D),
+                    ),
                   ),
                 ),
               ],
@@ -560,12 +661,19 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.reply, size: 14, color: Color(0xFF94847D)),
+                      const Icon(
+                        Icons.reply,
+                        size: 14,
+                        color: Color(0xFF94847D),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           message.replyContent!,
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF94847D)),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF94847D),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -584,7 +692,9 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
   String _formatTime(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
     final now = DateTime.now();
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
       return '今天 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     }
     return '${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
@@ -622,10 +732,36 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                 ),
                 const SizedBox(height: 30),
                 _buildTabBar(),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: _buildMessageList(),
-                ),
+                const SizedBox(height: 8),
+                if (!_showWeeklySummary)
+                  GestureDetector(
+                    onTap: _toggleWeeklySummary,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.auto_graph,
+                            size: 16,
+                            color: Color(0xFF94847D),
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            "本周状态",
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF94847D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                if (_showWeeklySummary && !_isLoading)
+                  _buildWeeklySummaryCard(),
+                Expanded(child: _buildMessageList()),
               ],
             ),
           ),

@@ -34,10 +34,11 @@ class _NewMessagePageState extends State<NewMessagePage> {
       _textController.text = widget.existingMessage?['content'] ?? '';
       _charCount = _textController.text.length;
       _selectedEmotionTag = widget.existingMessage?['emotionTag'];
-      _existingImageUrls = (widget.existingMessage?['images'] as List? ?? [])
-          .map((e) => e.toString())
-          .where((e) => e.isNotEmpty)
-          .toList();
+      _existingImageUrls =
+          (widget.existingMessage?['images'] as List? ?? [])
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList();
     }
 
     _textController.addListener(() {
@@ -112,22 +113,20 @@ class _NewMessagePageState extends State<NewMessagePage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: Image.memory(
-                  bytes,
-                  fit: BoxFit.contain,
+        builder:
+            (_) => Scaffold(
+              backgroundColor: Colors.black,
+              body: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: Image.memory(bytes, fit: BoxFit.contain),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -136,29 +135,30 @@ class _NewMessagePageState extends State<NewMessagePage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: AppNetworkImage(
-                  url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (ctx, error, stack) {
-                    return const Icon(
-                      Icons.broken_image,
-                      size: 80,
-                      color: Colors.grey,
-                    );
-                  },
+        builder:
+            (_) => Scaffold(
+              backgroundColor: Colors.black,
+              body: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: AppNetworkImage(
+                      url,
+                      fit: BoxFit.contain,
+                      errorBuilder: (ctx, error, stack) {
+                        return const Icon(
+                          Icons.broken_image,
+                          size: 80,
+                          color: Colors.grey,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -214,7 +214,10 @@ class _NewMessagePageState extends State<NewMessagePage> {
         // 已有图片的 URL 原样保留 + 新上传图片的 fileId，一起覆盖回传；
         // 服务端读取时非 cloud:// 的历史链接会原样返回（见 common.js fillImageUrls）
         response = await MessageService.update(
-          messageId: widget.existingMessage?['id'] ?? widget.existingMessage?['_id'] ?? '',
+          messageId:
+              widget.existingMessage?['id'] ??
+              widget.existingMessage?['_id'] ??
+              '',
           content: content,
           images: [..._existingImageUrls, ...imageUrls],
           emotionTag: _selectedEmotionTag,
@@ -278,13 +281,15 @@ class _NewMessagePageState extends State<NewMessagePage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFFE8E2DD)
-              : Colors.white.withOpacity(0.55),
+          color:
+              isSelected
+                  ? const Color(0xFFE8E2DD)
+                  : Colors.white.withOpacity(0.55),
           borderRadius: BorderRadius.circular(30),
-          border: isSelected
-              ? Border.all(color: const Color(0xFF887770), width: 1.5)
-              : null,
+          border:
+              isSelected
+                  ? Border.all(color: const Color(0xFF887770), width: 1.5)
+                  : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -295,9 +300,10 @@ class _NewMessagePageState extends State<NewMessagePage> {
               label,
               style: TextStyle(
                 fontSize: 17,
-                color: isSelected
-                    ? const Color(0xFF776B65)
-                    : const Color(0xFF776B65).withOpacity(0.7),
+                color:
+                    isSelected
+                        ? const Color(0xFF776B65)
+                        : const Color(0xFF776B65).withOpacity(0.7),
               ),
             ),
           ],
@@ -328,9 +334,7 @@ class _NewMessagePageState extends State<NewMessagePage> {
       items.add(_buildAddImageButton());
     }
 
-    return Row(
-      children: items,
-    );
+    return Row(children: items);
   }
 
   Widget _buildNetworkImageItem(String url, int index) {
@@ -388,7 +392,11 @@ class _NewMessagePageState extends State<NewMessagePage> {
                   color: Color(0xFFE8E2DD),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close, size: 16, color: Color(0xFF94847D)),
+                child: const Icon(
+                  Icons.close,
+                  size: 16,
+                  color: Color(0xFF94847D),
+                ),
               ),
             ),
           ),
@@ -426,7 +434,11 @@ class _NewMessagePageState extends State<NewMessagePage> {
                   color: Color(0xFFE8E2DD),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close, size: 16, color: Color(0xFF94847D)),
+                child: const Icon(
+                  Icons.close,
+                  size: 16,
+                  color: Color(0xFF94847D),
+                ),
               ),
             ),
           ),
@@ -468,43 +480,44 @@ class _NewMessagePageState extends State<NewMessagePage> {
   void _showDiscardDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white.withOpacity(0.95),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Text(
-          "放弃编辑？",
-          style: TextStyle(fontSize: 20, color: Color(0xFF776B65)),
-        ),
-        content: const Text(
-          "你还没有发送这条留言，确定要放弃吗？",
-          style: TextStyle(fontSize: 16, color: Color(0xFFB8A8A2)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              "继续编辑",
-              style: TextStyle(color: Color(0xFFB8A8A2)),
+      builder:
+          (ctx) => AlertDialog(
+            backgroundColor: Colors.white.withOpacity(0.95),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade300,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+            title: const Text(
+              "放弃编辑？",
+              style: TextStyle(fontSize: 20, color: Color(0xFF776B65)),
+            ),
+            content: const Text(
+              "你还没有发送这条留言，确定要放弃吗？",
+              style: TextStyle(fontSize: 16, color: Color(0xFFB8A8A2)),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(
+                  "继续编辑",
+                  style: TextStyle(color: Color(0xFFB8A8A2)),
+                ),
               ),
-            ),
-            child: const Text("放弃"),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade300,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text("放弃"),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -549,7 +562,11 @@ class _NewMessagePageState extends State<NewMessagePage> {
                             color: Colors.white.withOpacity(0.65),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(Icons.close, color: Color(0xFF887770), size: 24),
+                          child: const Icon(
+                            Icons.close,
+                            color: Color(0xFF887770),
+                            size: 24,
+                          ),
                         ),
                       ),
                       Text(
@@ -566,21 +583,27 @@ class _NewMessagePageState extends State<NewMessagePage> {
                           width: 56,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: _isSending
-                                ? Colors.white.withOpacity(0.4)
-                                : Colors.white.withOpacity(0.65),
+                            color:
+                                _isSending
+                                    ? Colors.white.withOpacity(0.4)
+                                    : Colors.white.withOpacity(0.65),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: _isSending
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                          child:
+                              _isSending
+                                  ? const SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFF887770),
+                                    ),
+                                  )
+                                  : const Icon(
+                                    Icons.send,
                                     color: Color(0xFF887770),
+                                    size: 22,
                                   ),
-                                )
-                              : const Icon(Icons.send, color: Color(0xFF887770), size: 22),
                         ),
                       ),
                     ],
@@ -604,10 +627,16 @@ class _NewMessagePageState extends State<NewMessagePage> {
                                 controller: _textController,
                                 maxLines: 6,
                                 maxLength: 50,
-                                style: const TextStyle(fontSize: 20, color: Color(0xFF776B65)),
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  color: Color(0xFF776B65),
+                                ),
                                 decoration: const InputDecoration(
                                   hintText: "想说的话...\n请输入文本",
-                                  hintStyle: TextStyle(fontSize: 20, color: Color(0xFFBCB0AA)),
+                                  hintStyle: TextStyle(
+                                    fontSize: 20,
+                                    color: Color(0xFFBCB0AA),
+                                  ),
                                   border: InputBorder.none,
                                   counterText: "",
                                 ),
@@ -617,55 +646,47 @@ class _NewMessagePageState extends State<NewMessagePage> {
                                 right: 0,
                                 child: Text(
                                   "$_charCount/50",
-                                  style: const TextStyle(color: Color(0xFF998E88), fontSize: 16),
+                                  style: const TextStyle(
+                                    color: Color(0xFF998E88),
+                                    fontSize: 16,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: _pickImage,
-                                child: Container(
-                                  height: 72,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.6),
-                                    borderRadius: BorderRadius.circular(18),
+                        // 图片区：没图时显示一个「添加图片」入口；有图后由缩略图行里的「+」继续添加，
+                        // 不再并排放一个无功能的「情绪标签」按钮（与下方标签选择重复）
+                        if (_totalImages == 0)
+                          GestureDetector(
+                            onTap: _pickImage,
+                            child: Container(
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.camera_alt_outlined,
+                                    size: 26,
+                                    color: Color(0xFFAA9890),
                                   ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.camera_alt_outlined, size: 26, color: Color(0xFFAA9890)),
-                                      SizedBox(width: 8),
-                                      Text("添加图片", style: TextStyle(fontSize: 18, color: Color(0xFF94847D))),
-                                    ],
+                                  SizedBox(width: 8),
+                                  Text(
+                                    "添加图片（最多2张）",
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: Color(0xFF94847D),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Container(
-                                height: 72,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.6),
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.sentiment_satisfied_alt_outlined, size: 26, color: Color(0xFFAA9890)),
-                                    SizedBox(width: 8),
-                                    Text("情绪标签", style: TextStyle(fontSize: 18, color: Color(0xFF94847D))),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
                         const SizedBox(height: 16),
                         if (_totalImages > 0) ...[
                           Row(
@@ -673,7 +694,10 @@ class _NewMessagePageState extends State<NewMessagePage> {
                             children: [
                               Text(
                                 "已选图片 $_totalImages/$_maxImages",
-                                style: const TextStyle(fontSize: 16, color: Color(0xFF94847D)),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xFF94847D),
+                                ),
                               ),
                             ],
                           ),
@@ -704,15 +728,6 @@ class _NewMessagePageState extends State<NewMessagePage> {
                           ],
                         ),
                         const SizedBox(height: 40),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.cloud_done_outlined, size: 20, color: Color(0xFF887770)),
-                            SizedBox(width: 6),
-                            Text("草稿已自动保存", style: TextStyle(fontSize: 16, color: Color(0xFF887770))),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
                       ],
                     ),
                   ),
