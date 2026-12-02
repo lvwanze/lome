@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lome/models/user_model.dart';
+import 'package:lome/pages/login_page.dart';
+import 'package:lome/services/auth_service.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_dialog.dart';
 import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 设置页。
 ///
 /// 设计原则：每一项都真实生效，点了一定有反馈，不留占位提示。
-/// 通知与隐私分区全部为端侧能力（本地持久化），不调用任何后端接口，
+/// 当前 5 个分区全部为端侧能力（本地持久化），不调用任何后端接口，
 /// 因此不需要改 docs/api-contract.md。
 /// 偏好键名暂以本文件私有常量维护，后续请队长收拢到 AppConstants。
 class SettingsPage extends StatefulWidget {
@@ -28,7 +34,12 @@ class _SettingsPageState extends State<SettingsPage> {
   static const String _kAiRelationInsight = 'settings_ai_relation_insight';
   static const String _kAiRewrite = 'settings_ai_rewrite_suggestion';
 
+  static const String _appVersion = 'v1.0.0';
+  static const String _feedbackEntry = 'github.com/lvwanze/lome';
+
   bool _sheetOpen = false;
+  bool _isLeaving = false;
+  User? _user;
 
   final Map<String, bool> _flags = {
     _kNotifyMessage: true,
@@ -42,6 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _loadFlags();
+    _loadUser();
   }
 
   Future<void> _loadFlags() async {
@@ -52,6 +64,12 @@ class _SettingsPageState extends State<SettingsPage> {
         _flags[key] = prefs.getBool(key) ?? _flags[key]!;
       }
     });
+  }
+
+  Future<void> _loadUser() async {
+    final user = await AuthService().getCurrentUser();
+    if (!mounted) return;
+    setState(() => _user = user);
   }
 
   Future<void> _setFlag(String key, bool value) async {
@@ -124,6 +142,41 @@ class _SettingsPageState extends State<SettingsPage> {
       value: _flags[key] ?? false,
       onChanged: (next) => _setFlag(key, next),
     );
+  }
+
+  // ===== 账号与安全 =====
+  String get _maskedPhone {
+    final phone = _user?.phone ?? '';
+    if (phone.length < 7) return phone.isEmpty ? '未获取' : phone;
+    return '${phone.substring(0, 3)}****${phone.substring(phone.length - 4)}';
+  }
+
+  Future<void> _logout() async {
+    if (_isLeaving) return;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: '退出登录',
+      content: '退出后需要重新输入手机号和验证码才能回到你们的专属空间。',
+      confirmText: '退出登录',
+      cancelText: '取消',
+      destructive: true,
+      barrierDismissible: false,
+    );
+    if (!confirmed) return;
+
+    _isLeaving = true;
+    await AuthService().logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _copyFeedback() async {
+    await Clipboard.setData(const ClipboardData(text: _feedbackEntry));
+    if (!mounted) return;
+    AppToast.success(context, '已复制反馈地址：$_feedbackEntry');
   }
 
   @override
@@ -212,6 +265,109 @@ class _SettingsPageState extends State<SettingsPage> {
                               ],
                             ),
                       ),
+                      const SizedBox(height: AppTextStyles.spacingS),
+                      _tile(
+                        title: '账号与安全',
+                        trailing: _maskedPhone,
+                        onTap:
+                            () => _openSheet(
+                              title: '账号与安全',
+                              children: [
+                                _sheetSection('当前账号'),
+                                _sheetInfo('手机号', _maskedPhone),
+                                _sheetInfo('昵称', _user?.nickname ?? '未命名'),
+                                _sheetInfo(
+                                  '绑定状态',
+                                  (_user?.isBound ?? false) ? '已绑定' : '未绑定',
+                                ),
+                                _sheetDivider(),
+                                _sheetNote('解除绑定在「个人信息」页操作，那里会要求你确认两次。'),
+                                _sheetDivider(),
+                                AppButton(
+                                  label: '退出登录',
+                                  variant: AppButtonVariant.danger,
+                                  expand: true,
+                                  onPressed: _logout,
+                                ),
+                              ],
+                            ),
+                      ),
+                      const SizedBox(height: AppTextStyles.spacingS),
+                      _tile(
+                        title: '帮助与反馈',
+                        onTap:
+                            () => _openSheet(
+                              title: '帮助与反馈',
+                              children: [
+                                _sheetSection('怎么用起来最顺'),
+                                _sheetBullet(
+                                  '留言板：随手写下图文，不需要立刻回复，'
+                                  '对方读完会留下已读记录',
+                                ),
+                                _sheetBullet(
+                                  '日历：为具体的一天加记录、加规划、标重要日，'
+                                  '月末回看你们在一起的天数',
+                                ),
+                                _sheetBullet(
+                                  '慢信：写一封长信，把送达时间交给未来，'
+                                  '到点由对方亲手拆开',
+                                ),
+                                _sheetBullet(
+                                  '绑定：在「个人信息」里生成代号，'
+                                  '对方输入即可共用同一个空间',
+                                ),
+                                _sheetDivider(),
+                                _sheetSection('常见问题'),
+                                _sheetBullet(
+                                  '代号输进去提示已过期：让对方重新生成一个，'
+                                  '代号只有 10 分钟有效',
+                                ),
+                                _sheetBullet(
+                                  '看不到对方的内容：确认你们绑定的是同一个关系，'
+                                  '解绑后历史内容留在各自账号里',
+                                ),
+                                _sheetDivider(),
+                                _sheetSection('反馈通道'),
+                                _sheetNote(
+                                  '项目仍在迭代，问题和想法提到仓库 issues，'
+                                  '我们会逐条看。',
+                                ),
+                                AppButton(
+                                  label: '复制反馈地址',
+                                  variant: AppButtonVariant.secondary,
+                                  size: AppButtonSize.medium,
+                                  icon: Icons.copy_rounded,
+                                  expand: true,
+                                  onPressed: _copyFeedback,
+                                ),
+                              ],
+                            ),
+                      ),
+                      const SizedBox(height: AppTextStyles.spacingS),
+                      _tile(
+                        title: '关于 LOME',
+                        trailing: _appVersion,
+                        onTap:
+                            () => _openSheet(
+                              title: '关于 LOME',
+                              children: [
+                                _sheetSection('LOME'),
+                                _sheetNote(
+                                  '面向重要人际关系的双人情感深层交互与关系成长平台。'
+                                  '记录、陪伴、沟通，留给真正在意的人。',
+                                ),
+                                _sheetDivider(),
+                                _sheetInfo('版本', _appVersion),
+                                _sheetInfo(
+                                  '客户端',
+                                  'Flutter 3 · Android / iOS / Web',
+                                ),
+                                _sheetInfo('服务端', '腾讯云开发 CloudBase'),
+                                _sheetInfo('团队', 'LOME 协作小队'),
+                                _sheetInfo('学校', '河南师范大学 软件学院'),
+                              ],
+                            ),
+                      ),
                     ],
                   ),
                 ),
@@ -264,6 +420,22 @@ class _SettingsPageState extends State<SettingsPage> {
           child: _Dot(),
         ),
         Expanded(child: Text(text, style: AppTextStyles.body)),
+      ],
+    ),
+  );
+
+  Widget _sheetInfo(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: AppTextStyles.spacingS),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 76, child: Text(label, style: AppTextStyles.body)),
+        Expanded(
+          child: Text(
+            value,
+            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+          ),
+        ),
       ],
     ),
   );
