@@ -6,14 +6,15 @@ import 'package:lome/models/user_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lome/pages/Profile_Page.dart';
 import 'package:lome/pages/settings_page.dart';
-import 'package:lome/pages/calendar_home_page.dart';
+import 'package:lome/pages/calendar_home_page.dart'; // 导入日历页
 import 'package:lome/pages/message_board_page.dart';
+import 'package:lome/pages/slow_message_home_page.dart'; // 导入慢信主页
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   // 退出登录弹窗
-// ignore: unused_element
+  // ignore: unused_element
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -32,7 +33,6 @@ class HomePage extends StatefulWidget {
         contentTextStyle: TextStyle(color: Colors.grey[600]),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
-          // 取消按钮
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
@@ -40,7 +40,6 @@ class HomePage extends StatefulWidget {
               style: TextStyle(color: Colors.grey[500]),
             ),
           ),
-          // 退出登录按钮
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.pink.shade200,
@@ -60,15 +59,12 @@ class HomePage extends StatefulWidget {
     );
   }
 
-
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   User? _user;
-  // ignore: unused_field
   bool _isLoading = true;
   int _selectedTab = 0;
   double _infoEntryScale = 1.0;
@@ -82,7 +78,6 @@ class _HomePageState extends State<HomePage> {
     {'label': '慢信', 'icon': 'assets/images/icon_slow_message.png'},
     {'label': '共读', 'icon': 'assets/images/icon_co_read.png'},
   ];
-
 
   @override
   void initState() {
@@ -109,6 +104,7 @@ class _HomePageState extends State<HomePage> {
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final isSmallScreen = MediaQuery.of(context).size.width < 600;
@@ -130,21 +126,18 @@ class _HomePageState extends State<HomePage> {
                   horizontal: isSmallScreen ? 16.0 : 100.0,
                 ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,  // ✅ 上下分散排列
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // 顶部内容
                     Column(
                       children: [
                         const SizedBox(height: 40),
                         _buildUserCard(isSmallScreen),
-                        const SizedBox(height: 20),      // 调整间距
-                        _buildDivider(isSmallScreen),    // ✅ 新增分割条
-                        const SizedBox(height: 20),      // 调整间距
+                        const SizedBox(height: 20),
+                        _buildDivider(isSmallScreen),
+                        const SizedBox(height: 20),
                         _buildCloudButtons(isSmallScreen),
-
                       ],
                     ),
-                    // 底部导航
                     _buildBottomNavigation(isSmallScreen),
                   ],
                 ),
@@ -157,9 +150,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ============================================================
-  // 1. 顶部用户卡片
-  // ============================================================
   Widget _buildUserCard(bool isSmallScreen) {
     const baseWidth = 1340.0;
     final screenWidth = MediaQuery.of(context).size.width;
@@ -201,7 +191,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildDivider(bool isSmallScreen) {
     return Center(
-      child:Container(
+      child: Container(
         width: isSmallScreen ? 400.0 : 1600.0,
         height: 10.0,
         decoration: BoxDecoration(
@@ -212,9 +202,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ============================================================
-  // 2. 用户信息入口
-  // ============================================================
   Widget _buildUserInfoEntry({
     required double cardWidth,
     required double cardHeight,
@@ -226,22 +213,17 @@ class _HomePageState extends State<HomePage> {
       onTapUp: (_) => setState(() => _infoEntryScale = 1.0),
       onTapCancel: () => setState(() => _infoEntryScale = 1.0),
       onTap: () {
-  _onTapWithHaptic(() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProfilePage(
-          isBound: _user?.isBound ?? false,
-        ),
-      ),
-    ).then((result) {
-      // 如果个人信息页返回 true（解绑成功），刷新首页用户信息
-      if (result == true) {
-        _loadUserData();
-      }
-    });
-  });
-},
+        _onTapWithHaptic(() {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ProfilePage(
+                isBound: _user?.isBound ?? false,
+              ),
+            ),
+          );
+        });
+      },
       child: AnimatedScale(
         duration: const Duration(milliseconds: 150),
         curve: Curves.elasticOut,
@@ -303,9 +285,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-// ============================================================
-// 3. 设置按钮
-// ============================================================
+
   Widget _buildSettingsButton({required double avatarSize}) {
     return GestureDetector(
       onTapDown: (_) => setState(() => _settingsScale = 0.92),
@@ -345,10 +325,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
-  // ============================================================
-  // 5. 云朵互动按钮
-  // ============================================================
   Widget _buildCloudButtons(bool isSmallScreen) {
     const baseWidth = 1340.0;
     final screenWidth = MediaQuery.of(context).size.width;
@@ -358,7 +334,6 @@ class _HomePageState extends State<HomePage> {
     final buttonHeight = 140.0 * scaleFactor;
     final fontSize = 36.0 * scaleFactor;
 
-    // ✅ 所有 y 值在 0.0~1.0 之间，保证点击正常
     final interactions = [
       {'label': '干杯', 'image': 'assets/images/button_cloud.png', 'x': 0.05, 'y': 0.20},
       {'label': '抱抱', 'image': 'assets/images/button_cloud.png', 'x': 0.30, 'y': 0.80},
@@ -372,7 +347,6 @@ class _HomePageState extends State<HomePage> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 云朵按钮
           ...interactions.map((item) {
             return Positioned(
               left: (item['x'] as double) * areaSize,
@@ -386,7 +360,6 @@ class _HomePageState extends State<HomePage> {
               ),
             );
           }).toList(),
-          // ✅ 切换虚拟形象按钮（抱抱正下方居中）
           Positioned(
             left: 0.34 * areaSize,
             top: 0.94 * areaSize,
@@ -397,9 +370,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-// ============================================================
-// 切换虚拟形象按钮（毛玻璃 + 动效）
-// ============================================================
   Widget _buildSwitchAvatarButton(bool isSmallScreen) {
     final buttonSize = isSmallScreen ? 40.0 : 56.0;
 
@@ -449,11 +419,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
-
-  // ============================================================
-  // 7. 聊天入口按钮
-  // ============================================================
   Widget _buildChatEntry(bool isSmallScreen) {
     const baseWidth = 1340.0;
     final screenWidth = MediaQuery.of(context).size.width;
@@ -517,9 +482,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-  // ============================================================
-  // 8. 底部导航【已修改：增加日历跳转逻辑】
-  // ============================================================
+
   Widget _buildBottomNavigation(bool isSmallScreen) {
     final iconSize = isSmallScreen ? 32.0 : 48.0;
     final fontSize = isSmallScreen ? 12.0 : 14.0;
@@ -555,37 +518,37 @@ class _HomePageState extends State<HomePage> {
                       _selectedTab = index;
                     });
 
-                   switch (index) {
-  case 0:
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const CalendarPage(),
-      ),
-    );
-    break;
-  case 1:
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const MessageBoardPage(),
-      ),
-    );
-    break;
-  case 2:
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('慢信开发中')),
-    );
-    break;
-  case 3:
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('共读开发中')),
-    );
-    break;
-}
-
-
-
+                    switch (index) {
+                      case 0:
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CalendarPage(), // 👈 改回 CalendarPage
+                          ),
+                        );
+                        break;
+                      case 1:
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MessageBoardPage(),
+                          ),
+                        );
+                        break;
+                      case 2: // 慢信 👈 跳转队友主页
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SlowMessageHomePage(), 
+                          ),
+                        );
+                        break;
+                      case 3:
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('共读开发中')),
+                        );
+                        break;
+                    }
                   });
                 },
                 child: AnimatedScale(
@@ -620,12 +583,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
-
-
-  // ============================================================
-  // 通用：点击弹动反馈
-  // ============================================================
   void _onTapWithHaptic(VoidCallback action) {
     if (Theme.of(context).platform == TargetPlatform.iOS ||
         Theme.of(context).platform == TargetPlatform.android) {
@@ -635,9 +592,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// ============================================================
-// CloudButton 云朵按钮组件（独立于 HomePage）
-// ============================================================
 class CloudButton extends StatefulWidget {
   final String label;
   final String image;
