@@ -12,37 +12,56 @@ class AppTextStyles {
   static const double spacingXL = 32.0;
 
   static TextStyle get heroDate => GoogleFonts.caveat(
-        fontSize: 24,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      );
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
 
   static TextStyle get heroTitle => GoogleFonts.caveat(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-      );
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
 
   static TextStyle get title => GoogleFonts.notoSans(
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-      );
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// 页面大标题（日历页同款：淡蓝、字距 2）
+  static TextStyle get pageTitle => GoogleFonts.notoSans(
+    fontSize: 30,
+    color: AppColors.sky,
+    letterSpacing: 2,
+  );
+
+  /// 弹窗标题（20 / w500 / 暖棕）
+  static TextStyle get dialogTitle => GoogleFonts.notoSans(
+    fontSize: 20,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+  );
+
+  /// 卡片标题（18 / w500 / 暖棕）
+  static TextStyle get cardTitle => GoogleFonts.notoSans(
+    fontSize: 18,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+  );
 
   static TextStyle get body => GoogleFonts.notoSans(
-        fontSize: 14,
-        color: AppColors.textSecondary,
-        height: 1.45,
-      );
+    fontSize: 14,
+    color: AppColors.textSecondary,
+    height: 1.45,
+  );
 
-  static TextStyle get caption => GoogleFonts.notoSans(
-        fontSize: 12,
-        color: AppColors.textHint,
-      );
+  static TextStyle get caption =>
+      GoogleFonts.notoSans(fontSize: 12, color: AppColors.textHint);
 
   static TextStyle get navLabel => GoogleFonts.notoSans(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
-      );
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
+  );
 }

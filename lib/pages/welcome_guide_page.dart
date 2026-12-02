@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:lome/services/auth_service.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/pages/home_page.dart';
 import 'package:lome/pages/bind_success_page.dart';
 
@@ -15,7 +21,6 @@ class WelcomeGuidePage extends StatefulWidget {
 
 class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
   final PageController _pageController = PageController();
-  int _currentPage = 0;
   bool _isGenerating = false;
   String _generatedCode = '';
 
@@ -27,9 +32,9 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
   // 动画步数控制
   int _animationStep = 0;
 
-  // 绑定成功相关
-  bool _showSuccessPage = false;
-  String _partnerNickname = '';
+  // 发起方等待结果：生成代号后轮询绑定状态，TA 输入代号即跳到绑定成功页
+  Timer? _bindPoller;
+  bool _isPolling = false;
 
   final List<GuidePageData> _pages = const [
     GuidePageData(
@@ -37,7 +42,6 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       subtitle: '你和TA的专属空间',
       showCodeSection: false,
       showStartButton: false,
-      isSuccessPage: false,
     ),
     GuidePageData(
       title: '邀请TA',
@@ -45,7 +49,6 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       description: '与你喜欢的人，共同开启这段旅程',
       showCodeSection: true,
       showStartButton: false,
-      isSuccessPage: false,
     ),
   ];
 
@@ -57,15 +60,15 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
 
   void _startAnimations() async {
     setState(() => _animationStep = 0);
-    await Future.delayed(const Duration(milliseconds: 100));
+    await Future.delayed(AppMotion.fast);
     if (!mounted) return;
 
     setState(() => _animationStep = 1);
-    await Future.delayed(const Duration(milliseconds: 1200));
+    await Future.delayed(AppMotion.slow + AppMotion.medium);
     if (!mounted) return;
 
     setState(() => _animationStep = 2);
-    await Future.delayed(const Duration(milliseconds: 1200));
+    await Future.delayed(AppMotion.slow + AppMotion.medium);
     if (!mounted) return;
 
     setState(() => _animationStep = 3);
@@ -73,6 +76,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
 
   @override
   void dispose() {
+    _bindPoller?.cancel();
     _bindCodeController.dispose();
     _pageController.dispose();
     super.dispose();
@@ -94,7 +98,6 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
         ),
         onPageChanged: (index) {
           setState(() {
-            _currentPage = index;
             if (index != 1) {
               _isSearchMode = false;
               _bindCodeController.clear();
@@ -104,20 +107,18 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
             }
           });
         },
-        children: _pages.asMap().entries.map((entry) {
-          final index = entry.key;
-          final data = entry.value;
-          return _buildPage(data, index);
-        }).toList(),
+        children:
+            _pages.asMap().entries.map((entry) {
+              final index = entry.key;
+              final data = entry.value;
+              return _buildPage(data, index);
+            }).toList(),
       ),
     );
   }
 
   Widget _buildPage(GuidePageData data, int index) {
     final bgImage = 'assets/images/welcome_bg_${index + 1}.png';
-    final isSuccess = data.isSuccessPage && _showSuccessPage;
-    final displaySubtitle =
-        isSuccess ? '你和 $_partnerNickname 成为了伴侣' : data.subtitle;
 
     return Container(
       width: double.infinity,
@@ -134,31 +135,29 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       child: SafeArea(
         child: Column(
           children: [
-            // ===== 顶部：跳过按钮（成功页隐藏） =====
-            if (!isSuccess)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => const HomePage()),
-                        );
-                      },
-                      child: Text(
-                        '跳过',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white.withOpacity(0.6),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            // ===== 顶部：跳过按钮 =====
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTextStyles.spacingL,
+                vertical: AppTextStyles.spacingS,
               ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  AppButton(
+                    label: '跳过',
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.small,
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => const HomePage()),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
 
             Expanded(
               child: Padding(
@@ -172,30 +171,27 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                           children: [
                             Text(
                               '邀请TA',
-                              style: TextStyle(
-                                fontSize: 28,
+                              style: AppTextStyles.pageTitle.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white.withOpacity(0.9),
+                                color: AppColors.textOnDark.withOpacity(0.9),
                                 letterSpacing: 2,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               '一起加入',
-                              style: TextStyle(
-                                fontSize: 24,
+                              style: AppTextStyles.dialogTitle.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: AppColors.textOnDark,
                                 letterSpacing: 4,
                               ),
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              displaySubtitle,
+                              data.subtitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: Colors.white.withOpacity(0.7),
+                              style: AppTextStyles.body.copyWith(
+                                color: AppColors.textOnDark.withOpacity(0.7),
                                 letterSpacing: 1,
                               ),
                             ),
@@ -210,29 +206,6 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 ),
               ),
             ),
-
-            if (!isSuccess)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    _pages.length,
-                    (index) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 1200),
-                      margin: const EdgeInsets.symmetric(horizontal: 5),
-                      width: _currentPage == index ? 24 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _currentPage == index
-                            ? Colors.white
-                            : Colors.white.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -247,9 +220,12 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
+            color: AppColors.textOnDark.withOpacity(0.04),
             borderRadius: BorderRadius.circular(36),
-            border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+            border: Border.all(
+              color: AppColors.textOnDark.withOpacity(0.08),
+              width: 1,
+            ),
           ),
           child: child,
         ),
@@ -262,8 +238,8 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       children: [
         if (_animationStep >= 1)
           TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 1200),
-            curve: Curves.easeOut,
+            duration: AppMotion.slow * 2,
+            curve: AppMotion.standard,
             tween: Tween(begin: 0, end: 1),
             builder: (context, value, child) {
               return Opacity(
@@ -278,18 +254,17 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               children: [
                 Text(
                   '欢迎来到LOME',
-                  style: TextStyle(
-                    fontSize: 60,
+                  style: AppTextStyles.pageTitle.copyWith(
                     fontWeight: FontWeight.w300,
                     letterSpacing: 4,
-                    color: Colors.white,
+                    color: AppColors.textOnDark,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Container(
                   width: 40,
                   height: 2,
-                  color: Colors.white.withOpacity(0.25),
+                  color: AppColors.textOnDark.withOpacity(0.25),
                 ),
               ],
             ),
@@ -297,8 +272,8 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
         if (_animationStep >= 1) const SizedBox(height: 16),
         if (_animationStep >= 2)
           TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 1200),
-            curve: Curves.easeOut,
+            duration: AppMotion.slow * 2,
+            curve: AppMotion.standard,
             tween: Tween(begin: 0, end: 1),
             builder: (context, value, child) {
               return Opacity(
@@ -309,11 +284,10 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 ),
               );
             },
-            child: const Text(
+            child: Text(
               '柔软 · 看见 · 成长',
-              style: TextStyle(
-                fontSize: 20,
-                color: Colors.white,
+              style: AppTextStyles.dialogTitle.copyWith(
+                color: AppColors.textOnDark,
                 letterSpacing: 4,
               ),
             ),
@@ -321,8 +295,8 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
         if (_animationStep >= 2) const SizedBox(height: 12),
         if (_animationStep >= 3)
           TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 1200),
-            curve: Curves.easeOut,
+            duration: AppMotion.slow * 2,
+            curve: AppMotion.standard,
             tween: Tween(begin: 0, end: 1),
             builder: (context, value, child) {
               return Opacity(
@@ -333,11 +307,10 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 ),
               );
             },
-            child: const Text(
+            child: Text(
               '你们的专属空间',
-              style: TextStyle(
-                fontSize: 15,
-                color: Colors.white70,
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.textOnDark.withOpacity(0.7),
                 letterSpacing: 2,
               ),
             ),
@@ -355,39 +328,32 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              TextButton(
+              AppButton(
+                label: '返回',
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.small,
                 onPressed: () {
                   setState(() {
                     _isSearchMode = false;
                     _bindCodeController.clear();
                   });
                 },
-                child: Text(
-                  '返回',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 14,
-                  ),
-                ),
               ),
             ],
           ),
         ] else if (_generatedCode.isNotEmpty) ...[
           _buildCodeDisplay(),
           const SizedBox(height: 16),
-          TextButton(
+          AppButton(
+            label: '重新生成',
+            variant: AppButtonVariant.ghost,
+            size: AppButtonSize.small,
             onPressed: () {
+              _stopPolling();
               setState(() {
                 _generatedCode = '';
               });
             },
-            child: Text(
-              '重新生成',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.5),
-                fontSize: 14,
-              ),
-            ),
           ),
         ] else ...[
           _buildGenerateButton(),
@@ -397,23 +363,22 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               Expanded(
                 child: Container(
                   height: 1,
-                  color: Colors.white.withOpacity(0.12),
+                  color: AppColors.textOnDark.withOpacity(0.12),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   '或',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.white.withOpacity(0.25),
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.textOnDark.withOpacity(0.25),
                   ),
                 ),
               ),
               Expanded(
                 child: Container(
                   height: 1,
-                  color: Colors.white.withOpacity(0.12),
+                  color: AppColors.textOnDark.withOpacity(0.12),
                 ),
               ),
             ],
@@ -426,58 +391,27 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
   }
 
   Widget _buildGenerateButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white.withOpacity(0.12),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
-          side: BorderSide(color: Colors.white.withOpacity(0.20), width: 1.5),
-          elevation: 0,
-        ),
-        onPressed: _isGenerating ? null : _generateBindCode,
-        child: Text(
-          _isGenerating ? '生成中...' : '出示代号',
-          style: TextStyle(
-            fontSize: 18,
-            color: Colors.white.withOpacity(0.95),
-            letterSpacing: 2,
-          ),
-        ),
-      ),
+    return AppButton(
+      label: _isGenerating ? '生成中...' : '出示代号',
+      variant: AppButtonVariant.primary,
+      size: AppButtonSize.large,
+      expand: true,
+      loading: _isGenerating,
+      onPressed: _isGenerating ? null : _generateBindCode,
     );
   }
 
   Widget _buildSearchButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white.withOpacity(0.06),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
-          side: BorderSide(color: Colors.white.withOpacity(0.12), width: 1.5),
-          elevation: 0,
-        ),
-        onPressed: () {
-          setState(() {
-            _isSearchMode = true;
-          });
-        },
-        child: Text(
-          '查找代号',
-          style: TextStyle(
-            fontSize: 18,
-            color: Colors.white.withOpacity(0.95),
-            letterSpacing: 2,
-          ),
-        ),
-      ),
+    return AppButton(
+      label: '查找代号',
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.large,
+      expand: true,
+      onPressed: () {
+        setState(() {
+          _isSearchMode = true;
+        });
+      },
     );
   }
 
@@ -486,17 +420,19 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.10),
+        color: AppColors.textOnDark.withOpacity(0.10),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.15), width: 1),
+        border: Border.all(
+          color: AppColors.textOnDark.withOpacity(0.15),
+          width: 1,
+        ),
       ),
       child: Column(
         children: [
           Text(
             '你的代号',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withOpacity(0.5),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textOnDark.withOpacity(0.5),
               letterSpacing: 2,
             ),
           ),
@@ -506,10 +442,9 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
             children: [
               Text(
                 _generatedCode,
-                style: const TextStyle(
-                  fontSize: 32,
+                style: AppTextStyles.pageTitle.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppColors.textOnDark,
                   letterSpacing: 8,
                 ),
               ),
@@ -518,23 +453,26 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: _generatedCode));
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('已复制代号')),
-                    );
+                    AppToast.success(context, '代号已复制');
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
+                    color: AppColors.textOnDark.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white.withOpacity(0.12), width: 0.5),
+                    border: Border.all(
+                      color: AppColors.textOnDark.withOpacity(0.12),
+                      width: 0.5,
+                    ),
                   ),
                   child: Text(
                     '复制',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white.withOpacity(0.8),
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.textOnDark.withOpacity(0.8),
                     ),
                   ),
                 ),
@@ -544,9 +482,8 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           const SizedBox(height: 8),
           Text(
             '有效期 10 分钟',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withOpacity(0.25),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textOnDark.withOpacity(0.25),
             ),
           ),
         ],
@@ -557,16 +494,19 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
   Widget _buildSearchInput() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: AppColors.textOnDark.withOpacity(0.06),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5),
+        border: Border.all(
+          color: AppColors.textOnDark.withOpacity(0.12),
+          width: 1.5,
+        ),
       ),
       child: Row(
         children: [
           const SizedBox(width: 16),
           Icon(
             Icons.search,
-            color: Colors.white.withOpacity(0.5),
+            color: AppColors.textOnDark.withOpacity(0.5),
             size: 20,
           ),
           const SizedBox(width: 8),
@@ -575,16 +515,14 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               controller: _bindCodeController,
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.white,
+              style: AppTextStyles.title.copyWith(
+                color: AppColors.textOnDark,
                 letterSpacing: 4,
               ),
               decoration: InputDecoration(
                 hintText: '请输入6位代号',
-                hintStyle: TextStyle(
-                  color: Colors.white.withOpacity(0.25),
-                  fontSize: 14,
+                hintStyle: AppTextStyles.body.copyWith(
+                  color: AppColors.textOnDark.withOpacity(0.25),
                   letterSpacing: 1,
                 ),
                 border: InputBorder.none,
@@ -598,34 +536,91 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               onTap: _isBinding ? null : _submitBindCode,
               child: Container(
                 margin: const EdgeInsets.all(4),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
+                  color: AppColors.textOnDark.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(32),
                 ),
-                child: _isBinding
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white70,
+                child:
+                    _isBinding
+                        ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.textOnDark.withOpacity(0.7),
+                          ),
+                        )
+                        : Text(
+                          '绑定',
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.textOnDark.withOpacity(0.9),
+                            letterSpacing: 1,
+                          ),
                         ),
-                      )
-                    : Text(
-                        '绑定',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
-                          fontSize: 14,
-                          letterSpacing: 1,
-                        ),
-                      ),
               ),
             ),
           const SizedBox(width: 8),
         ],
       ),
     );
+  }
+
+  // ============ 发起方等待绑定结果 ============
+  // 现有契约里没有推送 / WebSocket，绑定结果只能靠用户信息接口（userInfoEndpoint）轮询感知；
+  // 这里每 3 秒查一次，一旦后端返回已绑定就直接进入绑定成功页，
+  // 双方看到的是同一个成功页（OWNERS 第 5 条）。
+  static const Duration _pollInterval = Duration(seconds: 3);
+
+  /// 代号有效期 10 分钟，轮询到点就停，不一直敲后端。
+  static const int _pollMaxTicks = 200;
+  int _pollTicks = 0;
+
+  void _startPolling() {
+    if (_isPolling) return;
+    _isPolling = true;
+    _pollTicks = 0;
+    _bindPoller = Timer.periodic(_pollInterval, (_) => _checkBound());
+  }
+
+  void _stopPolling() {
+    _isPolling = false;
+    _pollTicks = 0;
+    _bindPoller?.cancel();
+    _bindPoller = null;
+  }
+
+  Future<void> _checkBound() async {
+    if (!mounted) {
+      _stopPolling();
+      return;
+    }
+    try {
+      final user = await AuthService().getUserInfo();
+      if (!mounted) return;
+      if (!user.isBound) {
+        if (++_pollTicks >= _pollMaxTicks) {
+          _stopPolling();
+          AppToast.info(context, '代号已经过期，重新生成一个再发给 TA');
+        }
+        return;
+      }
+      _stopPolling();
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder:
+              (_) => BindSuccessPage(
+                partnerNickname: user.partnerNickname ?? 'TA',
+              ),
+        ),
+      );
+    } catch (_) {
+      // 轮询失败不打扰用户，下一个周期继续；Token 失效由 AuthService 处理。
+    }
   }
 
   Future<void> _generateBindCode() async {
@@ -638,16 +633,13 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           _generatedCode = code;
           _isGenerating = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('代号已生成，发给TA即可')),
-        );
+        AppToast.success(context, '代号已生成，发给 TA 即可');
+        _startPolling();
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isGenerating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('生成失败：$e')),
-        );
+        AppToast.error(context, '代号生成失败，稍后再试');
       }
     }
   }
@@ -657,9 +649,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
 
     final code = _bindCodeController.text.trim().toUpperCase();
     if (code.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入6位代号')),
-      );
+      AppToast.warning(context, '代号是 6 位，检查一下输入');
       return;
     }
     setState(() => _isBinding = true);
@@ -676,9 +666,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
     } catch (e) {
       if (mounted) {
         setState(() => _isBinding = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('绑定失败：$e')),
-        );
+        AppToast.error(context, '绑定没成功：$e');
       }
     }
   }
@@ -690,7 +678,6 @@ class GuidePageData {
   final String description;
   final bool showCodeSection;
   final bool showStartButton;
-  final bool isSuccessPage;
 
   const GuidePageData({
     required this.title,
@@ -698,6 +685,5 @@ class GuidePageData {
     this.description = '',
     this.showCodeSection = false,
     this.showStartButton = false,
-    this.isSuccessPage = false,
   });
 }
