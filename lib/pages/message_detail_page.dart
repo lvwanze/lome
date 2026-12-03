@@ -18,11 +18,13 @@ class MessageDetailPage extends StatefulWidget {
     required this.message,
     this.isMine,
     this.onMessageChanged,
+    this.onOpened,
   });
 
   final Message message;
   final bool? isMine;
   final ValueChanged<Message>? onMessageChanged;
+  final void Function(Message, int? updateTime)? onOpened;
 
   @override
   State<MessageDetailPage> createState() => _MessageDetailPageState();
@@ -74,30 +76,58 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       }
       if (!_isMine && !_message.isRead) {
         final response = await MessageService.markOneReadByViewing(_message.id);
-        if (response['code'] != 0 || response['data']?['isRead'] != true) {
+        if (response['code'] != 0) {
           if (mounted) {
-            setState(
-              () =>
-                  _loadError =
-                      response['code'] != 0
-                          ? response['message'] ?? '留言打开失败，请重试'
-                          : '留言打开失败，请重试',
-            );
+            setState(() => _loadError = response['message'] ?? '留言打开失败，请重试');
           }
           return;
         }
-        final opened = _message.copyWith(isRead: true);
-        // 返回手势可能先于响应结束。列表仍应收到这一条的服务端已读结果。
+        final opened = _messageFromDetail(response['data']);
+        if (opened == null) {
+          if (mounted) setState(() => _loadError = '留言打开失败，请重试');
+          return;
+        }
+        // 提前返回时，服务端回执仍可同步，本机只记录真正展示的正文。
+        if (mounted && ModalRoute.of(context)?.isActive == true) {
+          widget.onOpened?.call(
+            opened,
+            OpenedMessageHistory.updateTimeOf(response['data']),
+          );
+        }
         onChanged?.call(opened);
         if (!mounted) return;
         _message = opened;
         _changed = true;
+      } else if (!_isMine) {
+        widget.onOpened?.call(_message, null);
       }
     } catch (_) {
       if (mounted) setState(() => _loadError = '留言加载失败，请检查网络');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Message? _messageFromDetail(Object? data) {
+    if (data is! Map<String, dynamic>) return null;
+    final id = data['id'] ?? data['_id'];
+    if (id == null) {
+      // 兼容单条详情请求只返回已读回执的响应。
+      return data['isRead'] == true ? _message.copyWith(isRead: true) : null;
+    }
+    if (id != _message.id) return null;
+    final reply = data['reply'] as Map<String, dynamic>?;
+    return Message.fromJson({
+      ..._message.toJson(),
+      ...data,
+      'isRead': data['isRead'] == true,
+      if (data.containsKey('reply')) ...{
+        'hasReply': reply != null,
+        'replyContent': reply?['content'],
+        'replyAuthorId': reply?['authorId'],
+        'replyAuthorName': reply?['authorName'],
+      },
+    });
   }
 
   Future<void> _submitReply() async {
@@ -183,8 +213,8 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
         _message.authorName.isEmpty
             ? (_isMine ? '我' : 'Ta')
             : _message.authorName;
-    final readColor =
-        _message.isRead ? AppColors.success : AppColors.textSecondary;
+    final opened = !_isMine || _message.isRead;
+    final readColor = opened ? AppColors.success : AppColors.textSecondary;
     final emotion = _message.emotionTag;
     return AppCard(
       child: Column(
@@ -216,15 +246,13 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
               ),
               const SizedBox(width: AppTextStyles.spacingS),
               Icon(
-                _message.isRead
-                    ? Icons.check_circle_outline
-                    : Icons.circle_outlined,
+                opened ? Icons.check_circle_outline : Icons.circle_outlined,
                 size: 16,
                 color: readColor,
               ),
               const SizedBox(width: AppTextStyles.spacingXS),
               Text(
-                _message.isRead ? '已读' : '未读',
+                _message.isRead ? '已读' : (_isMine ? '未读' : '已拆封'),
                 style: AppTextStyles.navLabel.copyWith(color: readColor),
               ),
             ],
