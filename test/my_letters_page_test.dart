@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lome/pages/my_letters_page.dart';
 import 'package:lome/utils/app_constants.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_page_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -48,6 +51,7 @@ void main() {
   });
 
   var sentCount = 0;
+  var receivedCount = 0;
   var fails = false;
   final client = MockClient((request) async {
     if (request.url.path == '/api/v1/user/me') {
@@ -66,7 +70,7 @@ void main() {
     final isSent = query['box'] == 'sent';
     final start = int.tryParse(query['cursor'] ?? '') ?? 0;
     final limit = int.parse(query['limit']!);
-    final total = isSent ? sentCount : 0;
+    final total = isSent ? sentCount : receivedCount;
     final end = (start + limit).clamp(start, total);
     return http.Response(
       jsonEncode({
@@ -79,7 +83,7 @@ void main() {
               {
                 'letterId': 'letter-$i',
                 'letterNo': 'MX $i',
-                'direction': 'sent',
+                'direction': isSent ? 'sent' : 'received',
                 'stage': 'in_transit',
                 'createTime': 1796054400000 + i,
                 'arriveTime': 1796140800000,
@@ -99,12 +103,16 @@ void main() {
     WidgetTester tester, {
     required int count,
     bool fail = false,
+    bool receivedOnly = false,
   }) async {
-    sentCount = count;
+    sentCount = receivedOnly ? 0 : count;
+    receivedCount = receivedOnly ? count : 0;
     fails = fail;
     SharedPreferences.setMockInitialValues({AppConstants.tokenKey: 'test'});
     await http.runWithClient(() async {
-      await tester.pumpWidget(const MaterialApp(home: MyLettersPage()));
+      await tester.pumpWidget(
+        MaterialApp(home: MyLettersPage(receivedOnly: receivedOnly)),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }, () => client);
@@ -117,26 +125,68 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('十一封信有固定宽度进度且能翻到末封', (tester) async {
+  testWidgets('窄屏使用组件库页头和翻页控件，首末封限制翻页', (tester) async {
     tester.view
-      ..physicalSize = const Size(360, 800)
+      ..physicalSize = const Size(320, 640)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await openLetters(tester, count: 11);
+
+    final header = find.byType(AppPageHeader);
+    expect(header, findsOneWidget);
+    expect(tester.widget<AppPageHeader>(header).showDivider, isTrue);
+    expect(find.text('我的信件').hitTestable(), findsOneWidget);
+
     final progress = find.byType(LinearProgressIndicator);
-    expect(progress, findsOneWidget);
+    final previous = find.widgetWithText(AppButton, '上一封');
+    final next = find.widgetWithText(AppButton, '下一封');
+    expect(
+      find.ancestor(of: progress, matching: find.byType(AppCard)),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(progress);
+    await tester.pump();
+    expect(
+      tester.getRect(previous).right,
+      lessThanOrEqualTo(tester.getRect(progress).left),
+    );
+    expect(
+      tester.getRect(progress).right,
+      lessThanOrEqualTo(tester.getRect(next).left),
+    );
+    expect(tester.widget<AppButton>(previous).onPressed, isNull);
     expect(
       tester.widget<LinearProgressIndicator>(progress).value,
       closeTo(1 / 11, 0.001),
     );
 
     for (var page = 1; page < 11; page++) {
-      await tester.tap(find.text('下一封'));
+      await tester.tap(next);
       await tester.pump();
     }
     expect(find.text('第 11 / 11 封'), findsOneWidget);
     expect(tester.widget<LinearProgressIndicator>(progress).value, 1);
+    expect(tester.widget<AppButton>(next).onPressed, isNull);
+
+    await tester.tap(previous);
+    await tester.pump();
+    expect(find.text('第 10 / 11 封'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('收到的在途信可通过组件库按钮收起快照', (tester) async {
+    await openLetters(tester, count: 1, receivedOnly: true);
+    await tester.tap(find.text('轻点查看快照'));
+    await tester.pumpAndSettle();
+
+    final close = find.widgetWithText(AppButton, '收起来');
+    expect(close.hitTestable(), findsOneWidget);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(close, findsNothing);
+    expect(find.text('收到的信').hitTestable(), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
