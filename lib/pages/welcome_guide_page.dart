@@ -657,12 +657,28 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       final result = await AuthService().useBindCode(code);
       if (!mounted) return;
 
-      // 修复：原代码在这里直接 pushReplacement，导致 ProfilePage 的 _goToBind 等不到返回值。
-      // 这里先 pop 回 ProfilePage，带上成功数据，由父页面去处理跳转 BindSuccessPage。
-      Navigator.pop(context, {
-        'success': true,
-        'partnerNickname': result['partnerNickname'] ?? 'TA',
-      });
+      final partnerNickname = result['partnerNickname'] ?? 'TA';
+
+      // 输入代号的一方绑定成功后，要和发起方一样停在同一个「绑定成功」页。
+      // 本页有两种进入方式，不能只靠 pop：
+      //   1. 从个人信息页 _goToBind 压栈进来——父页面在等返回值，pop 带数据即可，
+      //      由父页面统一 push 成功页；
+      //   2. 登录后 pushReplacement 进来（首次绑定的常见路径）——本页已是栈底，
+      //      pop 无处可去，成功数据被丢弃，用户只能停在引导页，刷新后才被动进主页。
+      // 用 canPop 区分：能 pop 就交回父页面，不能 pop 就自己 pushReplacement 到成功页。
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, {
+          'success': true,
+          'partnerNickname': partnerNickname,
+        });
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BindSuccessPage(partnerNickname: partnerNickname),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _isBinding = false);

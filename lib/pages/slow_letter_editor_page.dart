@@ -15,7 +15,9 @@ import '../styles/app_colors.dart';
 import '../styles/app_text_styles.dart';
 import '../utils/app_constants.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_card.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/app_page_header.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/app_toast.dart';
 
@@ -34,22 +36,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static const int _maxImageBytes = 2 * 1024 * 1024;
-
-  // ============================================================
-  // 2. 页面颜色：根据 Figma 设计稿设置
-  // ============================================================
-
-  static const Color _backgroundColor = Color(0xFFEAF0E9);
-
-  static const Color _panelColor = Color(0xFFFAFAF1);
-
-  static const Color _cardColor = Color(0xFFFFFFFF);
-
-  static const Color _textColor = Color(0xFFC0A9A6);
-
-  static const Color _darkTextColor = Color(0xFF8F8070);
-
-  static const Color _borderColor = Color(0xFFF2EAE5);
 
   // ============================================================
   // 3. 输入控制器
@@ -540,35 +526,29 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     final selectedId = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surfaceSheet,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (sheetContext) {
         return SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Container(
+            padding: const EdgeInsets.fromLTRB(
+              AppTextStyles.spacingM,
+              0,
+              AppTextStyles.spacingM,
+              AppTextStyles.spacingM,
+            ),
+            child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSheet,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.textSecondary.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   Text('选择${item.title}', style: AppTextStyles.dialogTitle),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppTextStyles.spacingM),
                   Flexible(
                     child: GridView.builder(
                       shrinkWrap: true,
@@ -578,14 +558,14 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
-                            childAspectRatio: 1.18,
+                            mainAxisExtent: 84,
                           ),
                       itemBuilder: (context, index) {
                         final option = options[index];
                         final selected =
                             option.id == _selectedAppearanceId(item.type);
                         return Material(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(12),
@@ -596,7 +576,9 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color:
-                                      selected ? _darkTextColor : _borderColor,
+                                      selected
+                                          ? AppColors.secondary
+                                          : AppColors.border,
                                   width: selected ? 2 : 1,
                                 ),
                               ),
@@ -623,10 +605,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                                           option.label,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: _darkTextColor,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                          style: AppTextStyles.navLabel,
                                         ),
                                         const SizedBox(height: 7),
                                         Container(
@@ -646,7 +625,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                                     const Icon(
                                       Icons.check_circle,
                                       size: 18,
-                                      color: _darkTextColor,
+                                      color: AppColors.textPrimary,
                                     ),
                                 ],
                               ),
@@ -974,7 +953,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     final pageHorizontalPadding = screenWidth < 400 ? 20.0 : 32.0;
 
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
@@ -984,7 +963,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
               'assets/images/image 9.png',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
-                return const ColoredBox(color: _backgroundColor);
+                return const ColoredBox(color: AppColors.background);
               },
             ),
           ),
@@ -997,7 +976,22 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
           SafeArea(
             child: Column(
               children: [
-                _buildTopBar(),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: pageHorizontalPadding,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: AppPageHeader(
+                      title: '写慢信',
+                      bottomGap: 0,
+                      onBack: () async {
+                        if (_draftChanged) await _saveDraft();
+                        if (context.mounted) Navigator.of(context).maybePop();
+                      },
+                    ),
+                  ),
+                ),
 
                 Expanded(
                   child: SingleChildScrollView(
@@ -1035,48 +1029,11 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   }
 
   // ============================================================
-  // 18. 顶部返回按钮
-  // ============================================================
-
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
-      child: Row(
-        children: [
-          AppButton(
-            label: '返回',
-            icon: Icons.arrow_back,
-            size: AppButtonSize.medium,
-            variant: AppButtonVariant.ghost,
-            onPressed: () async {
-              if (_draftChanged) await _saveDraft();
-              if (mounted) Navigator.of(context).maybePop();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
   // 19. 主面板
   // ============================================================
 
   Widget _buildMainPanel() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(28, 20, 28, 26),
-      decoration: BoxDecoration(
-        color: _panelColor,
-        borderRadius: BorderRadius.circular(58),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1088,7 +1045,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
           const SizedBox(height: 24),
 
-          _buildFieldLabel('信件标题'),
+          Text('信件标题', style: AppTextStyles.cardTitle),
 
           const SizedBox(height: 8),
 
@@ -1119,76 +1076,70 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Widget _buildImageCard() {
-    return Container(
-      height: 244,
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(34),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 3,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          if (_imageBytes != null)
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(34),
-                child: Image.memory(_imageBytes!, fit: BoxFit.cover),
-              ),
-            )
-          else
-            const Center(
-              child: Icon(
-                Icons.image_outlined,
-                color: AppColors.sand,
-                size: 100,
-              ),
-            ),
-
-          if (_imageBytes != null)
-            Positioned(
-              top: 12,
-              right: 12,
-              child: DecoratedBox(
-                decoration: const ShapeDecoration(
-                  color: AppColors.surfaceSheet,
-                  shape: StadiumBorder(),
+    return AppCard(
+      color: AppColors.surface,
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        height: 244,
+        child: Stack(
+          children: [
+            if (_imageBytes != null)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.memory(_imageBytes!, fit: BoxFit.cover),
                 ),
+              )
+            else
+              const Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  color: AppColors.sand,
+                  size: 100,
+                ),
+              ),
+
+            if (_imageBytes != null)
+              Positioned(
+                top: 12,
+                right: 12,
+                child: DecoratedBox(
+                  decoration: const ShapeDecoration(
+                    color: AppColors.surfaceSheet,
+                    shape: StadiumBorder(),
+                  ),
+                  child: AppButton(
+                    label: '移除图片',
+                    icon: Icons.close_rounded,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.small,
+                    onPressed:
+                        _sending || _uploadingImage ? null : _removeImage,
+                  ),
+                ),
+              ),
+
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
                 child: AppButton(
-                  label: '移除图片',
-                  icon: Icons.close_rounded,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.small,
-                  onPressed: _sending || _uploadingImage ? null : _removeImage,
+                  label:
+                      _uploadingImage
+                          ? '正在上传图片…'
+                          : _imageBytes == null
+                          ? '添加图片（最多 1 张）'
+                          : '重新选择图片',
+                  icon: Icons.camera_alt_rounded,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.medium,
+                  loading: _uploadingImage,
+                  onPressed: _sending ? null : _pickImage,
                 ),
               ),
             ),
-
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: AppButton(
-                label:
-                    _uploadingImage
-                        ? '正在上传图片…'
-                        : _imageBytes == null
-                        ? '添加图片（最多 1 张）'
-                        : '重新选择图片',
-                icon: Icons.camera_alt_rounded,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.medium,
-                loading: _uploadingImage,
-                onPressed: _sending ? null : _pickImage,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1227,8 +1178,11 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 12.0;
-        final itemWidth = (constraints.maxWidth - spacing) / 2;
+        const spacing = AppTextStyles.spacingS;
+        final itemWidth =
+            constraints.maxWidth < 320
+                ? constraints.maxWidth
+                : (constraints.maxWidth - spacing) / 2;
 
         return Wrap(
           spacing: spacing,
@@ -1253,87 +1207,55 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       (option) => option.id == _selectedAppearanceId(item.type),
       orElse: () => options.first,
     );
-    return Material(
-      color: const Color(0xFFF8F1E8).withValues(alpha: 0.72),
-      elevation: 1,
-      shadowColor: Colors.black12,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _selectAppearance(item),
-        child: Container(
-          height: 104,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _borderColor),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 58,
-                height: 70,
-                child: _buildAppearancePreview(
-                  item.imagePath,
-                  item.icon,
-                  selected,
-                ),
+    return AppCard(
+      onTap: () => _selectAppearance(item),
+      padding: const EdgeInsets.all(AppTextStyles.spacingS),
+      child: SizedBox(
+        height: 84,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 58,
+              height: 70,
+              child: _buildAppearancePreview(
+                item.imagePath,
+                item.icon,
+                selected,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: const TextStyle(
-                        color: _darkTextColor,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title, style: AppTextStyles.navLabel),
+                  const SizedBox(height: 4),
+                  Text(
+                    selected.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 34,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: selected.color,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      selected.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _textColor, fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 34,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: selected.color,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const Icon(
-                Icons.expand_more_rounded,
-                color: _darkTextColor,
-                size: 20,
-              ),
-            ],
-          ),
+            ),
+            const Icon(
+              Icons.expand_more_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+          ],
         ),
-      ),
-    );
-  }
-  // ============================================================
-  // 22. 标签
-  // ============================================================
-
-  Widget _buildFieldLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: _textColor,
-        fontSize: 19,
-        fontWeight: FontWeight.w600,
       ),
     );
   }
@@ -1343,20 +1265,22 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Widget _buildTitleField() {
-    return _buildWhiteCard(
-      height: 82,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+    return AppCard(
+      color: AppColors.surface,
+      padding: const EdgeInsets.symmetric(horizontal: AppTextStyles.spacingM),
       child: TextField(
         controller: _titleController,
         enabled: !_sending,
         maxLength: 50,
-        style: const TextStyle(color: _darkTextColor, fontSize: 19),
-        decoration: const InputDecoration(
+        style: AppTextStyles.title,
+        decoration: InputDecoration(
           hintText: '给这封信起个名字',
-          hintStyle: TextStyle(color: _textColor, fontSize: 19),
+          hintStyle: AppTextStyles.body,
           border: InputBorder.none,
           counterText: '',
-          contentPadding: EdgeInsets.symmetric(vertical: 25),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: AppTextStyles.spacingL,
+          ),
         ),
       ),
     );
@@ -1372,39 +1296,22 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       children: [
         Text(
           '实际收件人：$_boundRecipientLabel',
-          style: const TextStyle(color: _darkTextColor, fontSize: 14),
+          style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            const Text(
-              '致',
-              style: TextStyle(
-                color: _textColor,
-                fontSize: 21,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('致', style: AppTextStyles.cardTitle),
             const SizedBox(width: 16),
             Expanded(
               child: TextField(
                 controller: _recipientController,
                 enabled: !_sending,
                 maxLength: 20,
-                style: const TextStyle(
-                  color: _textColor,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.5,
-                ),
-                decoration: const InputDecoration(
+                style: AppTextStyles.cardTitle,
+                decoration: InputDecoration(
                   hintText: '自定义称呼',
-                  hintStyle: TextStyle(
-                    color: _textColor,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.5,
-                  ),
+                  hintStyle: AppTextStyles.body,
                   border: InputBorder.none,
                   counterText: '',
                   isDense: true,
@@ -1422,75 +1329,62 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   // ============================================================
 
   Widget _buildContentField() {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 430),
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.13),
-            blurRadius: 3,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 82),
-            child: TextField(
-              controller: _contentController,
-              enabled: !_sending,
-              minLines: 14,
-              maxLines: null,
-              maxLength: 5000,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              style: const TextStyle(
-                color: _darkTextColor,
-                fontSize: 18,
-                height: 1.9,
-              ),
-              decoration: const InputDecoration(
-                hintText: '把想对TA说的话，慢慢写在这里...',
-                hintStyle: TextStyle(
-                  color: _textColor,
-                  fontSize: 18,
-                  height: 1.9,
+    return AppCard(
+      color: AppColors.surface,
+      padding: EdgeInsets.zero,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 430),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 82),
+              child: TextField(
+                controller: _contentController,
+                enabled: !_sending,
+                minLines: 14,
+                maxLines: null,
+                maxLength: 5000,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textPrimary,
+                  height: 1.7,
                 ),
-                border: InputBorder.none,
-                counterText: '',
+                decoration: InputDecoration(
+                  hintText: '把想对TA说的话，慢慢写在这里...',
+                  hintStyle: AppTextStyles.body,
+                  border: InputBorder.none,
+                  counterText: '',
+                ),
               ),
             ),
-          ),
 
-          Positioned(
-            right: 16,
-            bottom: 12,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$_contentLength / 5000',
-                  style: const TextStyle(color: _textColor, fontSize: 16),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _contentValid
-                      ? '正文长度符合要求'
-                      : _contentLength < 200
-                      ? '正文200-5000字'
-                      : '正文不能超过5000字',
-                  style: TextStyle(
-                    color: _contentValid ? const Color(0xFF9BAF8E) : _textColor,
-                    fontSize: 14,
+            Positioned(
+              right: 16,
+              bottom: 12,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('$_contentLength / 5000', style: AppTextStyles.body),
+                  const SizedBox(height: 4),
+                  Text(
+                    _contentValid
+                        ? '正文长度符合要求'
+                        : _contentLength < 200
+                        ? '正文200-5000字'
+                        : '正文不能超过5000字',
+                    style: AppTextStyles.body.copyWith(
+                      color:
+                          _contentValid
+                              ? AppColors.success
+                              : AppColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1528,33 +1422,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       loading: _sending,
       expand: true,
       onPressed: _uploadingImage || _restoringDraft ? null : _confirmSend,
-    );
-  }
-
-  // ============================================================
-  // 28. 通用白色卡片
-  // ============================================================
-
-  Widget _buildWhiteCard({
-    required Widget child,
-    required double height,
-    required EdgeInsets padding,
-  }) {
-    return Container(
-      height: height,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.13),
-            blurRadius: 3,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: child,
     );
   }
 }
