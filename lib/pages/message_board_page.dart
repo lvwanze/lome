@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lome/models/message_model.dart';
 import 'package:lome/pages/message_detail_page.dart';
@@ -21,6 +23,9 @@ class MessageBoardPage extends StatefulWidget {
 
 class _MessageBoardPageState extends State<MessageBoardPage> {
   final List<Message> _messages = [];
+  final Map<String, int?> _updateTimes = {};
+  late final Future<OpenedMessageHistory> _loadOpenHistory;
+  OpenedMessageHistory? _openHistory;
   bool _isLoading = false;
   bool _hasMore = true;
   int? _nextCursor;
@@ -36,6 +41,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
   @override
   void initState() {
     super.initState();
+    _loadOpenHistory = OpenedMessageHistory.load();
     _loadPartnerName();
     _loadMessages();
   }
@@ -58,6 +64,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
     setState(() {
       if (refresh) {
         _messages.clear();
+        _updateTimes.clear();
         _nextCursor = null;
         _hasMore = true;
       }
@@ -69,6 +76,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
         type: _currentTab,
         cursor: _nextCursor,
       );
+      final history = await _loadOpenHistory;
       // 切换标签或刷新以后，旧请求即使后到，也不能写进当前列表。
       if (!mounted || requestId != _requestId) return;
       if (response['code'] != 0) {
@@ -76,10 +84,22 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
         return;
       }
       final data = response['data'];
-      final list =
-          (data['list'] as List).map((item) => Message.fromJson(item)).toList();
+      final entries =
+          (data['list'] as List)
+              .cast<Map<String, dynamic>>()
+              .map(
+                (item) => (
+                  Message.fromJson(item),
+                  OpenedMessageHistory.updateTimeOf(item),
+                ),
+              )
+              .toList();
       setState(() {
-        _messages.addAll(list);
+        _openHistory = history;
+        for (final (message, updateTime) in entries) {
+          _messages.add(message);
+          _updateTimes[message.id] = updateTime;
+        }
         _hasMore =
             data['hasMore'] == true &&
             data['nextCursor'] != null &&
@@ -130,6 +150,8 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
     if (_openingPage) return;
     _openingPage = true;
     final isMine = _isMine;
+    final listedUpdateTime = _updateTimes[message.id];
+    final history = _openHistory;
     final bool? changed;
     try {
       changed = await Navigator.of(context).push<bool>(
@@ -139,6 +161,13 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                 message: message,
                 isMine: isMine,
                 onMessageChanged: _updateMessage,
+                onOpened: (opened, updateTime) {
+                  final version = updateTime ?? listedUpdateTime;
+                  if (mounted) _updateTimes[opened.id] = version;
+                  if (history != null) {
+                    unawaited(history.remember(opened, version));
+                  }
+                },
               ),
         ),
       );
@@ -201,7 +230,10 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
   }
 
   Widget _buildMessageCard(Message message) {
-    final sealed = !_isMine && !message.isRead;
+    final sealed =
+        !_isMine &&
+        !message.isRead &&
+        _openHistory?.contains(message, _updateTimes[message.id]) != true;
     final author =
         message.authorName.isNotEmpty
             ? message.authorName
@@ -245,7 +277,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
               if (!_isMine)
                 Icon(
                   sealed ? Icons.mail : Icons.drafts,
-                  semanticLabel: sealed ? '未读' : '已读',
+                  semanticLabel: sealed ? '未读' : '已拆封',
                   color: sealed ? AppColors.warning : AppColors.secondary,
                 ),
             ],

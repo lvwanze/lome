@@ -448,11 +448,17 @@ class MessageImageThumbnail extends StatelessWidget {
                     Positioned.fill(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => Navigator.of(previewContext).pop(),
+                        onTap: () {
+                          // 连点缩略图时，进场中的第二次点击不应关闭大图。
+                          final route = ModalRoute.of(previewContext);
+                          if (route?.animation?.isCompleted == true) {
+                            Navigator.of(previewContext).pop();
+                          }
+                        },
                         child: InteractiveViewer(
                           minScale: 0.5,
                           maxScale: 4,
-                          child: _image(BoxFit.contain),
+                          child: IgnorePointer(child: _image(BoxFit.contain)),
                         ),
                       ),
                     ),
@@ -481,6 +487,7 @@ class MessageImageThumbnail extends StatelessWidget {
       button: true,
       label: '查看大图',
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => _preview(context),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppTextStyles.spacingS),
@@ -488,7 +495,8 @@ class MessageImageThumbnail extends StatelessWidget {
             dimension: size,
             child: ColoredBox(
               color: AppColors.sand,
-              child: _image(BoxFit.cover),
+              // Web 跨域图片可能使用 HTML 元素，让外层统一接收点击。
+              child: IgnorePointer(child: _image(BoxFit.cover)),
             ),
           ),
         ),
