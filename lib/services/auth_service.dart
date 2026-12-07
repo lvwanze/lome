@@ -183,14 +183,13 @@ class AuthService {
   /// 接口：POST /api/v1/bind/generate
   /// 返回：绑定码
   Future<String> generateBindCode() async {
-    final url = Uri.parse('${AppConstants.baseUrl}${AppConstants.generateBindCodeEndpoint}');
+    final url = Uri.parse(
+      '${AppConstants.baseUrl}${AppConstants.generateBindCodeEndpoint}',
+    );
     final headers = _getHeaders(needAuth: true);
 
     try {
-      final response = await _client.post(
-        url,
-        headers: headers,
-      );
+      final response = await _client.post(url, headers: headers);
 
       if (response.statusCode == 401) {
         await logout();
@@ -218,16 +217,14 @@ class AuthService {
   /// 接口：POST /api/v1/bind/use
   /// 返回：伴侣信息（partnerId, partnerNickname），同时自动刷新本地用户信息
   Future<Map<String, String>> useBindCode(String code) async {
-    final url = Uri.parse('${AppConstants.baseUrl}${AppConstants.useBindCodeEndpoint}');
+    final url = Uri.parse(
+      '${AppConstants.baseUrl}${AppConstants.useBindCodeEndpoint}',
+    );
     final headers = _getHeaders(needAuth: true);
     final body = jsonEncode({'bindCode': code});
 
     try {
-      final response = await _client.post(
-        url,
-        headers: headers,
-        body: body,
-      );
+      final response = await _client.post(url, headers: headers, body: body);
 
       if (response.statusCode == 401) {
         await logout();
@@ -242,10 +239,13 @@ class AuthService {
       print('useBindCode 原始响应: $jsonData');
       // ========== 修复点：安全解析code，兼容string/int ==========
       final rawCode = jsonData['code'];
-      final int codeResult = rawCode is int ? rawCode : int.parse(rawCode.toString());
+      final int codeResult =
+          rawCode is int ? rawCode : int.parse(rawCode.toString());
 
       if (codeResult != 0) {
-        throw Exception(_getErrorMessage(codeResult, jsonData['message'] ?? ''));
+        throw Exception(
+          _getErrorMessage(codeResult, jsonData['message'] ?? ''),
+        );
       }
 
       final data = jsonData['data'] as Map<String, dynamic>;

@@ -53,15 +53,15 @@ class _LoginPageState extends State<LoginPage> {
       });
       _startCountdown();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('💌 验证码已发送，快去查看')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('💌 验证码已发送，快去查看')));
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('发送失败：$e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('发送失败：$e')));
     }
   }
 
@@ -78,9 +78,9 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('✨ 欢迎回来，${user.nickname} ✨')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('✨ 欢迎回来，${user.nickname} ✨')));
 
       Navigator.pushReplacement(
         context,
@@ -88,9 +88,9 @@ class _LoginPageState extends State<LoginPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('登录失败：$e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('登录失败：$e')));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -123,10 +123,16 @@ class _LoginPageState extends State<LoginPage> {
                         style: TextStyle(
                           fontSize: 90,
                           fontWeight: FontWeight.w300,
-                          foreground: Paint()
-                            ..shader = const LinearGradient(
-                              colors: [Color(0xFFF9F290), Color(0xFFFFE8E8)],
-                            ).createShader(const Rect.fromLTWH(0, 0, 220, 100)),
+                          foreground:
+                              Paint()
+                                ..shader = const LinearGradient(
+                                  colors: [
+                                    Color(0xFFF9F290),
+                                    Color(0xFFFFE8E8),
+                                  ],
+                                ).createShader(
+                                  const Rect.fromLTWH(0, 0, 220, 100),
+                                ),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -189,35 +195,42 @@ class _LoginPageState extends State<LoginPage> {
                                 child: ElevatedButton(
                                   onPressed: _canSendCode ? _sendCode : null,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                                    backgroundColor: Colors.white.withValues(
+                                      alpha: 0.12,
+                                    ),
                                     foregroundColor: Colors.white,
                                     splashFactory: NoSplash.splashFactory,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(32),
                                       side: BorderSide(
-                                        color: Colors.white.withValues(alpha: 0.20),
+                                        color: Colors.white.withValues(
+                                          alpha: 0.20,
+                                        ),
                                         width: 1.5,
                                       ),
                                     ),
                                   ),
-                                  child: _isLoading && !_codeSent
-                                      ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white70,
+                                  child:
+                                      _isLoading && !_codeSent
+                                          ? const SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white70,
+                                            ),
+                                          )
+                                          : Text(
+                                            _codeSent
+                                                ? '$_countdown s'
+                                                : '获取验证码',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                              letterSpacing: 1,
+                                            ),
                                           ),
-                                        )
-                                      : Text(
-                                          _codeSent ? '$_countdown s' : '获取验证码',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14,
-                                            letterSpacing: 1,
-                                          ),
-                                        ),
                                 ),
                               ),
                             ],
@@ -237,39 +250,42 @@ class _LoginPageState extends State<LoginPage> {
                   child: ElevatedButton(
                     onPressed: _canLogin ? _login : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _canLogin
-                          ? Colors.white.withValues(alpha: 0.15)
-                          : Colors.white.withValues(alpha: 0.06),
+                      backgroundColor:
+                          _canLogin
+                              ? Colors.white.withValues(alpha: 0.15)
+                              : Colors.white.withValues(alpha: 0.06),
                       foregroundColor: Colors.white,
                       splashFactory: NoSplash.splashFactory,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(32),
                         side: BorderSide(
-                          color: _canLogin
-                              ? Colors.white.withValues(alpha: 0.25)
-                              : Colors.white.withValues(alpha: 0.10),
+                          color:
+                              _canLogin
+                                  ? Colors.white.withValues(alpha: 0.25)
+                                  : Colors.white.withValues(alpha: 0.10),
                           width: 1.5,
                         ),
                       ),
                     ),
-                    child: _isLoading && _codeSent
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white70,
+                    child:
+                        _isLoading && _codeSent
+                            ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white70,
+                              ),
+                            )
+                            : const Text(
+                              "进入我们的世界 →",
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.white,
+                                letterSpacing: 2,
+                              ),
                             ),
-                          )
-                        : const Text(
-                            "进入我们的世界 →",
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: Colors.white,
-                              letterSpacing: 2,
-                            ),
-                          ),
                   ),
                 ),
               ],
@@ -300,10 +316,7 @@ class _LoginPageState extends State<LoginPage> {
         TextField(
           controller: controller,
           keyboardType: TextInputType.phone,
-          style: const TextStyle(
-            fontSize: 16,
-            color: Colors.white,
-          ),
+          style: const TextStyle(fontSize: 16, color: Colors.white),
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.06),
@@ -331,10 +344,7 @@ class _LoginPageState extends State<LoginPage> {
             prefixIcon: Icon(icon, size: 20, color: Colors.white38),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            hintStyle: TextStyle(
-              color: Colors.white30,
-              fontSize: 14,
-            ),
+            hintStyle: TextStyle(color: Colors.white30, fontSize: 14),
           ),
           onChanged: (_) => setState(() {}),
         ),

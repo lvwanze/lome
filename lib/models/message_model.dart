@@ -38,7 +38,8 @@ class Message {
       authorName: json['authorName'] ?? '',
       authorAvatar: json['authorAvatar'],
       content: json['content'] ?? '',
-      images: (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      images:
+          (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
       emotionTag: json['emotionTag'],
       isRead: json['isRead'] ?? false,
       createTime: json['createTime'] ?? 0,

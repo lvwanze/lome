@@ -5,7 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lome/utils/app_constants.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://love-app1-0g8yva6l11e713ef-1418513210.ap-shanghai.app.tcloudbase.com';
+  static const String baseUrl =
+      'https://love-app1-0g8yva6l11e713ef-1418513210.ap-shanghai.app.tcloudbase.com';
 
   // ============ GET 请求 ============
   static Future<Map<String, dynamic>> get(
@@ -14,10 +15,7 @@ class ApiService {
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
     debugPrint('【GET请求】URL: $uri');
-    final response = await http.get(
-      uri,
-      headers: await _buildHeaders(),
-    );
+    final response = await http.get(uri, headers: await _buildHeaders());
     return _handleResponse(response);
   }
 
@@ -30,14 +28,18 @@ class ApiService {
     final headers = await _buildHeaders();
 
     debugPrint('【POST请求】URL: $url');
-    debugPrint('【POST请求】Body 长度: ${body != null ? jsonEncode(body).length : 0}');
+    debugPrint(
+      '【POST请求】Body 长度: ${body != null ? jsonEncode(body).length : 0}',
+    );
 
     try {
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      ).timeout(const Duration(seconds: 30));
+      final response = await http
+          .post(
+            url,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 30));
 
       debugPrint('【POST响应】状态码: ${response.statusCode}');
       debugPrint('【POST响应】内容: ${response.body}');
@@ -60,11 +62,13 @@ class ApiService {
     debugPrint('【PUT请求】Body: $body');
 
     try {
-      final response = await http.put(
-        url,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .put(
+            url,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 10));
 
       debugPrint('【PUT响应】状态码: ${response.statusCode}');
       debugPrint('【PUT响应】内容: ${response.body}');
@@ -93,9 +97,9 @@ class ApiService {
     String mimeType = 'image/jpeg',
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl/api/v1/upload/image').replace(
-        queryParameters: {'folder': folder, 'fileName': fileName},
-      );
+      final uri = Uri.parse(
+        '$baseUrl/api/v1/upload/image',
+      ).replace(queryParameters: {'folder': folder, 'fileName': fileName});
       final headers = await _buildHeaders();
       headers['Content-Type'] = mimeType; // 关键：不能是 application/json
 
@@ -119,9 +123,7 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(AppConstants.tokenKey);
     debugPrint('【Token】$token');
-    final headers = {
-      'Content-Type': 'application/json',
-    };
+    final headers = {'Content-Type': 'application/json'};
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
@@ -136,7 +138,9 @@ class ApiService {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
     } else {
-      throw Exception('API Error: ${response.statusCode}, ${body['message'] ?? 'Unknown error'}');
+      throw Exception(
+        'API Error: ${response.statusCode}, ${body['message'] ?? 'Unknown error'}',
+      );
     }
   }
 }

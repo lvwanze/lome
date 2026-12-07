@@ -15,7 +15,7 @@ LOME 面向异地、高压力忙碌状态下的重要关系双方，覆盖挚友
 2. **Git 版本记录**：Git 仓库为 Public 公开仓库，保留按功能迭代的提交历史。需要说明的是，早期为图部署方便把云函数的 `node_modules` 一并提交过（单次提交最多涉及 1654 个文件），现已停止跟踪并将 `**/node_modules/` 加入 `.gitignore`，历史体积仍在。
 3. **过程材料**：仓库内可直接查阅的是 `docs/dev_log/git_commit_log.txt`（Git 提交导出日志）与 `daily-logs/` 下 3 份开发日志（2026-05-11 / 05-18 / 05-25）。完整的 AI 对话 Prompt 链、Bug 修复交互截图与演示视频存放在网盘参赛包中，未随仓库提交。
 4. **环境配置说明**：本项目依赖外部腾讯云 CloudBase 环境，前端源码可直接浏览。仓库内 `.env.example` 为云函数环境变量模板（`ENV_ID` / `JWT_SECRET` / `LETTER_MASTER_KEYS` / `LETTER_ACTIVE_KEY_VERSION`），**不包含任何真实密钥**，实际值需在部署时由使用者自行填充。
-5. **历史密钥泄漏说明**：早期提交曾把腾讯云 `SecretId` / `SecretKey` 硬编码进 `lib/services/cloudbase_service.dart` 并进入公开历史，现已从工作区代码中移除（当前 `main` 不含该值）。该密钥对是否已失效，取决于团队是否在腾讯云控制台完成禁用与轮换；克隆本仓库的评审者请勿复用历史提交中的任何凭证。
+5. **历史密钥泄漏说明（已处置）**：早期提交曾把腾讯云 `SecretId` / `SecretKey` 硬编码进 `lib/services/cloudbase_service.dart` 并进入公开历史，现已从工作区代码中移除（当前 `main` 不含该值），并已在腾讯云控制台**禁用该泄漏的主账号密钥**（2026-12-07）。若后续需要 API 密钥，改用**子账号 + 最小权限**（仅授予 `QcloudTCBFullAccess`），不走主账号。当前客户端调用走 HTTP 网关 + JWT、部署走本机 CloudBase 登录态，均不依赖 `SecretId` / `SecretKey`；克隆本仓库的评审者请勿复用历史提交中的任何凭证。
 
 ---
 
@@ -113,13 +113,14 @@ LOME 覆盖三类重要关系，共用同一套双人沟通机制：
 
 - Git 版本管理，按功能开分支，主要功能经 Pull Request 合并
 - **GitHub Actions CI**：`.github/workflows/ci.yml`，push 与 PR 时并行跑三组检查，顶部徽章显示实时状态：
-  - 后端 `npm test`（21 个单元/集成测试，内存数据库替身，不触碰线上环境）
-  - `flutter analyze`（当前 0 告警）
-  - `flutter test`（27 个用例，认证等接口用本地假客户端，CI 无需连接 CloudBase）
-- 后端本地复跑：`cd cloudbase && npm test`；共享代码一致性校验：`npm run check:common`、`npm run check:letters`
-- API 文档：`docs/calendar_api.md`（约 1000 行，日历模块接口）
-- 质量整改记录：历史上 `flutter analyze` 有 402 条告警，已批量替换 `withOpacity` → `withValues(alpha: …)`、清理未使用字段与导入、补齐 async 后的 `mounted` 检查，并删除空的模板测试与死代码；现为 0 告警
-- 已知缺口：`dart format` 下部分 Dart 文件尚未格式化；登录 Token 暂以明文存入 SharedPreferences，改进计划见上文「安全与合规」（迁移至已引入的 `flutter_secure_storage`）
+  - 后端（Node 22）：`npm test`（21 条，内存数据库替身）＋ `check:common` ＋ `check:letters`（拦住生成文件漂移）
+  - Analyze：`flutter analyze` ＋ `dart format --output=none --set-exit-if-changed lib test`
+  - Test：`flutter test`（27 条，认证等接口用本地假客户端，CI 无需连接 CloudBase）
+- **一键本地检查**：`bash tool/check.sh`，与 CI 同序同参，六步全过才退出 0
+- **工程证据页**：`docs/engineering.md`，逐条列出测试数、用例覆盖场景、CI、部署能力与已知缺口
+- API 文档：`docs/api-contract.md`（慢信）、`docs/calendar_api.md`（日历）
+- 质量整改记录：历史上 `flutter analyze` 有 402 条告警，已批量替换 `withOpacity` → `withValues(alpha: …)`、清理未使用字段与导入、补齐 async 后的 `mounted` 检查，并删除空的模板测试与死代码；现为 0 告警，`dart format` 也已收敛
+- 已知缺口：登录 Token 暂以明文存入 SharedPreferences，改进计划见上文「安全与合规」（迁移至已引入的 `flutter_secure_storage`）；详见 `docs/engineering.md` 第 5 节
 
 ---
 
@@ -270,8 +271,8 @@ flutter run --dart-define=CLOUD_BASE_URL=https://<你的环境域名>
 
 1. 没有腾讯云资源时，评审可执行步骤 1–3：阅读全部源码 + 跑通 21 个后端测试。
 2. AI 相关能力处于方案设计阶段，仓库内没有模型调用代码。
-3. ⚠️ `flutter test` 当前**无法通过**：`test/widget_test.dart` 是 0 字节空文件，`test/auth_service_test.dart` 的 6 个用例会经测试 binding 直连演示环境（该 binding 下 HTTP 请求统一返回 400），且测试脚本会向线上写入绑定码等数据。
-4. 真实密钥不会提交到仓库；历史提交中曾出现的云开发 SecretId/SecretKey 已从工作区移除（见「复现性声明」第 5 条）。
+3. ✅ `flutter test` 当前 **27 条全部通过**：认证等接口用 `MockClient` 本地假后端，CI 与本地都不连接演示环境、不向线上写数据。原空模板 `test/widget_test.dart` 已删除。
+4. 真实密钥不会提交到仓库；历史提交中曾出现的云开发 SecretId/SecretKey 已从工作区移除，泄漏的主账号密钥已在控制台禁用，后续如需 API 密钥改用子账号最小权限（见「复现性声明」第 5 条）。
 
 ---
 

@@ -510,7 +510,10 @@ class _MyLettersPageState extends State<MyLettersPage> {
             border:
                 done
                     ? null
-                    : Border.all(color: iconBg.withValues(alpha: 0.9), width: 1.4),
+                    : Border.all(
+                      color: iconBg.withValues(alpha: 0.9),
+                      width: 1.4,
+                    ),
           ),
           child: Icon(
             done ? Icons.check : Icons.schedule,
@@ -537,12 +540,18 @@ class _MyLettersPageState extends State<MyLettersPage> {
     if (stage == LetterStage.inTransit) {
       return Text(
         _remainingShort(letter.deliverAt),
-        style: TextStyle(fontSize: 12, color: _inkGreen.withValues(alpha: 0.75)),
+        style: TextStyle(
+          fontSize: 12,
+          color: _inkGreen.withValues(alpha: 0.75),
+        ),
       );
     } else {
       return Text(
         '${_formatDate(letter.deliverAt)} 送达',
-        style: TextStyle(fontSize: 12, color: _inkGreen.withValues(alpha: 0.75)),
+        style: TextStyle(
+          fontSize: 12,
+          color: _inkGreen.withValues(alpha: 0.75),
+        ),
       );
     }
   }

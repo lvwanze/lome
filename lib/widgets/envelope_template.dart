@@ -57,10 +57,11 @@ class EnvelopeTemplatePainter extends CustomPainter {
       RRect.fromRectAndRadius(rect, Radius.circular(borderRadius)),
     );
 
-    final paint = Paint()
-      ..color = _lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+    final paint =
+        Paint()
+          ..color = _lineColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0;
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, Radius.circular(borderRadius)),
@@ -96,12 +97,10 @@ class StampTemplate extends StatelessWidget {
     final content = child;
     return CustomPaint(
       painter: const StampTemplatePainter(),
-      child: content == null
-          ? const SizedBox.expand()
-          : Padding(
-              padding: contentPadding,
-              child: content,
-            ),
+      child:
+          content == null
+              ? const SizedBox.expand()
+              : Padding(padding: contentPadding, child: content),
     );
   }
 }

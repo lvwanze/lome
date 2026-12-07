@@ -18,44 +18,46 @@ class HomePage extends StatefulWidget {
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFFFDF7F0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          "退出登录",
-          style: GoogleFonts.caveat(
-            fontSize: 24,
-            color: const Color(0xFF5D4E3C),
-          ),
-          textAlign: TextAlign.center,
-        ),
-        content: const Text("确定要退出当前账号吗？"),
-        contentTextStyle: TextStyle(color: Colors.grey[600]),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              "取消",
-              style: TextStyle(color: Colors.grey[500]),
+      builder:
+          (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFFFDF7F0),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.pink.shade200,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pushReplacementNamed(context, '/login');
-            },
-            child: const Text(
+            title: Text(
               "退出登录",
-              style: TextStyle(color: Colors.white),
+              style: GoogleFonts.caveat(
+                fontSize: 24,
+                color: const Color(0xFF5D4E3C),
+              ),
+              textAlign: TextAlign.center,
             ),
+            content: const Text("确定要退出当前账号吗？"),
+            contentTextStyle: TextStyle(color: Colors.grey[600]),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text("取消", style: TextStyle(color: Colors.grey[500])),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.pink.shade200,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.pushReplacementNamed(context, '/login');
+                },
+                child: const Text(
+                  "退出登录",
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -212,9 +214,7 @@ class _HomePageState extends State<HomePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => ProfilePage(
-                isBound: _user?.isBound ?? false,
-              ),
+              builder: (_) => ProfilePage(isBound: _user?.isBound ?? false),
             ),
           );
         });
@@ -230,10 +230,7 @@ class _HomePageState extends State<HomePage> {
             child: Container(
               width: cardWidth,
               height: cardHeight,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(100),
@@ -330,9 +327,24 @@ class _HomePageState extends State<HomePage> {
     final fontSize = 36.0 * scaleFactor;
 
     final interactions = [
-      {'label': '干杯', 'image': 'assets/images/button_cloud.png', 'x': 0.05, 'y': 0.20},
-      {'label': '抱抱', 'image': 'assets/images/button_cloud.png', 'x': 0.30, 'y': 0.80},
-      {'label': '贴贴', 'image': 'assets/images/button_cloud.png', 'x': 0.60, 'y': 0.50},
+      {
+        'label': '干杯',
+        'image': 'assets/images/button_cloud.png',
+        'x': 0.05,
+        'y': 0.20,
+      },
+      {
+        'label': '抱抱',
+        'image': 'assets/images/button_cloud.png',
+        'x': 0.30,
+        'y': 0.80,
+      },
+      {
+        'label': '贴贴',
+        'image': 'assets/images/button_cloud.png',
+        'x': 0.60,
+        'y': 0.50,
+      },
     ];
 
     const double areaSize = 580;
@@ -437,9 +449,9 @@ class _HomePageState extends State<HomePage> {
         onTapCancel: () => setState(() => _chatScale = 1.0),
         onTap: () {
           _onTapWithHaptic(() {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('💬 聊天功能开发中')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('💬 聊天功能开发中')));
           });
         },
         child: AnimatedScale(
@@ -518,7 +530,9 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const CalendarPage(), // 👈 改回 CalendarPage
+                            builder:
+                                (_) =>
+                                    const CalendarPage(), // 👈 改回 CalendarPage
                           ),
                         );
                         break;
@@ -534,14 +548,14 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const SlowMessageHomePage(), 
+                            builder: (_) => const SlowMessageHomePage(),
                           ),
                         );
                         break;
                       case 3:
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('共读开发中')),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(const SnackBar(content: Text('共读开发中')));
                         break;
                     }
                   });
@@ -563,7 +577,10 @@ class _HomePageState extends State<HomePage> {
                         _tabs[index]['label'] as String,
                         style: TextStyle(
                           fontSize: fontSize,
-                          color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6),
+                          color:
+                              isSelected
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.6),
                           letterSpacing: 1,
                         ),
                       ),
@@ -619,12 +636,10 @@ class _CloudButtonState extends State<CloudButton>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.85).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.elasticOut,
-      ),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.85,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
   }
 
   @override

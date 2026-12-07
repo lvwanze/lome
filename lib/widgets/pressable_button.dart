@@ -6,8 +6,8 @@ class PressableButton extends StatefulWidget {
     super.key,
     required this.onTap,
     required this.child,
-    this.downOffset = 5.0,      // 下沉像素
-    this.durationMs = 100,      // 动画时长（毫秒）
+    this.downOffset = 5.0, // 下沉像素
+    this.durationMs = 100, // 动画时长（毫秒）
   });
 
   final VoidCallback onTap;
