@@ -323,7 +323,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
               Positioned.fill(
                 child: EnvelopeTemplate(
                   borderRadius: 18,
-                  shadowColor: _inkGreen.withOpacity(0.18),
+                  shadowColor: _inkGreen.withValues(alpha: 0.18),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -367,7 +367,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
                       style: TextStyle(
                         fontSize: 10.5,
                         letterSpacing: 1,
-                        color: _inkGreen.withOpacity(0.6),
+                        color: _inkGreen.withValues(alpha: 0.6),
                       ),
                     ),
                   ],
@@ -380,7 +380,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
                   '寄出于 ${_formatDate(letter.sentAt)}',
                   style: GoogleFonts.caveat(
                     fontSize: 13,
-                    color: _inkGreen.withOpacity(0.65),
+                    color: _inkGreen.withValues(alpha: 0.65),
                   ),
                 ),
               ),
@@ -436,7 +436,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _stageColor(stage).withOpacity(0.22),
+                  color: _stageColor(stage).withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -505,12 +505,12 @@ class _MyLettersPageState extends State<MyLettersPage> {
           width: 18,
           height: 18,
           decoration: BoxDecoration(
-            color: done ? iconBg : Colors.white.withOpacity(0.65),
+            color: done ? iconBg : Colors.white.withValues(alpha: 0.65),
             shape: BoxShape.circle,
             border:
                 done
                     ? null
-                    : Border.all(color: iconBg.withOpacity(0.9), width: 1.4),
+                    : Border.all(color: iconBg.withValues(alpha: 0.9), width: 1.4),
           ),
           child: Icon(
             done ? Icons.check : Icons.schedule,
@@ -537,12 +537,12 @@ class _MyLettersPageState extends State<MyLettersPage> {
     if (stage == LetterStage.inTransit) {
       return Text(
         _remainingShort(letter.deliverAt),
-        style: TextStyle(fontSize: 12, color: _inkGreen.withOpacity(0.75)),
+        style: TextStyle(fontSize: 12, color: _inkGreen.withValues(alpha: 0.75)),
       );
     } else {
       return Text(
         '${_formatDate(letter.deliverAt)} 送达',
-        style: TextStyle(fontSize: 12, color: _inkGreen.withOpacity(0.75)),
+        style: TextStyle(fontSize: 12, color: _inkGreen.withValues(alpha: 0.75)),
       );
     }
   }

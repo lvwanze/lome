@@ -55,7 +55,7 @@ class CalendarDayData {
 
   factory CalendarDayData.fromJson(Map<String, dynamic> json) {
     // 打印原始数据以便调试
-    print('【CalendarDayData解析】原始JSON: $json');
+    debugPrint('【CalendarDayData解析】原始JSON: $json');
 
     return CalendarDayData(
       date: json['date'] ?? '',
@@ -110,7 +110,7 @@ class DailyDetailResponse {
   });
 
   factory DailyDetailResponse.fromJson(Map<String, dynamic> json) {
-    print('【DailyDetailResponse解析】原始JSON: $json');
+    debugPrint('【DailyDetailResponse解析】原始JSON: $json');
 
     return DailyDetailResponse(
       date: json['date'] ?? '',
@@ -257,7 +257,7 @@ class ImportantDayData {
   });
 
   factory ImportantDayData.fromJson(Map<String, dynamic> json) {
-    print('【ImportantDayData解析】原始JSON: $json');
+    debugPrint('【ImportantDayData解析】原始JSON: $json');
 
     return ImportantDayData(
       importantDayId: json['importantDayId'] ??

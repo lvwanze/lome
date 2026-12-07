@@ -1,5 +1,7 @@
 # LOME
 
+[![CI](https://github.com/lvwanze/lome/actions/workflows/ci.yml/badge.svg)](https://github.com/lvwanze/lome/actions/workflows/ci.yml)
+
 > **面向重要人际关系的双人情感深层交互与关系成长平台的设计与实现**  
 > 基于 Flutter + 腾讯云开发 CloudBase 的跨端双人情感交互应用（大模型相关能力为规划项，当前未实现）
 
@@ -110,10 +112,14 @@ LOME 覆盖三类重要关系，共用同一套双人沟通机制：
 ### 工程化
 
 - Git 版本管理，按功能开分支，主要功能经 Pull Request 合并
-- 后端 21 个单元/集成测试：`cd cloudbase && npm test`（全部通过，使用内存数据库替身，不触碰线上环境）
-- 共享代码一致性校验：`npm run check:common`、`npm run check:letters`
+- **GitHub Actions CI**：`.github/workflows/ci.yml`，push 与 PR 时并行跑三组检查，顶部徽章显示实时状态：
+  - 后端 `npm test`（21 个单元/集成测试，内存数据库替身，不触碰线上环境）
+  - `flutter analyze`（当前 0 告警）
+  - `flutter test`（27 个用例，认证等接口用本地假客户端，CI 无需连接 CloudBase）
+- 后端本地复跑：`cd cloudbase && npm test`；共享代码一致性校验：`npm run check:common`、`npm run check:letters`
 - API 文档：`docs/calendar_api.md`（约 1000 行，日历模块接口）
-- 已知缺口：仓库内无 CI 与提交门禁；`flutter analyze` 现存 402 条告警（0 error / 16 warning / 386 info，其中 301 条为 `withOpacity` 弃用）；`dart format` 下 51 个 Dart 文件中 31 个不符合格式；`test/widget_test.dart` 为空文件
+- 质量整改记录：历史上 `flutter analyze` 有 402 条告警，已批量替换 `withOpacity` → `withValues(alpha: …)`、清理未使用字段与导入、补齐 async 后的 `mounted` 检查，并删除空的模板测试与死代码；现为 0 告警
+- 已知缺口：`dart format` 下部分 Dart 文件尚未格式化；登录 Token 暂以明文存入 SharedPreferences，改进计划见上文「安全与合规」（迁移至已引入的 `flutter_secure_storage`）
 
 ---
 

@@ -151,15 +151,15 @@ class _LoginPageState extends State<LoginPage> {
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.04),
+                        color: Colors.white.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(36),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Colors.white.withValues(alpha: 0.08),
                           width: 1.5,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.02),
+                            color: Colors.black.withValues(alpha: 0.02),
                             blurRadius: 30,
                             spreadRadius: 10,
                           ),
@@ -189,14 +189,14 @@ class _LoginPageState extends State<LoginPage> {
                                 child: ElevatedButton(
                                   onPressed: _canSendCode ? _sendCode : null,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white.withOpacity(0.12),
+                                    backgroundColor: Colors.white.withValues(alpha: 0.12),
                                     foregroundColor: Colors.white,
                                     splashFactory: NoSplash.splashFactory,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(32),
                                       side: BorderSide(
-                                        color: Colors.white.withOpacity(0.20),
+                                        color: Colors.white.withValues(alpha: 0.20),
                                         width: 1.5,
                                       ),
                                     ),
@@ -238,8 +238,8 @@ class _LoginPageState extends State<LoginPage> {
                     onPressed: _canLogin ? _login : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _canLogin
-                          ? Colors.white.withOpacity(0.15)
-                          : Colors.white.withOpacity(0.06),
+                          ? Colors.white.withValues(alpha: 0.15)
+                          : Colors.white.withValues(alpha: 0.06),
                       foregroundColor: Colors.white,
                       splashFactory: NoSplash.splashFactory,
                       elevation: 0,
@@ -247,8 +247,8 @@ class _LoginPageState extends State<LoginPage> {
                         borderRadius: BorderRadius.circular(32),
                         side: BorderSide(
                           color: _canLogin
-                              ? Colors.white.withOpacity(0.25)
-                              : Colors.white.withOpacity(0.10),
+                              ? Colors.white.withValues(alpha: 0.25)
+                              : Colors.white.withValues(alpha: 0.10),
                           width: 1.5,
                         ),
                       ),
@@ -306,25 +306,25 @@ class _LoginPageState extends State<LoginPage> {
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: Colors.white.withOpacity(0.06),
+            fillColor: Colors.white.withValues(alpha: 0.06),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(32),
               borderSide: BorderSide(
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 width: 1.5,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(32),
               borderSide: BorderSide(
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 width: 1.5,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(32),
               borderSide: BorderSide(
-                color: Colors.white.withOpacity(0.35),
+                color: Colors.white.withValues(alpha: 0.35),
                 width: 1.5,
               ),
             ),

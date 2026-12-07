@@ -543,7 +543,7 @@ class _ProfilePageState extends State<ProfilePage> {
     AppDialog.alert(
       context,
       title: _user?.partnerNickname ?? 'TA',
-      content: '绑定日期：${_bindDateText}\n你们写下的留言、记录和信都留在这个空间里。',
+      content: '绑定日期：$_bindDateText\n你们写下的留言、记录和信都留在这个空间里。',
       confirmText: '知道了',
     );
   }
