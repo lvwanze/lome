@@ -15,7 +15,7 @@ LOME 面向异地、高压力忙碌状态下的重要关系双方，覆盖挚友
 2. **Git 版本记录**：Git 仓库为 Public 公开仓库，保留按功能迭代的提交历史。需要说明的是，早期为图部署方便把云函数的 `node_modules` 一并提交过（单次提交最多涉及 1654 个文件），现已停止跟踪并将 `**/node_modules/` 加入 `.gitignore`，历史体积仍在。
 3. **过程材料**：仓库内可直接查阅的是 `docs/dev_log/git_commit_log.txt`（Git 提交导出日志）与 `daily-logs/` 下 3 份开发日志（2026-05-11 / 05-18 / 05-25）。完整的 AI 对话 Prompt 链、Bug 修复交互截图与演示视频存放在网盘参赛包中，未随仓库提交。
 4. **环境配置说明**：本项目依赖外部腾讯云 CloudBase 环境，前端源码可直接浏览。仓库内 `.env.example` 为云函数环境变量模板（`ENV_ID` / `JWT_SECRET` / `LETTER_MASTER_KEYS` / `LETTER_ACTIVE_KEY_VERSION`），**不包含任何真实密钥**，实际值需在部署时由使用者自行填充。
-5. **历史密钥泄漏说明**：早期提交曾把腾讯云 `SecretId` / `SecretKey` 硬编码进 `lib/services/cloudbase_service.dart` 并进入公开历史，现已从工作区代码中移除（当前 `main` 不含该值）。该密钥对是否已失效，取决于团队是否在腾讯云控制台完成禁用与轮换；克隆本仓库的评审者请勿复用历史提交中的任何凭证。
+5. **历史密钥泄漏说明（已处置）**：早期提交曾把腾讯云 `SecretId` / `SecretKey` 硬编码进 `lib/services/cloudbase_service.dart` 并进入公开历史，现已从工作区代码中移除（当前 `main` 不含该值），并已在腾讯云控制台**禁用该泄漏的主账号密钥**（2026-12-07）。若后续需要 API 密钥，改用**子账号 + 最小权限**（仅授予 `QcloudTCBFullAccess`），不走主账号。当前客户端调用走 HTTP 网关 + JWT、部署走本机 CloudBase 登录态，均不依赖 `SecretId` / `SecretKey`；克隆本仓库的评审者请勿复用历史提交中的任何凭证。
 
 ---
 
@@ -272,7 +272,7 @@ flutter run --dart-define=CLOUD_BASE_URL=https://<你的环境域名>
 1. 没有腾讯云资源时，评审可执行步骤 1–3：阅读全部源码 + 跑通 21 个后端测试。
 2. AI 相关能力处于方案设计阶段，仓库内没有模型调用代码。
 3. ✅ `flutter test` 当前 **27 条全部通过**：认证等接口用 `MockClient` 本地假后端，CI 与本地都不连接演示环境、不向线上写数据。原空模板 `test/widget_test.dart` 已删除。
-4. 真实密钥不会提交到仓库；历史提交中曾出现的云开发 SecretId/SecretKey 已从工作区移除（见「复现性声明」第 5 条）。
+4. 真实密钥不会提交到仓库；历史提交中曾出现的云开发 SecretId/SecretKey 已从工作区移除，泄漏的主账号密钥已在控制台禁用，后续如需 API 密钥改用子账号最小权限（见「复现性声明」第 5 条）。
 
 ---
 

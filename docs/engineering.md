@@ -75,9 +75,9 @@ LOME 是 Flutter + 腾讯云开发 CloudBase 的双人关系沟通应用。工�
 | 固定验证码 | 演示环境为固定后门 `666666`，未接短信服务 | 接短信服务并加有效期/频控，去除万能码 |
 | Token 明文存储 | 登录 Token 目前以明文存入 `SharedPreferences` | `flutter_secure_storage` 依赖已引入，迁移后 prefs 只留非敏感画像 |
 | 内容审核 | UGC 场景无内容审核与举报入口 | 未实现 |
-| 慢信同步检查 | `sync-slow-letters.js --check` 报 20 个生成文件漂移 | 真源在 `cloudbase/functions/` 根目录；发布前跑无参数同步脚本重新生成并提交 |
-| 代码格式 | 部分 Dart 文件尚未格式化 | 分批 `dart format`，接入 CI 门禁 |
 | 隐私合规 | 无隐私政策/用户协议文本，设置页「隐私」入口仅弹提示 | 上线前补齐并取得单独同意 |
+
+**已闭环的工程缺口（不再是缺口）**：生成文件漂移已通过 `sync-slow-letters.js` 重新同步，`check:common` / `check:letters` 已接入 CI backend job；Dart 代码已全量 `dart format`，`--set-exit-if-changed` 格式门禁已接入 CI analyze job；泄漏的历史主账号密钥已于 2026-12-07 在控制台禁用，后续如需 API 密钥改用子账号最小权限（`QcloudTCBFullAccess`）。
 
 **不能说成已实现的能力**：AI 情绪识别、关系健康周报、同屏共读、虚拟形象（均为规划）；短信验证码；Cron 定时投递（实际由客户端触发）；获奖或软著（没有）。
 
