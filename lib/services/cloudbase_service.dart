@@ -1,7 +1,7 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 // 如果 env.dart 存在则导入，否则用本地配置兜底
-import '../config/env.dart' if (dart.library.html) '../config/env.dart';
 
 class CloudBaseService {
   static final CloudBaseService _instance = CloudBaseService._internal();
@@ -20,8 +20,8 @@ class CloudBaseService {
   ) async {
     final url = '$baseUrl/$name';
 
-    print('📡 调用云函数: $url');
-    print('📦 请求参数: $data');
+    debugPrint('📡 调用云函数: $url');
+    debugPrint('📦 请求参数: $data');
 
     try {
       final response = await http.post(
@@ -32,8 +32,8 @@ class CloudBaseService {
         body: jsonEncode(data),
       );
 
-      print('✅ 响应状态: ${response.statusCode}');
-      print('📄 响应内容: ${response.body}');
+      debugPrint('✅ 响应状态: ${response.statusCode}');
+      debugPrint('📄 响应内容: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
@@ -44,7 +44,7 @@ class CloudBaseService {
         };
       }
     } catch (e) {
-      print('❌ 云函数调用错误: $e');
+      debugPrint('❌ 云函数调用错误: $e');
       return {
         'success': false,
         'message': '网络错误: $e',

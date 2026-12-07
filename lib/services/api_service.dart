@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lome/utils/app_constants.dart';
@@ -13,7 +13,7 @@ class ApiService {
     Map<String, String>? query,
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
-    print('【GET请求】URL: $uri');
+    debugPrint('【GET请求】URL: $uri');
     final response = await http.get(
       uri,
       headers: await _buildHeaders(),
@@ -29,8 +29,8 @@ class ApiService {
     final url = Uri.parse('$baseUrl$path');
     final headers = await _buildHeaders();
 
-    print('【POST请求】URL: $url');
-    print('【POST请求】Body 长度: ${body != null ? jsonEncode(body).length : 0}');
+    debugPrint('【POST请求】URL: $url');
+    debugPrint('【POST请求】Body 长度: ${body != null ? jsonEncode(body).length : 0}');
 
     try {
       final response = await http.post(
@@ -39,11 +39,11 @@ class ApiService {
         body: body != null ? jsonEncode(body) : null,
       ).timeout(const Duration(seconds: 30));
 
-      print('【POST响应】状态码: ${response.statusCode}');
-      print('【POST响应】内容: ${response.body}');
+      debugPrint('【POST响应】状态码: ${response.statusCode}');
+      debugPrint('【POST响应】内容: ${response.body}');
       return _handleResponse(response);
     } catch (e) {
-      print('【POST异常】$e');
+      debugPrint('【POST异常】$e');
       rethrow;
     }
   }
@@ -56,8 +56,8 @@ class ApiService {
     final url = Uri.parse('$baseUrl$path');
     final headers = await _buildHeaders();
 
-    print('【PUT请求】URL: $url');
-    print('【PUT请求】Body: $body');
+    debugPrint('【PUT请求】URL: $url');
+    debugPrint('【PUT请求】Body: $body');
 
     try {
       final response = await http.put(
@@ -66,11 +66,11 @@ class ApiService {
         body: body != null ? jsonEncode(body) : null,
       ).timeout(const Duration(seconds: 10));
 
-      print('【PUT响应】状态码: ${response.statusCode}');
-      print('【PUT响应】内容: ${response.body}');
+      debugPrint('【PUT响应】状态码: ${response.statusCode}');
+      debugPrint('【PUT响应】内容: ${response.body}');
       return _handleResponse(response);
     } catch (e) {
-      print('【PUT异常】$e');
+      debugPrint('【PUT异常】$e');
       rethrow;
     }
   }
@@ -99,17 +99,17 @@ class ApiService {
       final headers = await _buildHeaders();
       headers['Content-Type'] = mimeType; // 关键：不能是 application/json
 
-      print('【图片上传】folder: $folder');
-      print('【图片上传】图片大小: ${imageBytes.length ~/ 1024} KB');
+      debugPrint('【图片上传】folder: $folder');
+      debugPrint('【图片上传】图片大小: ${imageBytes.length ~/ 1024} KB');
 
       final response = await http
           .post(uri, headers: headers, body: imageBytes) // Uint8List → 原始字节
           .timeout(const Duration(seconds: 60));
 
-      print('【图片上传】状态码: ${response.statusCode}');
+      debugPrint('【图片上传】状态码: ${response.statusCode}');
       return _handleResponse(response);
     } catch (e) {
-      print('【图片上传异常】$e');
+      debugPrint('【图片上传异常】$e');
       rethrow;
     }
   }
@@ -118,7 +118,7 @@ class ApiService {
   static Future<Map<String, String>> _buildHeaders() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(AppConstants.tokenKey);
-    print('【Token】$token');
+    debugPrint('【Token】$token');
     final headers = {
       'Content-Type': 'application/json',
     };
@@ -130,8 +130,8 @@ class ApiService {
 
   // ============ 处理响应 ============
   static Map<String, dynamic> _handleResponse(http.Response response) {
-    print('【API响应】状态码: ${response.statusCode}');
-    print('【API响应】内容: ${response.body}');
+    debugPrint('【API响应】状态码: ${response.statusCode}');
+    debugPrint('【API响应】内容: ${response.body}');
     final body = jsonDecode(response.body);
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;

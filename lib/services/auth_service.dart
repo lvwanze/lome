@@ -20,6 +20,17 @@ class AuthService {
   // ============ 本地存储 ============
   SharedPreferences? _prefs;
 
+  // ============ HTTP 客户端（可注入，便于本地测试） ============
+  // 生产运行时保持 null，走 package:http 默认客户端。
+  http.Client? _httpClient;
+
+  /// 仅用于测试注入假 HTTP 客户端；不要在生产代码中调用。
+  void setHttpClientForTest(http.Client client) {
+    _httpClient = client;
+  }
+
+  http.Client get _client => _httpClient ?? http.Client();
+
   /// 初始化（在 main.dart 中调用一次）
   static Future<AuthService> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -62,9 +73,9 @@ class AuthService {
 
       http.Response response;
       if (method == 'GET') {
-        response = await http.get(url, headers: headers);
+        response = await _client.get(url, headers: headers);
       } else {
-        response = await http.post(
+        response = await _client.post(
           url,
           headers: headers,
           body: jsonEncode(body),
@@ -176,7 +187,7 @@ class AuthService {
     final headers = _getHeaders(needAuth: true);
 
     try {
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: headers,
       );
@@ -212,7 +223,7 @@ class AuthService {
     final body = jsonEncode({'bindCode': code});
 
     try {
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: headers,
         body: body,

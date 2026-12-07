@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/models/user_model.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lome/pages/Profile_Page.dart';
+import 'package:lome/pages/profile_page.dart';
 import 'package:lome/pages/settings_page.dart';
 import 'package:lome/pages/calendar_home_page.dart'; // 导入日历页
 import 'package:lome/pages/message_board_page.dart';
@@ -65,7 +65,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   User? _user;
-  bool _isLoading = true;
   int _selectedTab = 0;
   double _infoEntryScale = 1.0;
   double _settingsScale = 1.0;
@@ -86,22 +85,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadUserData() async {
-    setState(() => _isLoading = true);
     try {
       final user = await AuthService().getUserInfo();
-      print('📦 昵称: ${user.nickname}');
-      print('📦 绑定状态: ${user.isBound}');
-      print('📦 伴侣昵称: ${user.partnerNickname}');
+      debugPrint('📦 昵称: ${user.nickname}');
+      debugPrint('📦 绑定状态: ${user.isBound}');
+      debugPrint('📦 伴侣昵称: ${user.partnerNickname}');
       if (mounted) {
         setState(() {
           _user = user;
-          _isLoading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      debugPrint('加载用户信息失败: $e');
     }
   }
 
@@ -195,7 +190,7 @@ class _HomePageState extends State<HomePage> {
         width: isSmallScreen ? 400.0 : 1600.0,
         height: 10.0,
         decoration: BoxDecoration(
-          color: const Color(0xFFAFC5AE).withOpacity(0.3),
+          color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(100.0),
         ),
       ),
@@ -240,11 +235,11 @@ class _HomePageState extends State<HomePage> {
                 vertical: 12,
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(100),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withValues(alpha: 0.08),
                     blurRadius: 8,
                     spreadRadius: 0,
                     offset: const Offset(0, 4),
@@ -307,10 +302,10 @@ class _HomePageState extends State<HomePage> {
           width: avatarSize * 0.6,
           height: avatarSize * 0.6,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withOpacity(0.1),
+              color: Colors.white.withValues(alpha: 0.1),
               width: 0.5,
             ),
           ),
@@ -359,7 +354,7 @@ class _HomePageState extends State<HomePage> {
                 fontSize: fontSize,
               ),
             );
-          }).toList(),
+          }),
           Positioned(
             left: 0.34 * areaSize,
             top: 0.94 * areaSize,
@@ -395,15 +390,15 @@ class _HomePageState extends State<HomePage> {
           width: buttonSize,
           height: buttonSize,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.10),
+            color: Colors.white.withValues(alpha: 0.10),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withOpacity(0.20),
+              color: Colors.white.withValues(alpha: 0.20),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -411,7 +406,7 @@ class _HomePageState extends State<HomePage> {
           ),
           child: Icon(
             Icons.autorenew,
-            color: Colors.white.withOpacity(0.7),
+            color: Colors.white.withValues(alpha: 0.7),
             size: buttonSize * 0.5,
           ),
         ),
@@ -456,15 +451,15 @@ class _HomePageState extends State<HomePage> {
             height: entryHeight * scale,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
+                  color: Colors.black.withValues(alpha: 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -496,11 +491,11 @@ class _HomePageState extends State<HomePage> {
           height: isSmallScreen ? 80 : 110,
           padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 12 : 20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(100),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withValues(alpha: 0.08),
                 blurRadius: 8,
                 spreadRadius: 0,
                 offset: const Offset(0, 4),
@@ -568,7 +563,7 @@ class _HomePageState extends State<HomePage> {
                         _tabs[index]['label'] as String,
                         style: TextStyle(
                           fontSize: fontSize,
-                          color: isSelected ? Colors.white : Colors.white.withOpacity(0.6),
+                          color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6),
                           letterSpacing: 1,
                         ),
                       ),
@@ -686,7 +681,7 @@ class _CloudButtonState extends State<CloudButton>
                     widget.image,
                     width: widget.width,
                     height: widget.height,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fit: BoxFit.contain,
                   ),
                   Text(

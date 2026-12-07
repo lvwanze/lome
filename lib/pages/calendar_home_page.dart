@@ -20,8 +20,6 @@ class _CalendarPageState extends State<CalendarPage> {
   String _partnerName = 'TA';
   int _totalDays = 0;
   int _recordedDays = 0;
-  int _weeklyRecordedDays = 0;
-  int _weeklyCompletedPlans = 0;
 
   Map<String, CalendarDayData> _monthlyData = {};
   bool _isLoading = false;
@@ -31,11 +29,8 @@ class _CalendarPageState extends State<CalendarPage> {
   double _planButtonScale = 1.0;
 
   // ============ 颜色常量 ============
-  static const Color _pinkLight = Color(0xFFE8D9D9);
   static const Color _pinkDark = Color(0xFFB59A9A);
   static const Color _titleColor = Color(0xFFBED5DB);
-  static const Color _mintGreen = Color(0xFFA8C9A8);
-  static const Color _yellowStar = Color(0xFFE8C97A);
   static const Color _recordDotColor = Color(0xFFFFE2E2);   // 已记录
   static const Color _planDotColor = Color(0xFFDEF9F0);     // 已规划
   static const Color _importantDotColor = Color(0xFFFFFDC4); // 重要日
@@ -45,7 +40,6 @@ class _CalendarPageState extends State<CalendarPage> {
     super.initState();
     _loadUserData();
     _fetchMonthlyData();
-    _fetchWeeklyStats();
   }
 
   @override
@@ -76,7 +70,7 @@ class _CalendarPageState extends State<CalendarPage> {
         query: {'month': monthStr},
       );
 
-      print('【月历数据】完整响应: $response');
+      debugPrint('【月历数据】完整响应: $response');
 
       if (response['code'] == 0) {
         final data = response['data'];
@@ -97,37 +91,6 @@ class _CalendarPageState extends State<CalendarPage> {
       debugPrint('获取月历数据失败: $e');
     } finally {
       setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _fetchWeeklyStats() async {
-    try {
-      final now = DateTime.now();
-      int recorded = 0;
-      int completed = 0;
-
-      final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-      for (int i = 0; i < 7; i++) {
-        final date = startOfWeek.add(Duration(days: i));
-        final dateStr = _formatDateKey(date);
-        final response = await ApiService.get(
-          '/api/v1/calendar/daily',
-          query: {'date': dateStr},
-        );
-        if (response['code'] == 0) {
-          final dailyDetail = DailyDetailResponse.fromJson(response['data']);
-          if (dailyDetail.records.isNotEmpty) recorded++;
-          for (var plan in dailyDetail.plans) {
-            if (plan.completed) completed++;
-          }
-        }
-      }
-      setState(() {
-        _weeklyRecordedDays = recorded;
-        _weeklyCompletedPlans = completed;
-      });
-    } catch (e) {
-      debugPrint('获取周报数据失败: $e');
     }
   }
 
@@ -216,7 +179,7 @@ class _CalendarPageState extends State<CalendarPage> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.95),
+          color: Colors.white.withValues(alpha: 0.95),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -283,7 +246,7 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.6),
+          color: color.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -320,7 +283,7 @@ class _CalendarPageState extends State<CalendarPage> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.95),
+          color: Colors.white.withValues(alpha: 0.95),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -331,7 +294,7 @@ class _CalendarPageState extends State<CalendarPage> {
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Colors.grey.withOpacity(0.3),
+                color: Colors.grey.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -417,7 +380,7 @@ class _CalendarPageState extends State<CalendarPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white.withOpacity(0.95),
+        backgroundColor: Colors.white.withValues(alpha: 0.95),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
         ),
@@ -483,9 +446,9 @@ class _CalendarPageState extends State<CalendarPage> {
   // ============ 删除重要日 ============
   Future<void> _deleteImportantDay(CalendarDayData dayData) async {
     try {
-      print('【取消重要日】开始删除');
-      print('【取消重要日】dayData完整信息: ${dayData.toJson()}');
-      print('【取消重要日】date: ${dayData.date}');
+      debugPrint('【取消重要日】开始删除');
+      debugPrint('【取消重要日】dayData完整信息: ${dayData.toJson()}');
+      debugPrint('【取消重要日】date: ${dayData.date}');
 
       // 先获取日详情
       final detailResponse = await ApiService.get(
@@ -493,7 +456,7 @@ class _CalendarPageState extends State<CalendarPage> {
         query: {'date': dayData.date},
       );
 
-      print('【取消重要日】详情接口响应: $detailResponse');
+      debugPrint('【取消重要日】详情接口响应: $detailResponse');
 
       String? importantDayId;
 
@@ -501,7 +464,7 @@ class _CalendarPageState extends State<CalendarPage> {
         final detailData = detailResponse['data'];
         final importantDay = detailData['importantDay'];
 
-        print('【取消重要日】importantDay原始数据: $importantDay');
+        debugPrint('【取消重要日】importantDay原始数据: $importantDay');
 
         if (importantDay != null) {
           importantDayId = importantDay['importantDayId'] ??
@@ -509,7 +472,7 @@ class _CalendarPageState extends State<CalendarPage> {
                           importantDay['id'] ??
                           importantDay['_id'];
 
-          print('【取消重要日】从详情获取到ID: $importantDayId');
+          debugPrint('【取消重要日】从详情获取到ID: $importantDayId');
         }
       }
 
@@ -522,11 +485,12 @@ class _CalendarPageState extends State<CalendarPage> {
         },
       );
 
-      print('【取消重要日】删除响应: $response');
+      debugPrint('【取消重要日】删除响应: $response');
 
       if (response['code'] == 0) {
         _showSuccessAndRefresh();
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(response['message'] ?? '删除失败，请查看控制台日志'),
@@ -537,6 +501,7 @@ class _CalendarPageState extends State<CalendarPage> {
       }
     } catch (e) {
       debugPrint('取消重要日异常: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('操作异常: $e'),
@@ -556,7 +521,6 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     );
     _fetchMonthlyData();
-    _fetchWeeklyStats();
   }
 
   // ============ 页面跳转 ============
@@ -571,7 +535,6 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     ).then((_) {
       _fetchMonthlyData();
-      _fetchWeeklyStats();
     });
   }
 
@@ -586,19 +549,18 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     ).then((_) {
       _fetchMonthlyData();
-      _fetchWeeklyStats();
     });
   }
 
   // ============ 重要日弹窗 ============
   Widget _buildImportantDayDialog() {
-    final TextEditingController _titleController = TextEditingController();
-    DateTime _selectedDate = DateTime.now();
+    final TextEditingController titleController = TextEditingController();
+    DateTime selectedDate = DateTime.now();
 
     return StatefulBuilder(
       builder: (context, setState) {
         return AlertDialog(
-          backgroundColor: Colors.white.withOpacity(0.95),
+          backgroundColor: Colors.white.withValues(alpha: 0.95),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -624,7 +586,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ),
                 subtitle: Text(
-                  '${_selectedDate.year}年${_selectedDate.month.toString().padLeft(2, '0')}月${_selectedDate.day.toString().padLeft(2, '0')}日',
+                  '${selectedDate.year}年${selectedDate.month.toString().padLeft(2, '0')}月${selectedDate.day.toString().padLeft(2, '0')}日',
                   style: const TextStyle(
                     fontSize: 18,
                     color: Color(0xFF665862),
@@ -637,7 +599,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 onTap: () async {
                   final picked = await showDatePicker(
                     context: context,
-                    initialDate: _selectedDate,
+                    initialDate: selectedDate,
                     firstDate: DateTime(2020),
                     lastDate: DateTime(2030),
                     builder: (context, child) {
@@ -654,14 +616,14 @@ class _CalendarPageState extends State<CalendarPage> {
                   );
                   if (picked != null) {
                     setState(() {
-                      _selectedDate = picked;
+                      selectedDate = picked;
                     });
                   }
                 },
               ),
               const SizedBox(height: 8),
               TextField(
-                controller: _titleController,
+                controller: titleController,
                 autofocus: true,
                 style: const TextStyle(
                   fontSize: 18,
@@ -696,7 +658,7 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
             ElevatedButton(
               onPressed: () {
-                final title = _titleController.text.trim();
+                final title = titleController.text.trim();
                 if (title.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -707,10 +669,10 @@ class _CalendarPageState extends State<CalendarPage> {
                   );
                   return;
                 }
-                _saveImportantDay(title, _selectedDate);
+                _saveImportantDay(title, selectedDate);
                 Navigator.pop(context, {
                   'name': title,
-                  'date': _selectedDate,
+                  'date': selectedDate,
                 });
               },
               style: ElevatedButton.styleFrom(
@@ -740,9 +702,10 @@ class _CalendarPageState extends State<CalendarPage> {
           'repeatType': 'once',
         },
       );
-      print('【重要日】保存响应: $response');
+      debugPrint('【重要日】保存响应: $response');
 
       if (response['code'] == 0) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('重要日添加成功'),
@@ -752,7 +715,7 @@ class _CalendarPageState extends State<CalendarPage> {
         );
       }
     } catch (e) {
-      print('【重要日】保存异常: $e');
+      debugPrint('【重要日】保存异常: $e');
     }
   }
 
@@ -764,9 +727,8 @@ class _CalendarPageState extends State<CalendarPage> {
     );
 
     if (result != null) {
-      print('【重要日】添加结果: $result');
+      debugPrint('【重要日】添加结果: $result');
       _fetchMonthlyData();
-      _fetchWeeklyStats();
     }
   }
 
@@ -801,7 +763,7 @@ class _CalendarPageState extends State<CalendarPage> {
   // ============ 卡片装饰 ============
   BoxDecoration _cardDecoration({double borderRadius = 20}) {
     return BoxDecoration(
-      color: Colors.white.withOpacity(0.82),
+      color: Colors.white.withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(borderRadius),
       boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
     );
@@ -811,7 +773,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _buildBackButton(VoidCallback onTap) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.85),
+        color: Colors.white.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
@@ -856,7 +818,7 @@ class _CalendarPageState extends State<CalendarPage> {
             width: double.infinity,
             height: 10.0,
             decoration: BoxDecoration(
-              color: const Color(0xFFAFC5AE).withOpacity(0.3),
+              color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(100.0),
             ),
           ),
@@ -876,9 +838,9 @@ class _CalendarPageState extends State<CalendarPage> {
         height: 32,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFF6EFE4).withOpacity(0.16),
+          color: const Color(0xFFF6EFE4).withValues(alpha: 0.16),
           border: Border.all(
-            color: const Color(0xFFF6EFE4).withOpacity(0.28),
+            color: const Color(0xFFF6EFE4).withValues(alpha: 0.28),
             width: 1,
           ),
           borderRadius: BorderRadius.circular(16),
@@ -894,7 +856,7 @@ class _CalendarPageState extends State<CalendarPage> {
         child: Icon(
           icon,
           size: 14,
-          color: _pinkDark.withOpacity(0.8),
+          color: _pinkDark.withValues(alpha: 0.8),
         ),
       ),
     );
@@ -905,15 +867,15 @@ class _CalendarPageState extends State<CalendarPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.20),
+        color: Colors.white.withValues(alpha: 0.20),
         border: Border.all(
-          color: Colors.white.withOpacity(0.35),
+          color: Colors.white.withValues(alpha: 0.35),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 4),
             spreadRadius: 0,
@@ -929,7 +891,7 @@ class _CalendarPageState extends State<CalendarPage> {
             label,
             style: TextStyle(
               fontSize: 12,
-              color: _pinkDark.withOpacity(0.8),
+              color: _pinkDark.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -954,7 +916,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 '${_currentMonth.year}年 ${_currentMonth.month.toString().padLeft(2, '0')}月',
                 style: TextStyle(
                   fontSize: 18,
-                  color: _pinkDark.withOpacity(0.8),
+                  color: _pinkDark.withValues(alpha: 0.8),
                 ),
               ),
               const SizedBox(width: 16),
@@ -971,7 +933,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     day,
                     style: TextStyle(
                       fontSize: 13,
-                      color: _pinkDark.withOpacity(0.8),
+                      color: _pinkDark.withValues(alpha: 0.8),
                     ),
                   ),
                 ),
@@ -1027,11 +989,11 @@ class _CalendarPageState extends State<CalendarPage> {
 
       Color? bgColor;
       if (hasImportant) {
-        bgColor = const Color(0xFFFFFDC4).withOpacity(0.9);
+        bgColor = const Color(0xFFFFFDC4).withValues(alpha: 0.9);
       } else if (hasPlan) {
-        bgColor = const Color(0xFFDEF9F0).withOpacity(0.9);
+        bgColor = const Color(0xFFDEF9F0).withValues(alpha: 0.9);
       } else if (hasRecord) {
-        bgColor = const Color(0xFFFFE2E2).withOpacity(0.9);
+        bgColor = const Color(0xFFFFE2E2).withValues(alpha: 0.9);
       }
 
       cells.add(
@@ -1076,7 +1038,7 @@ class _CalendarPageState extends State<CalendarPage> {
         height: 40,
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFE8D9D9).withOpacity(0.8)
+              ? const Color(0xFFE8D9D9).withValues(alpha: 0.8)
               : bgColor ?? Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: hasImportant && !isSelected
@@ -1093,7 +1055,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ? Colors.white
                   : (bgColor != null
                       ? const Color(0xFF6B5F4F)
-                      : _pinkDark.withOpacity(0.8)),
+                      : _pinkDark.withValues(alpha: 0.8)),
             ),
           ),
         ),
@@ -1123,7 +1085,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 '和 $_partnerName 的第 $_totalDays 天',
                 style: TextStyle(
                   fontSize: 18,
-                  color: _pinkDark.withOpacity(0.8),
+                  color: _pinkDark.withValues(alpha: 0.8),
                 ),
               ),
             ],
@@ -1136,8 +1098,8 @@ class _CalendarPageState extends State<CalendarPage> {
               style: TextStyle(
                 fontSize: 14,
                 color: _recordedDays == 0
-                    ? _pinkDark.withOpacity(0.5)
-                    : _pinkDark.withOpacity(0.8),
+                    ? _pinkDark.withValues(alpha: 0.5)
+                    : _pinkDark.withValues(alpha: 0.8),
               ),
             ),
           ),
@@ -1166,7 +1128,7 @@ class _CalendarPageState extends State<CalendarPage> {
              Icon(
                Icons.bar_chart,
                size: 18,
-               color: _pinkDark.withOpacity(0.8),
+               color: _pinkDark.withValues(alpha: 0.8),
              ),
              const SizedBox(width: 10),
              Expanded(
@@ -1174,14 +1136,14 @@ class _CalendarPageState extends State<CalendarPage> {
                  '周报',
                  style: TextStyle(
                    fontSize: 18,
-                   color: _pinkDark.withOpacity(0.8),
+                   color: _pinkDark.withValues(alpha: 0.8),
                  ),
                ),
              ),
              Icon(
                Icons.arrow_forward_ios,
                size: 14,
-               color: _pinkDark.withOpacity(0.55),
+               color: _pinkDark.withValues(alpha: 0.55),
              ),
            ],
          ),
@@ -1220,7 +1182,7 @@ class _CalendarPageState extends State<CalendarPage> {
                        Icon(
                          icon,
                          size: 18,
-                         color: const Color(0xFF6B5F4F).withOpacity(0.85),
+                         color: const Color(0xFF6B5F4F).withValues(alpha: 0.85),
                        ),
                        const SizedBox(width: 8),
                        Text(
@@ -1237,7 +1199,7 @@ class _CalendarPageState extends State<CalendarPage> {
                      subtitle,
                      style: TextStyle(
                        fontSize: 13,
-                       color: const Color(0xFF6B5F4F).withOpacity(0.55),
+                       color: const Color(0xFF6B5F4F).withValues(alpha: 0.55),
                      ),
                    ),
                  ],
@@ -1283,15 +1245,15 @@ class _CalendarPageState extends State<CalendarPage> {
            width: double.infinity,
            padding: const EdgeInsets.symmetric(vertical: 14),
            decoration: BoxDecoration(
-             color: Colors.white.withOpacity(0.20),
+             color: Colors.white.withValues(alpha: 0.20),
              border: Border.all(
-               color: Colors.white.withOpacity(0.35),
+               color: Colors.white.withValues(alpha: 0.35),
                width: 1.2,
              ),
              borderRadius: BorderRadius.circular(30),
              boxShadow: [
                BoxShadow(
-                 color: Colors.black.withOpacity(0.06),
+                 color: Colors.black.withValues(alpha: 0.06),
                  blurRadius: 12,
                  offset: const Offset(0, 4),
                  spreadRadius: 0,
@@ -1311,7 +1273,7 @@ class _CalendarPageState extends State<CalendarPage> {
                  '添加重要日',
                  style: TextStyle(
                    fontSize: 18,
-                   color: const Color(0xFF6B5F4F).withOpacity(0.8),
+                   color: const Color(0xFF6B5F4F).withValues(alpha: 0.8),
                    letterSpacing: 1,
                  ),
                ),

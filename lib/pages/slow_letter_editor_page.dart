@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:characters/characters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -57,11 +56,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
   Uint8List? _imageBytes;
 
-  String? _imageName;
-
   String? _attachmentId;
-
-  String? _selectedImageMimeType;
 
   String _boundRecipientLabel = '读取绑定对象中';
 
@@ -102,18 +97,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     return effectiveLength >= 200 &&
         effectiveLength <= 5000 &&
         byteLength <= 64 * 1024;
-  }
-
-  bool get _canSend {
-    return !_sending &&
-        !_uploadingImage &&
-        !_restoringDraft &&
-        _contentValid &&
-        _titleController.text.trim().isNotEmpty &&
-        _recipientController.text.trim().isNotEmpty &&
-        _recipientController.text.characters.length <= 20 &&
-        _arriveAt != null &&
-        _arriveAt!.isAfter(DateTime.now().add(const Duration(hours: 24)));
   }
 
   // ============================================================
@@ -301,8 +284,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
       setState(() {
         _imageBytes = bytes;
-        _imageName = file.name;
-        _selectedImageMimeType = mimeType;
         _attachmentId = null;
         _pendingRequestId = null;
       });
@@ -361,8 +342,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
     setState(() {
       _imageBytes = null;
-      _imageName = null;
-      _selectedImageMimeType = null;
       _attachmentId = null;
       _pendingRequestId = null;
     });

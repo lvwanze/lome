@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/styles/app_colors.dart';
@@ -173,7 +172,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                               '邀请TA',
                               style: AppTextStyles.pageTitle.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textOnDark.withOpacity(0.9),
+                                color: AppColors.textOnDark.withValues(alpha: 0.9),
                                 letterSpacing: 2,
                               ),
                             ),
@@ -191,7 +190,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                               data.subtitle,
                               textAlign: TextAlign.center,
                               style: AppTextStyles.body.copyWith(
-                                color: AppColors.textOnDark.withOpacity(0.7),
+                                color: AppColors.textOnDark.withValues(alpha: 0.7),
                                 letterSpacing: 1,
                               ),
                             ),
@@ -220,10 +219,10 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: AppColors.textOnDark.withOpacity(0.04),
+            color: AppColors.textOnDark.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(36),
             border: Border.all(
-              color: AppColors.textOnDark.withOpacity(0.08),
+              color: AppColors.textOnDark.withValues(alpha: 0.08),
               width: 1,
             ),
           ),
@@ -264,7 +263,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 Container(
                   width: 40,
                   height: 2,
-                  color: AppColors.textOnDark.withOpacity(0.25),
+                  color: AppColors.textOnDark.withValues(alpha: 0.25),
                 ),
               ],
             ),
@@ -310,7 +309,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
             child: Text(
               '你们的专属空间',
               style: AppTextStyles.body.copyWith(
-                color: AppColors.textOnDark.withOpacity(0.7),
+                color: AppColors.textOnDark.withValues(alpha: 0.7),
                 letterSpacing: 2,
               ),
             ),
@@ -363,7 +362,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               Expanded(
                 child: Container(
                   height: 1,
-                  color: AppColors.textOnDark.withOpacity(0.12),
+                  color: AppColors.textOnDark.withValues(alpha: 0.12),
                 ),
               ),
               Padding(
@@ -371,14 +370,14 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                 child: Text(
                   '或',
                   style: AppTextStyles.body.copyWith(
-                    color: AppColors.textOnDark.withOpacity(0.25),
+                    color: AppColors.textOnDark.withValues(alpha: 0.25),
                   ),
                 ),
               ),
               Expanded(
                 child: Container(
                   height: 1,
-                  color: AppColors.textOnDark.withOpacity(0.12),
+                  color: AppColors.textOnDark.withValues(alpha: 0.12),
                 ),
               ),
             ],
@@ -420,10 +419,10 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.textOnDark.withOpacity(0.10),
+        color: AppColors.textOnDark.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.textOnDark.withOpacity(0.15),
+          color: AppColors.textOnDark.withValues(alpha: 0.15),
           width: 1,
         ),
       ),
@@ -432,7 +431,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           Text(
             '你的代号',
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.textOnDark.withOpacity(0.5),
+              color: AppColors.textOnDark.withValues(alpha: 0.5),
               letterSpacing: 2,
             ),
           ),
@@ -462,17 +461,17 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.textOnDark.withOpacity(0.12),
+                    color: AppColors.textOnDark.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppColors.textOnDark.withOpacity(0.12),
+                      color: AppColors.textOnDark.withValues(alpha: 0.12),
                       width: 0.5,
                     ),
                   ),
                   child: Text(
                     '复制',
                     style: AppTextStyles.body.copyWith(
-                      color: AppColors.textOnDark.withOpacity(0.8),
+                      color: AppColors.textOnDark.withValues(alpha: 0.8),
                     ),
                   ),
                 ),
@@ -483,7 +482,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           Text(
             '有效期 10 分钟',
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.textOnDark.withOpacity(0.25),
+              color: AppColors.textOnDark.withValues(alpha: 0.25),
             ),
           ),
         ],
@@ -494,10 +493,10 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
   Widget _buildSearchInput() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.textOnDark.withOpacity(0.06),
+        color: AppColors.textOnDark.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(32),
         border: Border.all(
-          color: AppColors.textOnDark.withOpacity(0.12),
+          color: AppColors.textOnDark.withValues(alpha: 0.12),
           width: 1.5,
         ),
       ),
@@ -506,7 +505,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
           const SizedBox(width: 16),
           Icon(
             Icons.search,
-            color: AppColors.textOnDark.withOpacity(0.5),
+            color: AppColors.textOnDark.withValues(alpha: 0.5),
             size: 20,
           ),
           const SizedBox(width: 8),
@@ -522,7 +521,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
               decoration: InputDecoration(
                 hintText: '请输入6位代号',
                 hintStyle: AppTextStyles.body.copyWith(
-                  color: AppColors.textOnDark.withOpacity(0.25),
+                  color: AppColors.textOnDark.withValues(alpha: 0.25),
                   letterSpacing: 1,
                 ),
                 border: InputBorder.none,
@@ -541,7 +540,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.textOnDark.withOpacity(0.12),
+                  color: AppColors.textOnDark.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(32),
                 ),
                 child:
@@ -551,13 +550,13 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.textOnDark.withOpacity(0.7),
+                            color: AppColors.textOnDark.withValues(alpha: 0.7),
                           ),
                         )
                         : Text(
                           '绑定',
                           style: AppTextStyles.body.copyWith(
-                            color: AppColors.textOnDark.withOpacity(0.9),
+                            color: AppColors.textOnDark.withValues(alpha: 0.9),
                             letterSpacing: 1,
                           ),
                         ),

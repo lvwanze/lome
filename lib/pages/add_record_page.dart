@@ -20,7 +20,7 @@ class AddRecordPage extends StatefulWidget {
 class _AddRecordPageState extends State<AddRecordPage> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
-  List<Uint8List> _imageBytes = [];
+  final List<Uint8List> _imageBytes = [];
   List<String> _existingImageUrls = [];
   final int _maxImages = 4;
   bool _isSaving = false;
@@ -192,7 +192,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
               },
       );
 
-      print('【记录】保存响应: $response');
+      debugPrint('【记录】保存响应: $response');
 
       if (response['code'] == 0) {
         if (mounted) {
@@ -217,7 +217,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
         }
       }
     } catch (e) {
-      print('【记录】保存异常: $e');
+      debugPrint('【记录】保存异常: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -251,7 +251,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
         },
       );
 
-      print('【记录】删除响应: $response');
+      debugPrint('【记录】删除响应: $response');
 
       if (response['code'] == 0) {
         if (mounted) {
@@ -276,13 +276,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
         }
       }
     } catch (e) {
-      print('【记录】删除异常: $e');
+      debugPrint('【记录】删除异常: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('取消失败，请重试'),
             backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -319,7 +319,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                         alignment: Alignment.centerLeft,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.85),
+                            color: Colors.white.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(24),
                             boxShadow: const [
                               BoxShadow(
@@ -353,7 +353,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     width: double.infinity,
                     height: 10.0,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFAFC5AE).withOpacity(0.3),
+                      color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(100.0),
                     ),
                   ),
@@ -444,7 +444,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                               style: TextStyle(fontSize: 18, color: Color(0xff887882)),
                             ),
                             Text(
-                              '${_totalImages}/$_maxImages',
+                              '$_totalImages/$_maxImages',
                               style: const TextStyle(
                                 fontSize: 16,
                                 color: Color(0xff998892),
@@ -496,11 +496,11 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     height: 56,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.withOpacity(0.1),
+                        backgroundColor: Colors.red.withValues(alpha: 0.1),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(28),
-                          side: BorderSide(color: Colors.red.withOpacity(0.3)),
+                          side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
                         ),
                       ),
                       onPressed: _isSaving ? null : _deleteRecord,
@@ -573,7 +573,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             width: 78,
             height: 78,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xffdddddd), width: 1),
             ),
@@ -642,7 +642,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             width: 78,
             height: 78,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xffdddddd), width: 1),
               image: DecorationImage(
@@ -683,7 +683,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
         width: 78,
         height: 78,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.75),
+          color: Colors.white.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xffD0E2E8), width: 1),
         ),
@@ -707,7 +707,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.82),
+        color: Colors.white.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
       ),
