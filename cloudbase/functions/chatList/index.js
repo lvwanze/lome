@@ -1,18 +1,24 @@
-// 聊天记录列表 GET /api/v1/chat/list?pageSize=20&cursor=xxx
-// 返回双方消息（按 createTime 倒序、游标分页），前端反转后正序展示。
-// 顺带把伴侣发来的未读消息标记为已读。
-const { db, _, getParams, getAuthUser } = require('./common');
+// 聊天记录列表 GET /api/v1/chat/list（独立部署版）
+//
+// ⚠️ 与主后端（love-app1）完全独立：不校验 JWT、不读 users 表。
+//    客户端自报 userId/partnerId，roomId 配对查询，倒序游标分页；
+//    顺带把对方发来的未读消息标记为已读。
+const { db, _, getParams } = require('./common');
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
 
+function roomIdOf(a, b) {
+  return [a, b].sort().join('__');
+}
+
 exports.main = async (event) => {
   const params = getParams(event);
 
-  const { userId, partnerId, error } = await getAuthUser(event);
-  if (error) return error;
-  if (!partnerId) {
-    return { code: 4006, message: '尚未绑定伴侣', data: null };
+  const userId = typeof params.userId === 'string' ? params.userId : '';
+  const partnerId = typeof params.partnerId === 'string' ? params.partnerId : '';
+  if (!userId || !partnerId) {
+    return { code: 4001, message: '缺少 userId 或 partnerId', data: null };
   }
 
   const pageSize = Math.min(
@@ -21,25 +27,23 @@ exports.main = async (event) => {
   );
   // 游标分页：首次为当前时间，之后传上一页最旧一条的 createTime
   const cursor = Number(params.cursor) > 0 ? Number(params.cursor) : Date.now();
-
-  // 情侣对话 = 我发的 + Ta发的，两条 where 并行查后合并（避免依赖 _.or）
-  const mineWhere = { authorId: userId, partnerId: partnerId, createTime: _.lt(cursor) };
-  const partnerWhere = { authorId: partnerId, partnerId: userId, createTime: _.lt(cursor) };
+  const room = roomIdOf(userId, partnerId);
 
   try {
-    const [mineRes, partnerRes, unreadRes] = await Promise.all([
-      db.collection('chat_messages').where(mineWhere).orderBy('createTime', 'desc').limit(pageSize).get(),
-      db.collection('chat_messages').where(partnerWhere).orderBy('createTime', 'desc').limit(pageSize).get(),
+    const [listRes, unreadRes] = await Promise.all([
       db
         .collection('chat_messages')
-        .where({ authorId: partnerId, partnerId: userId, isRead: false })
+        .where({ roomId: room, createTime: _.lt(cursor) })
+        .orderBy('createTime', 'desc')
+        .limit(pageSize)
+        .get(),
+      db
+        .collection('chat_messages')
+        .where({ roomId: room, authorId: partnerId, isRead: false })
         .count(),
     ]);
 
-    const docs = [...(mineRes.data || []), ...(partnerRes.data || [])]
-      .sort((a, b) => b.createTime - a.createTime)
-      .slice(0, pageSize);
-
+    const docs = listRes.data || [];
     const list = docs.map((d) => ({
       id: d._id,
       authorId: d.authorId,
@@ -53,9 +57,9 @@ exports.main = async (event) => {
     const nextCursor = hasMore && docs.length > 0 ? docs[docs.length - 1].createTime : null;
 
     // 打开聊天即视为已读：把 Ta 发来的未读消息批量标记（尽力而为，不阻塞返回）
-    const unreadRes2 = await db
+    const marked = await db
       .collection('chat_messages')
-      .where({ authorId: partnerId, partnerId: userId, isRead: false })
+      .where({ roomId: room, authorId: partnerId, isRead: false })
       .update({ isRead: true, readTime: Date.now() })
       .catch(() => null);
 
@@ -67,7 +71,7 @@ exports.main = async (event) => {
         hasMore,
         nextCursor,
         unreadCount: unreadRes && unreadRes.total ? unreadRes.total : 0,
-        markedRead: !!unreadRes2,
+        markedRead: !!marked,
       },
     };
   } catch (e) {

@@ -22,18 +22,19 @@ class _ChatPageState extends State<ChatPage> {
   final FocusNode _inputFocus = FocusNode();
 
   final List<ChatMessage> _messages = []; // 倒序存储（index 0 = 最新）
+  ChatService? _chatService; // 由当前用户身份构造
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
   int? _nextCursor;
   bool _sending = false;
+  bool _notBound = false;
   String _partnerName = 'Ta';
 
   @override
   void initState() {
     super.initState();
-    _loadPartnerName();
-    _loadMessages();
+    _initIdentity();
     _scrollController.addListener(_onScroll);
   }
 
@@ -46,7 +47,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   // ============ 数据加载 ============
-  Future<void> _loadPartnerName() async {
+  Future<void> _initIdentity() async {
     try {
       final user = await AuthService().getUserInfo();
       if (!mounted) return;
@@ -55,12 +56,29 @@ class _ChatPageState extends State<ChatPage> {
             ? user.partnerNickname!
             : 'Ta';
       });
-    } catch (_) {}
+      if (user.userId.isEmpty || user.partnerId == null || user.partnerId!.isEmpty) {
+        // 未绑定伴侣：聊天需要双方身份
+        if (!mounted) return;
+        setState(() {
+          _notBound = true;
+          _isLoading = false;
+        });
+        return;
+      }
+      _chatService = ChatService(userId: user.userId, partnerId: user.partnerId!);
+      await _loadMessages();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showToast('身份加载失败，请重新进入', Colors.orange);
+    }
   }
 
   Future<void> _loadMessages() async {
+    final service = _chatService;
+    if (service == null) return;
     try {
-      final data = await ChatService.fetchList(pageSize: 20);
+      final data = await service.fetchList(pageSize: 20);
       if (!mounted) return;
       setState(() {
         _messages
@@ -87,10 +105,11 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _loadMore() async {
-    if (_nextCursor == null) return;
+    final service = _chatService;
+    if (service == null || _nextCursor == null) return;
     setState(() => _isLoadingMore = true);
     try {
-      final data = await ChatService.fetchList(pageSize: 20, cursor: _nextCursor);
+      final data = await service.fetchList(pageSize: 20, cursor: _nextCursor);
       if (!mounted) return;
       setState(() {
         _messages.addAll(data['list'] as List<ChatMessage>);
@@ -105,12 +124,14 @@ class _ChatPageState extends State<ChatPage> {
 
   // ============ 发送 ============
   Future<void> _send() async {
+    final service = _chatService;
+    if (service == null) return;
     final text = _inputController.text.trim();
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     _inputController.clear();
     try {
-      final msg = await ChatService.send(text);
+      final msg = await service.send(text);
       if (!mounted) return;
       setState(() {
         _messages.insert(0, msg);
@@ -167,11 +188,13 @@ class _ChatPageState extends State<ChatPage> {
                   child: _isLoading
                       ? const Center(
                           child: CircularProgressIndicator(color: AppColors.primary))
-                      : _messages.isEmpty
-                          ? _buildEmptyView()
-                          : _buildMessageList(),
+                      : _notBound
+                          ? _buildNotBoundView()
+                          : _messages.isEmpty
+                              ? _buildEmptyView()
+                              : _buildMessageList(),
                 ),
-                _buildInputBar(),
+                if (!_notBound) _buildInputBar(),
               ],
             ),
           ),
@@ -240,6 +263,27 @@ class _ChatPageState extends State<ChatPage> {
             '还没有消息，说句话吧',
             style: TextStyle(
               fontSize: 16,
+              color: Colors.white.withOpacity(0.85),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotBoundView() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.link_off, size: 56, color: Colors.white.withOpacity(0.7)),
+          const SizedBox(height: 12),
+          Text(
+            '还没有绑定伴侣\n绑定后就可以开始聊天啦',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.6,
               color: Colors.white.withOpacity(0.85),
             ),
           ),

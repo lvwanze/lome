@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "civil-fox-d2gd8r6jfa7145224",
+  "functionRoot": "./cloudbase/functions",
+  "functions": [
+    {
+      "name": "chatSend",
+      "timeout": 10,
+      "runtime": "Nodejs18.15",
+      "handler": "index.main"
+    },
+    {
+      "name": "chatList",
+      "timeout": 10,
+      "runtime": "Nodejs18.15",
+      "handler": "index.main"
+    }
+  ]
+}

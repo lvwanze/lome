@@ -1,16 +1,28 @@
-// 发送聊天消息 POST /api/v1/chat/send
-// 存储集合：chat_messages（纯文本，双方各一条记录可查）
-const { db, getParams, getAuthUser } = require('./common');
+// 发送聊天消息 POST /api/v1/chat/send（独立部署版）
+//
+// ⚠️ 与主后端（love-app1）完全独立：不校验 JWT、不读 users 表。
+//    身份由客户端自报（userId/partnerId），roomId 由双方 ID 排序拼出，
+//    仅用于联调测试；迁移回主后端时恢复 getAuthUser 即可，数据结构不变。
+// 存储集合：chat_messages
+const { db, getParams } = require('./common');
 
-const MAX_CONTENT = 500; // 聊天消息上限，比留言宽松
+const MAX_CONTENT = 500; // 聊天消息上限
+
+// 由双方 userId 生成稳定的会话房间号（顺序无关）
+function roomIdOf(a, b) {
+  return [a, b].sort().join('__');
+}
 
 exports.main = async (event) => {
   const params = getParams(event);
 
-  const { userId, partnerId, error } = await getAuthUser(event);
-  if (error) return error;
-  if (!partnerId) {
-    return { code: 4006, message: '尚未绑定伴侣，无法发送消息', data: null };
+  const userId = typeof params.userId === 'string' ? params.userId : '';
+  const partnerId = typeof params.partnerId === 'string' ? params.partnerId : '';
+  if (!userId || !partnerId) {
+    return { code: 4001, message: '缺少 userId 或 partnerId', data: null };
+  }
+  if (userId === partnerId) {
+    return { code: 4004, message: '不能和自己聊天', data: null };
   }
 
   const content = typeof params.content === 'string' ? params.content.trim() : '';
@@ -24,6 +36,7 @@ exports.main = async (event) => {
   const now = Date.now();
   try {
     const res = await db.collection('chat_messages').add({
+      roomId: roomIdOf(userId, partnerId),
       authorId: userId,
       partnerId: partnerId,
       content: content,
