@@ -112,6 +112,8 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
 
   Widget _buildPage(GuidePageData data, int index) {
     final bgImage = 'assets/images/welcome_bg_${index + 1}.png';
+    final imageAlignment =
+        index == 1 ? const Alignment(-0.08, 0) : Alignment.center;
     final isSuccess = data.isSuccessPage && _showSuccessPage;
     final displaySubtitle = isSuccess
         ? '你和 $_partnerNickname 成为了伴侣'

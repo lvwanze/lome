@@ -43,10 +43,10 @@ class _AddRecordPageState extends State<AddRecordPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.existingPlan != null) {
-      _titleController.text = widget.existingPlan?['title'] ?? '';
-      _contentController.text = widget.existingPlan?['content'] ?? '';
-      _existingImageUrls = (widget.existingPlan?['images'] as List? ?? [])
+    if (widget.existingRecord != null) {
+      _titleController.text = widget.existingRecord?['title'] ?? '';
+      _contentController.text = widget.existingRecord?['content'] ?? '';
+      _existingImageUrls = (widget.existingRecord?['images'] as List? ?? [])
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
           .toList();
@@ -152,7 +152,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
   }
 
   // ============ 保存 ============
-  Future<void> _savePlan() async {
+  Future<void> _saveRecord() async {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
 
@@ -173,11 +173,11 @@ class _AddRecordPageState extends State<AddRecordPage> {
       final title = _titleController.text.trim();
       final content = _contentController.text.trim();
       final isEdit = widget.existingRecord != null;
+      final imageUrls = await _uploadImages();
 
-      // ============ 2. 保存规划（含图片URL） ============
+      // ============ 2. 保存记录（含图片URL） ============
       // 已有图片的 URL 原样保留 + 新上传图片的 fileId，一起覆盖回传；
       // 服务端读取时非 cloud:// 的历史链接会原样返回（见 common.js fillImageUrls）
-      final isEdit = widget.existingPlan != null;
       final response = await ApiService.post(
         isEdit ? '/api/v1/record/update' : '/api/v1/record/create',
         body: isEdit
@@ -191,7 +191,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 'date': _formatDateKey(widget.selectedDate),
                 'title': title,
                 'content': content,
-                'images': [],
+                'images': imageUrls,
                 'mood': 'happy',
               },
       );
@@ -236,6 +236,28 @@ class _AddRecordPageState extends State<AddRecordPage> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  // ============ 上传图片 ============
+  Future<List<String>> _uploadImages() async {
+    if (_imageBytes.isEmpty) return [];
+    final List<String> urls = [];
+    for (final bytes in _imageBytes) {
+      try {
+        final response = await ApiService.uploadImage(
+          imageBytes: bytes,
+          folder: 'calendar/records',
+        );
+        if (response['code'] == 0) {
+          // 存 fileId 而不是 url：url 是临时链接、会过期，读取时由
+          // calendarDaily 重新换取（见 cloudbase/functions/common.js fillImageUrls）
+          urls.add(response['data']['fileId']);
+        }
+      } catch (e) {
+        print('图片上传失败: $e');
+      }
+    }
+    return urls;
   }
 
   // ============ 取消记录（删除） ============
