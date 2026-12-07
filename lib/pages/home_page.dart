@@ -9,6 +9,7 @@ import 'package:lome/pages/settings_page.dart';
 import 'package:lome/pages/calendar_home_page.dart';
 import 'package:lome/pages/message_board_page.dart';
 import 'package:lome/pages/slow_message_home_page.dart'; // ✅ 引入慢信主页
+import 'package:lome/pages/chat_page.dart'; // ✅ 聊天页
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -466,8 +467,11 @@ class _HomePageState extends State<HomePage> {
         onTapCancel: () => setState(() => _chatScale = 1.0),
         onTap: () {
           _onTapWithHaptic(() {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('💬 聊天功能开发中')),
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ChatPage(),
+              ),
             );
           });
         },
