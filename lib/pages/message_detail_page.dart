@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lome/models/message_model.dart';
 import 'package:lome/pages/message_editor_page.dart';
@@ -39,6 +41,10 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
   bool _writingReply = false;
   bool _changed = false;
   String? _loadError;
+  Timer? _receiptTimer;
+  Future<void>? _checkingReceipt;
+  bool _refreshingSentMessage = false;
+  int? _openedVersion;
 
   @override
   void initState() {
@@ -49,6 +55,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
 
   @override
   void dispose() {
+    _receiptTimer?.cancel();
     _replyController.dispose();
     super.dispose();
   }
@@ -74,32 +81,40 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       } else {
         _isMine = isMine;
       }
-      if (!_isMine && !_message.isRead) {
-        final response = await MessageService.markOneReadByViewing(_message.id);
-        if (response['code'] != 0) {
-          if (mounted) {
-            setState(() => _loadError = response['message'] ?? '留言打开失败，请重试');
-          }
-          return;
+      final response = await MessageService.getDetail(_message.id);
+      if (response['code'] != 0) {
+        if (mounted) {
+          setState(() => _loadError = response['message'] ?? '留言打开失败，请重试');
         }
-        final opened = _messageFromDetail(response['data']);
-        if (opened == null) {
-          if (mounted) setState(() => _loadError = '留言打开失败，请重试');
-          return;
-        }
-        // 提前返回时，服务端回执仍可同步，本机只记录真正展示的正文。
-        if (mounted && ModalRoute.of(context)?.isActive == true) {
-          widget.onOpened?.call(
-            opened,
-            OpenedMessageHistory.updateTimeOf(response['data']),
+        return;
+      }
+      final opened = _messageFromDetail(response['data']);
+      if (opened == null) {
+        if (mounted) setState(() => _loadError = '留言打开失败，请重试');
+        return;
+      }
+      // 提前返回时，服务端回执仍可同步，本机只记录真正展示的正文。
+      _openedVersion = OpenedMessageHistory.updateTimeOf(response['data']);
+      if (!_isMine && mounted && ModalRoute.of(context)?.isCurrent == true) {
+        widget.onOpened?.call(opened, _openedVersion);
+      }
+      _message = opened;
+      onChanged?.call(opened);
+      if (!opened.isRead && !_isMine) {
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+          unawaited(_checkReceipt(onChanged));
+        } else {
+          // 先显示正文，给服务器片刻时间写入，再核对回执。
+          _receiptTimer = Timer(
+            const Duration(seconds: 1),
+            () => _checkReceipt(onChanged),
           );
         }
-        onChanged?.call(opened);
-        if (!mounted) return;
-        _message = opened;
-        _changed = true;
-      } else if (!_isMine) {
-        widget.onOpened?.call(_message, null);
+      } else if (_isMine && mounted) {
+        _receiptTimer = Timer.periodic(
+          const Duration(seconds: 6),
+          (_) => _refreshSentMessage(),
+        );
       }
     } catch (_) {
       if (mounted) setState(() => _loadError = '留言加载失败，请检查网络');
@@ -108,19 +123,98 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
     }
   }
 
+  Future<void> _refreshSentMessage() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_refreshingSentMessage ||
+        _loading ||
+        _busy ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    _refreshingSentMessage = true;
+    final previous = _message;
+    try {
+      final response = await MessageService.getDetail(previous.id);
+      if (!mounted || response['code'] != 0) return;
+      var updated = _messageFromDetail(response['data']);
+      if (updated == null) return;
+
+      final version = OpenedMessageHistory.updateTimeOf(response['data']);
+      if (!updated.isRead &&
+          await MessageService.confirmRead(
+            updated,
+            isMine: true,
+            version: version ?? _openedVersion,
+            detailResponse: response,
+          )) {
+        updated = updated.copyWith(isRead: true);
+      }
+      if (!mounted ||
+          _busy ||
+          !identical(_message, previous) ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      if (updated.isRead != previous.isRead ||
+          updated.hasReply != previous.hasReply ||
+          updated.replyContent != previous.replyContent ||
+          updated.replyAuthorName != previous.replyAuthorName ||
+          updated.content != previous.content ||
+          version != _openedVersion) {
+        setState(() {
+          _message = updated!;
+          _openedVersion = version;
+        });
+        widget.onMessageChanged?.call(_message);
+      }
+    } catch (_) {
+      // 保留当前详情，等下一次刷新。
+    } finally {
+      _refreshingSentMessage = false;
+    }
+  }
+
+  Future<void> _checkReceipt(ValueChanged<Message>? onChanged) {
+    if (!_isMine) _receiptTimer?.cancel();
+    return _checkingReceipt ??= _updateReceipt(onChanged).whenComplete(() {
+      _checkingReceipt = null;
+    });
+  }
+
+  Future<void> _updateReceipt(ValueChanged<Message>? onChanged) async {
+    if (_message.isRead ||
+        !await MessageService.confirmRead(
+          _message,
+          isMine: _isMine,
+          version: _openedVersion,
+        )) {
+      return;
+    }
+    _receiptTimer?.cancel();
+    _message = _message.copyWith(isRead: true);
+    onChanged?.call(_message);
+    if (mounted) setState(() {});
+  }
+
   Message? _messageFromDetail(Object? data) {
     if (data is! Map<String, dynamic>) return null;
     final id = data['id'] ?? data['_id'];
     if (id == null) {
       // 兼容单条详情请求只返回已读回执的响应。
-      return data['isRead'] == true ? _message.copyWith(isRead: true) : null;
+      return MessageService.hasReadReceipt(data)
+          ? _message.copyWith(isRead: true)
+          : null;
     }
     if (id != _message.id) return null;
     final reply = data['reply'] as Map<String, dynamic>?;
     return Message.fromJson({
       ..._message.toJson(),
       ...data,
-      'isRead': data['isRead'] == true,
+      'isRead': MessageService.hasReadReceipt(data),
       if (data.containsKey('reply')) ...{
         'hasReply': reply != null,
         'replyContent': reply?['content'],
@@ -138,29 +232,33 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       return;
     }
     setState(() => _busy = true);
+    final onChanged = widget.onMessageChanged;
     try {
       final response = await MessageService.reply(
         messageId: _message.id,
         content: content,
       );
-      if (!mounted) return;
       if (response['code'] != 0) {
-        AppToast.error(context, response['message'] ?? '回应失败，请重试');
+        if (mounted) AppToast.error(context, response['message'] ?? '回应失败，请重试');
         return;
       }
-      FocusScope.of(context).unfocus();
-      setState(() {
-        _message = _message.copyWith(
-          hasReply: true,
-          replyContent: content,
-          replyAuthorName: '我',
-        );
-        _writingReply = false;
-        _changed = true;
-      });
-      widget.onMessageChanged?.call(_message);
-      _replyController.clear();
-      AppToast.success(context, '回应成功');
+      _message = _message.copyWith(
+        hasReply: true,
+        replyContent: content,
+        replyAuthorName: '我',
+      );
+      onChanged?.call(_message);
+      if (mounted) {
+        FocusScope.of(context).unfocus();
+        setState(() {
+          _writingReply = false;
+          _changed = true;
+        });
+        _replyController.clear();
+        AppToast.success(context, '回应成功');
+      }
+      await _checkingReceipt;
+      if (!_message.isRead) await _checkReceipt(onChanged);
     } catch (_) {
       if (mounted) AppToast.error(context, '回应失败，请检查网络后重试');
     } finally {
@@ -398,6 +496,11 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
   Widget build(BuildContext context) {
     return PopScope<bool>(
       canPop: !_busy,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped && !_isMine && _receiptTimer?.isActive == true) {
+          unawaited(_checkReceipt(widget.onMessageChanged));
+        }
+      },
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: DecoratedBox(

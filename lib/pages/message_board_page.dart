@@ -21,7 +21,8 @@ class MessageBoardPage extends StatefulWidget {
   State<MessageBoardPage> createState() => _MessageBoardPageState();
 }
 
-class _MessageBoardPageState extends State<MessageBoardPage> {
+class _MessageBoardPageState extends State<MessageBoardPage>
+    with WidgetsBindingObserver {
   final List<Message> _messages = [];
   final Map<String, int?> _updateTimes = {};
   late final Future<OpenedMessageHistory> _loadOpenHistory;
@@ -35,16 +36,139 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
   String _partnerName = 'Ta';
   bool _showWeeklySummary = false;
   bool _openingPage = false;
+  Timer? _refreshTimer;
+  bool _refreshingMessages = false;
 
   bool get _isMine => _currentTab == 'mine';
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 6),
+      (_) => _refreshVisibleMessages(),
+    );
     _loadOpenHistory = OpenedMessageHistory.load();
     _loadPartnerName();
     _loadMessages();
   }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshVisibleMessages();
+  }
+
+  Future<void> _refreshVisibleMessages() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_isLoading ||
+        _openingPage ||
+        _refreshingMessages ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _refreshingMessages = true;
+    final requestId = _requestId;
+    final tab = _currentTab;
+    final loaded = {for (final message in _messages) message.id: message};
+    final oldest = _messages.isEmpty ? null : _messages.last.createTime;
+    final pageSize = _messages.length.clamp(20, 50);
+    final updates = <String, (Message, int?)>{};
+    try {
+      final history = await _loadOpenHistory;
+      int? cursor;
+      bool hasMore;
+      var reachedLoadedEnd = false;
+      // 从最新一页查到已加载的末尾，同时合并新留言和已有卡片的状态。
+      do {
+        if (!mounted || requestId != _requestId || _openingPage) return;
+        final response = await MessageService.getList(
+          type: tab,
+          pageSize: pageSize,
+          cursor: cursor,
+        );
+        if (!mounted ||
+            requestId != _requestId ||
+            _openingPage ||
+            ModalRoute.of(context)?.isCurrent != true ||
+            response['code'] != 0) {
+          return;
+        }
+        final data = response['data'];
+        final nextCursor = data['nextCursor'] as int?;
+        hasMore =
+            data['hasMore'] == true &&
+            nextCursor != null &&
+            (cursor == null || nextCursor < cursor);
+        cursor = nextCursor;
+
+        for (final row in (data['list'] as List).cast<Map<String, dynamic>>()) {
+          final updated = _messageFromListItem(row);
+          if (oldest != null && updated.createTime <= oldest) {
+            reachedLoadedEnd = true;
+            if (updated.createTime < oldest) break;
+          }
+          final previous = loaded[updated.id];
+          final previousVersion = _updateTimes[updated.id];
+          final version =
+              OpenedMessageHistory.updateTimeOf(row) ?? previousVersion;
+          if (previous == null ||
+              updated.isRead != previous.isRead ||
+              updated.hasReply != previous.hasReply ||
+              updated.replyContent != previous.replyContent ||
+              updated.content != previous.content ||
+              updated.emotionTag != previous.emotionTag ||
+              version != previousVersion) {
+            updates[updated.id] = (updated, version);
+          }
+        }
+      } while (oldest != null && hasMore && !reachedLoadedEnd);
+
+      if (updates.isEmpty && (loaded.isNotEmpty || _error == null)) return;
+      setState(() {
+        if (loaded.isEmpty) {
+          _openHistory = history;
+          _nextCursor = cursor;
+          _hasMore = hasMore;
+          _error = null;
+        }
+        for (var i = 0; i < _messages.length; i++) {
+          final previous = _messages[i];
+          final entry = updates.remove(previous.id);
+          if (entry != null && identical(previous, loaded[previous.id])) {
+            final (message, version) = entry;
+            _messages[i] = message;
+            _updateTimes[message.id] = version;
+          }
+        }
+        if (updates.isNotEmpty) {
+          for (final (message, version) in updates.values) {
+            _messages.add(message);
+            _updateTimes[message.id] = version;
+          }
+          _messages.sort((a, b) => b.createTime.compareTo(a.createTime));
+        }
+      });
+    } catch (_) {
+      // 网络恢复后，下一次检查继续。
+    } finally {
+      _refreshingMessages = false;
+    }
+  }
+
+  Message _messageFromListItem(Map<String, dynamic> item) => Message.fromJson({
+    ...item,
+    'isRead': MessageService.hasReadReceipt(item),
+  });
 
   Future<void> _loadPartnerName() async {
     try {
@@ -89,7 +213,7 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
               .cast<Map<String, dynamic>>()
               .map(
                 (item) => (
-                  Message.fromJson(item),
+                  _messageFromListItem(item),
                   OpenedMessageHistory.updateTimeOf(item),
                 ),
               )
@@ -274,7 +398,17 @@ class _MessageBoardPageState extends State<MessageBoardPage> {
                   ],
                 ),
               ),
-              if (!_isMine)
+              if (_isMine)
+                Text(
+                  message.isRead ? '已读' : '未读',
+                  style: AppTextStyles.navLabel.copyWith(
+                    color:
+                        message.isRead
+                            ? AppColors.success
+                            : AppColors.textSecondary,
+                  ),
+                )
+              else
                 Icon(
                   sealed ? Icons.mail : Icons.drafts,
                   semanticLabel: sealed ? '未读' : '已拆封',
