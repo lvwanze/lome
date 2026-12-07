@@ -5,11 +5,7 @@ class ApiResponse<T> {
   final String message;
   final T? data;
 
-  ApiResponse({
-    required this.code,
-    required this.message,
-    this.data,
-  });
+  ApiResponse({required this.code, required this.message, this.data});
 
   /// 从JSON创建响应对象
   factory ApiResponse.fromJson(
@@ -19,9 +15,9 @@ class ApiResponse<T> {
     // 安全解析code：同时支持int类型 和 字符串类型的数字
     final rawCode = json['code'] ?? -1;
     final int parseCode;
-    if(rawCode is int){
+    if (rawCode is int) {
       parseCode = rawCode;
-    }else{
+    } else {
       // 后端返回字符串，转成int；解析失败默认-1
       parseCode = int.tryParse(rawCode.toString()) ?? -1;
     }

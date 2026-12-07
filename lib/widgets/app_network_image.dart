@@ -35,9 +35,10 @@ class AppNetworkImage extends StatelessWidget {
       fit: fit,
       loadingBuilder: loadingBuilder,
       errorBuilder: errorBuilder,
-      webHtmlElementStrategy: kIsWeb
-          ? WebHtmlElementStrategy.fallback
-          : WebHtmlElementStrategy.never,
+      webHtmlElementStrategy:
+          kIsWeb
+              ? WebHtmlElementStrategy.fallback
+              : WebHtmlElementStrategy.never,
     );
   }
 }

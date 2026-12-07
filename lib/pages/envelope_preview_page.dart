@@ -1,11 +1,18 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lome/pages/my_letters_page.dart';
+import 'package:lome/pages/slow_letter_open_page.dart';
 import 'package:lome/services/letter_store.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_network_image.dart';
+import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/envelope_template.dart';
 
 class EnvelopePreviewPage extends StatefulWidget {
@@ -25,19 +32,18 @@ class EnvelopePreviewPage extends StatefulWidget {
 }
 
 class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
-  static const Color _inkGreen = Color(0xFF7F9A5E);
-  static const Color _titleGreen = Color(0xFF9DBF8C);
-  static const Color _softText = Color(0xFF8FA57F);
-  static const Color _noteYellow = Color(0xFFF8F0D3);
-
   late Letter _letter;
+  List<Letter> _inTransitLetters = const [];
+  int _inTransitIndex = -1;
   Timer? _ticker;
   double _envelopeScale = 1.0;
+  bool _openingLetter = false;
 
   @override
   void initState() {
     super.initState();
     _letter = widget.letter;
+    _loadInTransitLetters();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -50,11 +56,46 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   }
 
   void _onTapWithHaptic(VoidCallback action) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     if (Theme.of(context).platform == TargetPlatform.iOS ||
         Theme.of(context).platform == TargetPlatform.android) {
       HapticFeedback.lightImpact();
     }
     action();
+  }
+
+  Future<void> _loadInTransitLetters() async {
+    try {
+      final letters = await LetterStore.load();
+      if (!mounted) return;
+      final inTransit = LetterStore.inTransitOf(
+        letters,
+        fromMe: _letter.fromMe,
+      );
+      if (_letter.stage == LetterStage.inTransit &&
+          !inTransit.any((letter) => letter.id == _letter.id)) {
+        inTransit.insert(0, _letter);
+      }
+      setState(() {
+        _inTransitLetters = inTransit;
+        _inTransitIndex = inTransit.indexWhere(
+          (letter) => letter.id == _letter.id,
+        );
+      });
+    } catch (_) {}
+  }
+
+  void _switchInTransitLetter(int target) {
+    if (target < 0 || target >= _inTransitLetters.length) return;
+    setState(() {
+      _inTransitIndex = target;
+      _letter = _inTransitLetters[target];
+    });
+  }
+
+  String get _currentRecipient {
+    final label = _letter.recipientLabel.trim();
+    return label.isEmpty ? widget.recipient : label;
   }
 
   String _formatDate(DateTime value) {
@@ -79,40 +120,51 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/cloud_bg.png',
-            fit: BoxFit.cover,
-          ),
-          Container(color: Colors.white.withOpacity(0.10)),
+          Image.asset('assets/images/cloud_bg.png', fit: BoxFit.cover),
+          ColoredBox(color: AppColors.surface.withValues(alpha: 0.10)),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 return SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: ConstrainedBox(
-                    constraints:
-                        BoxConstraints(minHeight: constraints.maxHeight),
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTextStyles.spacingL,
+                        0,
+                        AppTextStyles.spacingL,
+                        AppTextStyles.spacingL,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildTopBar(),
-                          const SizedBox(height: 18),
+                          AppPageHeader(
+                            title: '信封预览',
+                            bottomGap: AppTextStyles.spacingS,
+                            onBack:
+                                () => _onTapWithHaptic(
+                                  () => Navigator.maybePop(context),
+                                ),
+                          ),
+                          Text(
+                            _letter.code,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.body,
+                          ),
+                          const SizedBox(height: AppTextStyles.spacingM),
                           _buildProgressBar(),
-                          const SizedBox(height: 34),
+                          const SizedBox(height: AppTextStyles.spacingXL),
                           _buildEnvelope(),
-                          const SizedBox(height: 30),
-                          _buildStatusRow(),
-                          const SizedBox(height: 10),
-                          _buildDeliveryText(),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: AppTextStyles.spacingL),
+                          _buildStatusCard(),
+                          const SizedBox(height: AppTextStyles.spacingL),
                           _buildBottomNavBar(),
                         ],
                       ),
@@ -127,105 +179,24 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
     );
   }
 
-  Widget _buildTopBar() {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => _onTapWithHaptic(() => Navigator.pop(context)),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.55),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withOpacity(0.6)),
-              boxShadow: [
-                BoxShadow(
-                  color: _inkGreen.withOpacity(0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.arrow_back,
-              size: 20,
-              color: _softText,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Center(
-            child: Text(
-              '信封预览',
-              style: TextStyle(
-                fontSize: 15,
-                letterSpacing: 2,
-                color: _softText.withOpacity(0.95),
-              ),
-            ),
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.55),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white.withOpacity(0.6)),
-          ),
-          child: Text(
-            _letter.code,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _softText,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildProgressBar() {
     final progress = _progress;
     final inTransit = _letter.stage == LetterStage.inTransit;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
+        LinearProgressIndicator(
+          value: progress,
+          color: AppColors.sage,
+          backgroundColor: AppColors.sageSoft,
+          minHeight: 8,
           borderRadius: BorderRadius.circular(6),
-          child: Stack(
-            children: [
-              Container(
-                height: 12,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.6),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              FractionallySizedBox(
-                widthFactor: progress,
-                child: Container(
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: _titleGreen.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          semanticsLabel: '信件寄送进度',
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: AppTextStyles.spacingS),
         Text(
-          inTransit
-              ? '信件已走过 ${(progress * 100).round()}% 的路程'
-              : '这封信已经走完全程',
-          style: TextStyle(
-            fontSize: 11.5,
-            letterSpacing: 0.5,
-            color: _softText.withOpacity(0.85),
-          ),
+          inTransit ? '信件已走过 ${(progress * 100).round()}% 的路程' : '这封信已经走完全程',
+          style: AppTextStyles.body,
         ),
       ],
     );
@@ -243,8 +214,8 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
         onTapCancel: () => setState(() => _envelopeScale = 1.0),
         onTap: () => _onTapWithHaptic(_handleEnvelopeTap),
         child: AnimatedScale(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          duration: AppMotion.press,
+          curve: AppMotion.standard,
           scale: _envelopeScale,
           child: SizedBox(
             width: envelopeWidth,
@@ -256,7 +227,7 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
                   Positioned.fill(
                     child: EnvelopeTemplate(
                       borderRadius: 18,
-                      shadowColor: Colors.black.withOpacity(0.06),
+                      shadowColor: AppColors.shadow.withValues(alpha: 0.06),
                       child: const SizedBox.expand(),
                     ),
                   ),
@@ -266,34 +237,60 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
                     child: SizedBox(
                       width: 54,
                       height: 72,
-                      child: StampTemplate(
-                        child: _buildStampContent(stage),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset('assets/images/1.png', fit: BoxFit.fill),
+                          if (stage != LetterStage.inTransit &&
+                              _letter.images.isNotEmpty)
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  11,
+                                  14,
+                                  11,
+                                  16,
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(2),
+                                  child: AppNetworkImage(
+                                    _letter.images.first,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (_, __, ___) => const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
                   Align(
                     alignment: const Alignment(0, -0.20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE6F0E6),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: const Color(0xFFC0D0C0),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        'to（${widget.recipient}）',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.caveat(
-                          fontSize: 17,
-                          color: const Color(0xFF708070),
-                        ),
+                    child: SizedBox(
+                      width: 112,
+                      height: 44,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Image.asset(
+                            'assets/images/封口贴图案.png',
+                            fit: BoxFit.contain,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'to (${_currentRecipient.trim().isEmpty ? '你' : _currentRecipient.trim()})',
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.navLabel,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -304,12 +301,10 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
                       stage == LetterStage.inTransit
                           ? '正在路上'
                           : stage == LetterStage.delivered
-                              ? '轻点拆开信封'
-                              : '已拆封',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1,
-                        color: _inkGreen.withOpacity(0.6),
+                          ? '轻点拆开信封'
+                          : '已拆封',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -322,27 +317,18 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
     );
   }
 
-  Widget _buildStampContent(LetterStage stage) {
-    final showImage = stage != LetterStage.inTransit && _letter.images.isNotEmpty;
-    if (showImage) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(2),
-        child: Image.network(
-          _letter.images.first,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildStampIcon(),
-        ),
-      );
-    }
-    return _buildStampIcon();
-  }
-
-  Widget _buildStampIcon() {
-    return Center(
-      child: Icon(
-        Icons.photo_size_select_large_outlined,
-        size: 18,
-        color: _inkGreen.withOpacity(0.35),
+  Widget _buildStatusCard() {
+    return AppCard(
+      child: Column(
+        children: [
+          _buildStatusRow(),
+          if (_inTransitLetters.length > 1 && _inTransitIndex >= 0) ...[
+            const SizedBox(height: AppTextStyles.spacingM),
+            _buildTransitPager(),
+          ],
+          const SizedBox(height: AppTextStyles.spacingS),
+          _buildDeliveryText(),
+        ],
       ),
     );
   }
@@ -350,85 +336,89 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   Widget _buildStatusRow() {
     final stage = _letter.stage;
     final remaining = _letter.remaining;
-    final statusText = stage == LetterStage.inTransit
-        ? '${_letter.code}正在寄送中'
-        : stage == LetterStage.delivered
-            ? '${_letter.code}已送达'
-            : '${_letter.code}已拆封';
-
-    final children = <Widget>[
-      Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: stage == LetterStage.inTransit
-              ? const Color(0xFFD3C2B8)
-              : const Color(0xFFBFD8CB),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          stage == LetterStage.inTransit ? Icons.send : Icons.check,
-          color: Colors.white,
-          size: 11,
-        ),
-      ),
-      const SizedBox(width: 8),
-      Text(
-        statusText,
-        style: TextStyle(
-          color: _softText.withOpacity(0.95),
-          fontSize: 13.5,
-        ),
-      ),
-      const SizedBox(width: 18),
-    ];
-
-    if (stage == LetterStage.inTransit) {
-      children.addAll([
-        Text(
-          '还有 ',
-          style: TextStyle(color: _softText.withOpacity(0.95), fontSize: 13.5),
-        ),
-        _buildCountNumber('${remaining.inDays}'),
-        Text(
-          ' 天 ',
-          style: TextStyle(color: _softText.withOpacity(0.95), fontSize: 13.5),
-        ),
-        _buildCountNumber('${remaining.inHours % 24}'),
-        Text(
-          ' 小时',
-          style: TextStyle(color: _softText.withOpacity(0.95), fontSize: 13.5),
-        ),
-      ]);
-    } else {
-      children.add(
-        Text(
-          stage == LetterStage.delivered ? '轻点信封即可拆开' : '已经收进回忆里',
-          style: TextStyle(
-            color: _softText.withOpacity(0.8),
-            fontSize: 12,
-          ),
-        ),
-      );
-    }
+    final inTransit = stage == LetterStage.inTransit;
+    final statusText = switch (stage) {
+      LetterStage.inTransit => '正在寄送中',
+      LetterStage.delivered => '已送达',
+      LetterStage.opened => '已拆封',
+    };
 
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 2,
-      runSpacing: 6,
-      children: children,
+      spacing: AppTextStyles.spacingS,
+      runSpacing: AppTextStyles.spacingXS,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              inTransit
+                  ? Icons.send_rounded
+                  : Icons.check_circle_outline_rounded,
+              color: inTransit ? AppColors.secondary : AppColors.success,
+              size: 18,
+            ),
+            const SizedBox(width: AppTextStyles.spacingXS),
+            Flexible(child: Text(statusText, style: AppTextStyles.cardTitle)),
+          ],
+        ),
+        Text(
+          switch (stage) {
+            LetterStage.inTransit =>
+              '还有 ${remaining.inDays} 天 ${remaining.inHours % 24} 小时',
+            LetterStage.delivered => '轻点信封即可拆开',
+            LetterStage.opened => '已经收进回忆里',
+          },
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body,
+        ),
+      ],
     );
   }
 
-  Widget _buildCountNumber(String value) {
-    return Text(
-      value,
-      style: const TextStyle(
-        color: Color(0xFFE8A0A0),
-        fontSize: 19,
-        fontWeight: FontWeight.bold,
-      ),
+  Widget _buildTransitPager() {
+    final total = _inTransitLetters.length;
+    return Column(
+      children: [
+        Text(
+          '在途信件 ${_inTransitIndex + 1} / $total',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body,
+        ),
+        const SizedBox(height: AppTextStyles.spacingS),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppTextStyles.spacingS,
+          runSpacing: AppTextStyles.spacingS,
+          children: [
+            AppButton(
+              label: '上一封',
+              icon: Icons.chevron_left,
+              size: AppButtonSize.small,
+              variant: AppButtonVariant.secondary,
+              onPressed:
+                  _inTransitIndex > 0
+                      ? () => _onTapWithHaptic(
+                        () => _switchInTransitLetter(_inTransitIndex - 1),
+                      )
+                      : null,
+            ),
+            AppButton(
+              label: '下一封',
+              icon: Icons.chevron_right,
+              size: AppButtonSize.small,
+              variant: AppButtonVariant.secondary,
+              onPressed:
+                  _inTransitIndex < total - 1
+                      ? () => _onTapWithHaptic(
+                        () => _switchInTransitLetter(_inTransitIndex + 1),
+                      )
+                      : null,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -443,109 +433,71 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
       text = '${_formatDateTime(_letter.openedAt ?? _letter.deliverAt)} 已拆封';
     }
     return Center(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: _softText.withOpacity(0.8),
-          fontSize: 12.5,
-          letterSpacing: 0.5,
-        ),
-      ),
+      child: Text(text, textAlign: TextAlign.center, style: AppTextStyles.body),
     );
   }
 
   Widget _buildBottomNavBar() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppTextStyles.spacingS,
+      runSpacing: AppTextStyles.spacingS,
       children: [
-        _buildRoundButton(
-          Icons.mail_outline,
-          () => _openLetterList(),
+        AppButton(
+          label: '信件列表',
+          icon: Icons.mail_outline,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => _onTapWithHaptic(_openLetterList),
         ),
-        GestureDetector(
-          onTap: () => _onTapWithHaptic(_handleEnvelopeTap),
-          child: Container(
-            width: 120,
-            height: 50,
-            decoration: BoxDecoration(
-              color: _noteYellow,
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Icon(
-                _letter.stage == LetterStage.delivered
-                    ? Icons.mark_email_unread_outlined
-                    : Icons.notifications_none,
-                color: const Color(0xFFC0B090),
-                size: 26,
-              ),
-            ),
-          ),
+        AppButton(
+          label: switch (_letter.stage) {
+            LetterStage.inTransit => '查看送达',
+            LetterStage.delivered => '拆信',
+            LetterStage.opened => '读信',
+          },
+          size: AppButtonSize.small,
+          onPressed: () => _onTapWithHaptic(_handleEnvelopeTap),
         ),
-        _buildRoundButton(
-          Icons.schedule,
-          () => _showSnapshot(),
+        AppButton(
+          label: '信件快照',
+          icon: Icons.schedule,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => _onTapWithHaptic(_showSnapshot),
         ),
       ],
     );
   }
 
-  Widget _buildRoundButton(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: () => _onTapWithHaptic(onTap),
-      child: Container(
-        width: 45,
-        height: 45,
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.5),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.7)),
-        ),
-        child: Icon(
-          icon,
-          color: _softText.withOpacity(0.9),
-          size: 20,
-        ),
-      ),
-    );
-  }
-
   Future<void> _handleEnvelopeTap() async {
-    final stage = _letter.stage;
-    if (stage == LetterStage.inTransit) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '这封信还在路上，还有 ${_letter.remaining.inDays} 天 '
-            '${_letter.remaining.inHours % 24} 小时到达',
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _inkGreen.withOpacity(0.92),
-        ),
+    final letter = _letter;
+    if (letter.stage == LetterStage.inTransit) {
+      AppToast.info(
+        context,
+        '这封信还在路上，还有 ${letter.remaining.inDays} 天 '
+        '${letter.remaining.inHours % 24} 小时到达',
       );
       return;
     }
-    if (stage == LetterStage.delivered) {
-      final updated = await LetterStore.markOpened(_letter.id);
-      if (!mounted) return;
-      final opened = updated.firstWhere(
-        (e) => e.id == _letter.id,
-        orElse: () => _letter.copyWith(openedAt: DateTime.now()),
+    if (_openingLetter) return;
+    _openingLetter = true;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder:
+              (_) => SlowLetterOpenPage(
+                letterId: letter.id,
+                letterNo: letter.code,
+                recipientLabel: _currentRecipient,
+              ),
+        ),
       );
-      setState(() => _letter = opened);
-      widget.onOpened?.call(opened);
+      if (mounted) widget.onOpened?.call(letter);
+    } finally {
+      _openingLetter = false;
     }
-    if (!mounted) return;
-    _showSnapshot();
   }
 
   void _showSnapshot() {
@@ -553,11 +505,14 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surfaceSheet,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (_) {
         return _PreviewSnapshotSheet(
           letter: letter,
-          recipient: widget.recipient,
+          recipient: _currentRecipient,
           formatDateTime: _formatDateTime,
         );
       },
@@ -599,173 +554,87 @@ class _PreviewSnapshotSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.82,
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppTextStyles.spacingL,
+            0,
+            AppTextStyles.spacingL,
+            AppTextStyles.spacingL,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: AppTextStyles.spacingM,
+                runSpacing: AppTextStyles.spacingXS,
+                children: [
+                  Text(letter.code, style: AppTextStyles.body),
+                  Text(_stageText, style: AppTextStyles.body),
+                ],
               ),
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFDF6).withOpacity(0.97),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: const Color(0xFF7F9A5E).withOpacity(0.25),
+              const SizedBox(height: AppTextStyles.spacingM),
+              Text(letter.title, style: AppTextStyles.dialogTitle),
+              const SizedBox(height: AppTextStyles.spacingS),
+              Text(
+                'to（$recipient） · ${formatDateTime(letter.sentAt)} 寄出',
+                style: AppTextStyles.body,
+              ),
+              const SizedBox(height: AppTextStyles.spacingM),
+              const Divider(height: 1, color: AppColors.border),
+              const SizedBox(height: AppTextStyles.spacingM),
+              Text(
+                letter.stage == LetterStage.inTransit
+                    ? '这封信还在路上，等它到了再读吧。'
+                    : letter.content,
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textPrimary,
                 ),
               ),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (letter.images.isNotEmpty &&
+                  letter.stage != LetterStage.inTransit) ...[
+                const SizedBox(height: AppTextStyles.spacingM),
+                Wrap(
+                  spacing: AppTextStyles.spacingS,
+                  runSpacing: AppTextStyles.spacingS,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7F9A5E).withOpacity(0.25),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF9DBF8C).withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            letter.code,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF7F9A5E),
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          _stageText,
-                          style: TextStyle(
-                            fontSize: 11,
-                            letterSpacing: 1,
-                            color: const Color(0xFF7F9A5E).withOpacity(0.85),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      letter.title,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                        color: Color(0xFF6E7F63),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'to（$recipient）  ·  ${formatDateTime(letter.sentAt)} 寄出',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: const Color(0xFF8FA57F).withOpacity(0.95),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      height: 1,
-                      color: const Color(0xFF7F9A5E).withOpacity(0.18),
-                    ),
-                    const SizedBox(height: 16),
-                    if (letter.stage == LetterStage.inTransit)
-                      Text(
-                        '这封信还在路上，等它到了再读吧。',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.9,
-                          color: const Color(0xFF8FA57F).withOpacity(0.9),
-                        ),
-                      )
-                    else
-                      Text(
-                        letter.content,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          height: 1.9,
-                          color: Color(0xFF7B8A74),
-                        ),
-                      ),
-                    if (letter.images.isNotEmpty &&
-                        letter.stage != LetterStage.inTransit) ...[
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: letter.images.map((url) {
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
-                              url,
-                              width: 96,
-                              height: 96,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                width: 96,
-                                height: 96,
-                                color: const Color(0xFFEDF1E3),
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 22,
-                                  color: const Color(0xFF7F9A5E)
-                                      .withOpacity(0.5),
+                    for (final url in letter.images)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: AppNetworkImage(
+                          url,
+                          width: 96,
+                          height: 96,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (_, _, _) => const SizedBox.square(
+                                dimension: 96,
+                                child: ColoredBox(
+                                  color: AppColors.sand,
+                                  child: Icon(
+                                    Icons.broken_image_outlined,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.75),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFF7F9A5E).withOpacity(0.25),
-                          ),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            '收起来',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF7F9A5E),
-                              letterSpacing: 1.5,
-                            ),
-                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
+              ],
+              const SizedBox(height: AppTextStyles.spacingL),
+              AppButton(
+                label: '收起来',
+                size: AppButtonSize.medium,
+                expand: true,
+                onPressed: () => Navigator.of(context).pop(),
               ),
-            ),
+            ],
           ),
         ),
       ),

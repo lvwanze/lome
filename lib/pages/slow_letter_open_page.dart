@@ -1,0 +1,558 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_state_view.dart';
+
+import '../services/slow_letter_api.dart';
+
+class SlowLetterOpenPage extends StatefulWidget {
+  final String letterId;
+  final String letterNo;
+  final String recipientLabel;
+
+  const SlowLetterOpenPage({
+    super.key,
+    required this.letterId,
+    required this.letterNo,
+    this.recipientLabel = '你',
+  });
+
+  @override
+  State<SlowLetterOpenPage> createState() => _SlowLetterOpenPageState();
+}
+
+class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
+    with TickerProviderStateMixin {
+  late final AnimationController _openingController;
+  late final AnimationController _paperController;
+  late final Animation<double> _sealAnimation;
+  late final Animation<double> _flapAnimation;
+  late final Animation<double> _paperAnimation;
+  bool _openingStarted = false;
+  bool _flapIsBehind = false;
+  bool _contentLoading = false;
+  bool _readInProgress = false;
+  bool _readCompleted = false;
+  String? _loadError;
+  String? _readError;
+  String? _attachmentError;
+  String _title = '';
+  String _content = '';
+  String? _viewToken;
+  Uint8List? _attachmentBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _openingController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+    _paperController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1700),
+    );
+    _sealAnimation = CurvedAnimation(
+      parent: _openingController,
+      curve: const Interval(0, 0.24, curve: Curves.easeInOut),
+    );
+    _flapAnimation = CurvedAnimation(
+      parent: _openingController,
+      curve: const Interval(0.16, 1, curve: Curves.easeInOutCubic),
+    );
+    _flapAnimation.addListener(_updateFlapLayer);
+    _paperAnimation = CurvedAnimation(
+      parent: _paperController,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  // 翻盖旋转到 90° 后，切换到信纸后方。
+  void _updateFlapLayer() {
+    final shouldBeBehind = _flapAnimation.value >= 0.5;
+    if (_flapIsBehind != shouldBeBehind && mounted) {
+      setState(() {
+        _flapIsBehind = shouldBeBehind;
+      });
+    }
+  }
+
+  // 开始开信
+  Future<void> _openLetter() async {
+    if (_contentLoading || _openingStarted) return;
+
+    setState(() {
+      _openingStarted = true;
+      _loadError = null;
+    });
+    try {
+      await _openingController.forward();
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted) return;
+    await _loadLetterContent();
+  }
+
+  Future<void> _loadLetterContent() async {
+    if (_contentLoading) return;
+    setState(() {
+      _contentLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final data = await SlowLetterApi.instance.content(widget.letterId);
+      final attachment = data['attachment'];
+      Uint8List? attachmentBytes;
+      String? attachmentError;
+      if (attachment is Map && attachment['attachmentId'] != null) {
+        try {
+          attachmentBytes = await SlowLetterApi.instance.attachment(
+            letterId: widget.letterId,
+            attachmentId: attachment['attachmentId'].toString(),
+          );
+        } catch (_) {
+          attachmentError = '图片暂时无法显示，信件正文仍可阅读';
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _title = data['title']?.toString() ?? '';
+        _content = data['content']?.toString() ?? '';
+        _viewToken = data['viewToken']?.toString();
+        _attachmentBytes = attachmentBytes;
+        _attachmentError = attachmentError;
+        _contentLoading = false;
+      });
+      await _acknowledgeRead();
+      if (mounted) await _paperController.forward();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _contentLoading = false;
+        _loadError = error.toString();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _flapAnimation.removeListener(_updateFlapLayer);
+    _openingController.dispose();
+    _paperController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _acknowledgeRead() async {
+    var token = _viewToken;
+    if (token == null || token.isEmpty || _readInProgress || _readCompleted) {
+      return;
+    }
+    final shouldRefreshToken = _readError != null;
+    setState(() {
+      _readInProgress = true;
+      _readError = null;
+    });
+    try {
+      if (shouldRefreshToken) {
+        final refreshed = await SlowLetterApi.instance.content(widget.letterId);
+        token = refreshed['viewToken']?.toString() ?? '';
+        if (token.isEmpty) {
+          if (mounted) {
+            setState(() {
+              _readCompleted = true;
+              _viewToken = null;
+            });
+          }
+          return;
+        }
+        _viewToken = token;
+      }
+      await SlowLetterApi.instance.acknowledgeRead(
+        letterId: widget.letterId,
+        viewToken: token,
+      );
+      if (!mounted) return;
+      setState(() {
+        _readCompleted = true;
+        _viewToken = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _readError = error.toString());
+    } finally {
+      if (mounted) setState(() => _readInProgress = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/images/letter_bg.png', fit: BoxFit.cover),
+          Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTextStyles.spacingL,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: const AppPageHeader(
+                      title: '拆信',
+                      bottomGap: AppTextStyles.spacingS,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: _buildLetterScene()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLetterScene() {
+    final errorMessage = _loadError ?? _readError;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final envelopeWidth = math.min(
+          width < 600 ? width : 560.0,
+          constraints.maxHeight / 0.9,
+        );
+        final envelopeHeight = envelopeWidth * 0.57;
+        final envelopeLeft = (width - envelopeWidth) / 2;
+        final stampHeight = envelopeHeight * 0.27;
+        final stampWidth = stampHeight * 0.84;
+        final maxPaperHeight = constraints.maxHeight - envelopeHeight;
+        final paperWidth =
+            math.min(envelopeWidth * 0.68, maxPaperHeight / 1.72).toDouble();
+        final paperHeight = paperWidth * 1.72;
+        final paperStartOffset = paperHeight * 1.8;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: envelopeLeft,
+              width: envelopeWidth,
+              bottom: 0,
+              height: envelopeHeight,
+              child: Image.asset(
+                'assets/images/纯色信封后层底形 · 下半部分.png',
+                fit: BoxFit.fill,
+              ),
+            ),
+            // 翻盖打开到 90° 后，切换到信纸后方。
+            if (_flapIsBehind)
+              Positioned(
+                left: envelopeLeft - envelopeWidth * 0.04,
+                width: envelopeWidth * 1.08,
+                bottom: -envelopeHeight * 0.12,
+                height: envelopeHeight * 1.08,
+                child: AnimatedBuilder(
+                  animation: _flapAnimation,
+                  builder: (context, child) {
+                    return Transform(
+                      alignment: Alignment.topCenter,
+                      transform:
+                          Matrix4.identity()
+                            ..setEntry(3, 2, 0.001)
+                            ..rotateX(-math.pi * _flapAnimation.value),
+                      child: child,
+                    );
+                  },
+                  child: Transform.rotate(
+                    angle: math.pi,
+                    child: Image.asset(
+                      'assets/images/纯色信封后层底形 · 上半部分.png',
+                      fit: BoxFit.fill,
+                    ),
+                  ),
+                ),
+              ),
+
+            // 第二阶段：翻盖打开后，信纸才开始向上抽出。
+            AnimatedBuilder(
+              animation: _paperAnimation,
+              builder: (context, child) {
+                return Positioned(
+                  left: envelopeLeft + (envelopeWidth - paperWidth) / 2,
+                  top: 0,
+                  bottom: envelopeHeight,
+                  width: paperWidth,
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.bottomCenter,
+                      minWidth: paperWidth,
+                      maxWidth: paperWidth,
+                      minHeight: paperHeight,
+                      maxHeight: paperHeight,
+                      child: Transform.translate(
+                        offset: Offset(
+                          0,
+                          paperStartOffset * (1 - _paperAnimation.value),
+                        ),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: SizedBox(
+                width: paperWidth,
+                height: paperHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset('assets/images/信纸-纯白心事.png', fit: BoxFit.fill),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        paperWidth * 0.10,
+                        paperHeight * 0.09,
+                        paperWidth * 0.10,
+                        paperHeight * 0.07,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _title.isEmpty ? '来信' : _title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize:
+                                  (paperWidth * 0.052)
+                                      .clamp(15.0, 20.0)
+                                      .toDouble(),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Divider(height: 18, color: AppColors.border),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _content,
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      height: 1.7,
+                                      fontSize:
+                                          (paperWidth * 0.040)
+                                              .clamp(13.0, 16.0)
+                                              .toDouble(),
+                                    ),
+                                  ),
+                                  if (_attachmentBytes != null) ...[
+                                    const SizedBox(height: 14),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Image.memory(
+                                        _attachmentBytes!,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ],
+                                  if (_attachmentError != null) ...[
+                                    const SizedBox(
+                                      height: AppTextStyles.spacingS,
+                                    ),
+                                    Text(
+                                      _attachmentError!,
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 信封底形始终位于信纸前方，遮挡信纸下端。
+            Positioned(
+              left: envelopeLeft,
+              width: envelopeWidth,
+              bottom: 0,
+              height: envelopeHeight,
+              child: Image.asset('assets/images/纯色信封底形.png', fit: BoxFit.fill),
+            ),
+
+            // 初始状态及翻盖翻转前半段：翻盖位于信纸前方。
+            if (!_flapIsBehind)
+              Positioned(
+                left: envelopeLeft - envelopeWidth * 0.04,
+                width: envelopeWidth * 1.08,
+                bottom: -envelopeHeight * 0.08,
+                height: envelopeHeight * 1.08,
+                child: AnimatedBuilder(
+                  animation: _flapAnimation,
+                  builder: (context, child) {
+                    return Transform(
+                      alignment: Alignment.topCenter,
+                      transform:
+                          Matrix4.identity()
+                            ..setEntry(3, 2, 0.001)
+                            ..rotateX(-math.pi * _flapAnimation.value),
+                      child: child,
+                    );
+                  },
+                  child: Transform.rotate(
+                    angle: math.pi,
+                    child: Image.asset(
+                      'assets/images/纯色信封后层底形 · 上半部分.png',
+                      fit: BoxFit.fill,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: envelopeLeft,
+              width: envelopeWidth,
+              bottom: 0,
+              height: envelopeHeight,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: (envelopeWidth - envelopeWidth * 0.22) / 2,
+                    width: envelopeWidth * 0.22,
+                    bottom: envelopeHeight * 0.12,
+                    height: envelopeHeight * 0.18,
+                    child: AnimatedBuilder(
+                      animation: _sealAnimation,
+                      builder: (context, child) {
+                        return Opacity(
+                          opacity: 1 - _sealAnimation.value,
+                          child: Transform.translate(
+                            offset: Offset(
+                              0,
+                              envelopeHeight * 0.28 * _sealAnimation.value,
+                            ),
+                            child: Transform.rotate(
+                              angle: 0.55 * _sealAnimation.value,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: GestureDetector(
+                        onTap: _openLetter,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Image.asset(
+                              'assets/images/封口贴图案.png',
+                              fit: BoxFit.contain,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'to (${widget.recipientLabel.trim().isEmpty ? '你' : widget.recipientLabel.trim()})',
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFF82766F),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: envelopeHeight * 0.02,
+                    right: envelopeWidth * 0.08,
+                    width: stampWidth,
+                    height: stampHeight,
+                    child: AnimatedBuilder(
+                      animation: _sealAnimation,
+                      builder: (context, child) {
+                        return Opacity(
+                          opacity: 1 - _sealAnimation.value,
+                          child: Transform.translate(
+                            offset: Offset(
+                              0,
+                              envelopeHeight * 0.28 * _sealAnimation.value,
+                            ),
+                            child: Transform.rotate(
+                              angle: 0.55 * _sealAnimation.value,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Image.asset(
+                        'assets/images/邮票v1.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_contentLoading || _readInProgress)
+              AppStateView.loading(
+                message: _contentLoading ? '正在获取信件…' : '正在确认已读…',
+              ),
+            if (errorMessage != null && !_contentLoading && !_readInProgress)
+              Positioned(
+                left: AppTextStyles.spacingXL,
+                right: AppTextStyles.spacingXL,
+                top: AppTextStyles.spacingM,
+                bottom: AppTextStyles.spacingM,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: AppCard(
+                        color: AppColors.surfaceSheet,
+                        padding: EdgeInsets.zero,
+                        child: AppStateView.error(
+                          message: errorMessage,
+                          retryText: _loadError != null ? '重试获取信件' : '重试确认已读',
+                          onRetry:
+                              _loadError != null
+                                  ? _loadLetterContent
+                                  : _acknowledgeRead,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

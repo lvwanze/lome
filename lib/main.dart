@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lome/services/auth_service.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'pages/login_page.dart';
 import 'pages/home_page.dart';
 import 'pages/bind_success_page.dart';
 import 'package:lome/pages/calendar_home_page.dart';
-
+import 'pages/dev/app_gallery_page.dart';
+import 'pages/slow_letter_editor_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,7 @@ class LomeApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.pink,
         useMaterial3: true,
+        textTheme: GoogleFonts.caveatTextTheme(),
       ),
       initialRoute: '/splash',
       routes: {
@@ -29,6 +32,8 @@ class LomeApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/home': (context) => const HomePage(),
         '/calendar': (context) => const CalendarPage(),
+        '/slow-letter-editor': (context) => const SlowLetterEditorPage(),
+        '/gallery': (context) => const AppGalleryPage(),
         '/bind_success': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as String?;
           return BindSuccessPage(partnerNickname: args ?? '伴侣');
@@ -90,10 +95,7 @@ class _SplashCheckState extends State<SplashCheck> {
             const SizedBox(height: 20),
             Text(
               'Lome',
-              style: const TextStyle(
-                fontSize: 32,
-                color: Color(0xFF5D4E3C),
-              ),
+              style: const TextStyle(fontSize: 32, color: Color(0xFF5D4E3C)),
             ),
             const SizedBox(height: 10),
             const CircularProgressIndicator(),

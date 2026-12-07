@@ -22,11 +22,9 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
   bool _isLoading = false;
 
   // ============ 颜色常量（与日历页一致） ============
-  static const Color _pinkLight = Color(0xFFE8D9D9);
   static const Color _pinkDark = Color(0xFFB59A9A);
   static const Color _titleColor = Color(0xFFBED5DB);
   static const Color _mintGreen = Color(0xFFA8C9A8);
-  static const Color _yellowStar = Color(0xFFE8C97A);
   static const Color _recordDotColor = Color(0xFFFFE2E2);
   static const Color _planDotColor = Color(0xFFDEF9F0);
 
@@ -75,21 +73,25 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
 
           bool hasRecord = dailyDetail.records.isNotEmpty;
           bool hasPlan = dailyDetail.plans.isNotEmpty;
-          int dayCompletedPlans = dailyDetail.plans.where((p) => p.completed).length;
-          int dayPendingPlans = dailyDetail.plans.where((p) => !p.completed).length;
+          int dayCompletedPlans =
+              dailyDetail.plans.where((p) => p.completed).length;
+          int dayPendingPlans =
+              dailyDetail.plans.where((p) => !p.completed).length;
 
           if (hasRecord) recordedDays++;
           completedPlans += dayCompletedPlans;
           pendingPlans += dayPendingPlans;
           totalPlans += dailyDetail.plans.length;
 
-          weekDays.add(DaySummary(
-            date: date,
-            hasRecord: hasRecord,
-            hasPlan: hasPlan,
-            completedPlans: dayCompletedPlans,
-            pendingPlans: dayPendingPlans,
-          ));
+          weekDays.add(
+            DaySummary(
+              date: date,
+              hasRecord: hasRecord,
+              hasPlan: hasPlan,
+              completedPlans: dayCompletedPlans,
+              pendingPlans: dayPendingPlans,
+            ),
+          );
         }
       }
 
@@ -119,7 +121,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
   // ============ 卡片装饰 ============
   BoxDecoration _cardDecoration({double borderRadius = 20}) {
     return BoxDecoration(
-      color: Colors.white.withOpacity(0.82),
+      color: Colors.white.withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(borderRadius),
       boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
     );
@@ -129,18 +131,17 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
   Widget _buildBackButton(VoidCallback onTap) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.85),
+        color: Colors.white.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 3,
-          )
-        ],
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)],
       ),
       child: IconButton(
         padding: EdgeInsets.zero,
-        icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Color(0xff888888)),
+        icon: const Icon(
+          Icons.arrow_back_ios_new,
+          size: 20,
+          color: Color(0xff888888),
+        ),
         onPressed: onTap,
       ),
     );
@@ -174,7 +175,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
             width: double.infinity,
             height: 10.0,
             decoration: BoxDecoration(
-              color: const Color(0xFFAFC5AE).withOpacity(0.3),
+              color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(100.0),
             ),
           ),
@@ -199,17 +200,13 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.favorite,
-                size: 16,
-                color: Color(0xFFE8D9D9),
-              ),
+              const Icon(Icons.favorite, size: 16, color: Color(0xFFE8D9D9)),
               const SizedBox(width: 8),
               Text(
                 '和 $_partnerName 的第 $_totalDays 天',
                 style: TextStyle(
                   fontSize: 18,
-                  color: _pinkDark.withOpacity(0.8),
+                  color: _pinkDark.withValues(alpha: 0.8),
                 ),
               ),
             ],
@@ -221,7 +218,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
               '${startOfWeek.month}月${startOfWeek.day}日 - ${endOfWeek.month}月${endOfWeek.day}日',
               style: TextStyle(
                 fontSize: 14,
-                color: _pinkDark.withOpacity(0.7),
+                color: _pinkDark.withValues(alpha: 0.7),
               ),
             ),
           ),
@@ -266,14 +263,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
           width: 50,
           height: 50,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.5),
+            color: color.withValues(alpha: 0.5),
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            icon,
-            size: 24,
-            color: const Color(0xFF6B5F4F),
-          ),
+          child: Icon(icon, size: 24, color: const Color(0xFF6B5F4F)),
         ),
         const SizedBox(height: 8),
         Text(
@@ -289,7 +282,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
           label,
           style: TextStyle(
             fontSize: 13,
-            color: _pinkDark.withOpacity(0.8),
+            color: _pinkDark.withValues(alpha: 0.8),
           ),
         ),
       ],
@@ -310,18 +303,19 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: _pinkDark.withOpacity(0.8),
+              color: _pinkDark.withValues(alpha: 0.8),
             ),
           ),
           const SizedBox(height: 16),
-          ..._weekDays.map((day) => _buildDayItem(day)).toList(),
+          ..._weekDays.map((day) => _buildDayItem(day)),
         ],
       ),
     );
   }
 
   Widget _buildDayItem(DaySummary day) {
-    final isToday = day.date.year == DateTime.now().year &&
+    final isToday =
+        day.date.year == DateTime.now().year &&
         day.date.month == DateTime.now().month &&
         day.date.day == DateTime.now().day;
 
@@ -329,9 +323,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isToday
-            ? const Color(0xFFE8D9D9).withOpacity(0.3)
-            : Colors.white.withOpacity(0.5),
+        color:
+            isToday
+                ? const Color(0xFFE8D9D9).withValues(alpha: 0.3)
+                : Colors.white.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -345,7 +340,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: _pinkDark.withOpacity(0.8),
+                    color: _pinkDark.withValues(alpha: 0.8),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -354,9 +349,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: isToday
-                        ? const Color(0xFF6B5F4F)
-                        : _pinkDark.withOpacity(0.8),
+                    color:
+                        isToday
+                            ? const Color(0xFF6B5F4F)
+                            : _pinkDark.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -388,7 +384,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                   '完成 ${day.completedPlans}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: _mintGreen.withOpacity(0.8),
+                    color: _mintGreen.withValues(alpha: 0.8),
                   ),
                 ),
                 if (day.pendingPlans > 0)
@@ -396,7 +392,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                     '待办 ${day.pendingPlans}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: const Color(0xFFE8C97A).withOpacity(0.8),
+                      color: const Color(0xFFE8C97A).withValues(alpha: 0.8),
                     ),
                   ),
               ],
@@ -418,7 +414,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: hasContent ? color : Colors.grey.withOpacity(0.3),
+            color: hasContent ? color : Colors.grey.withValues(alpha: 0.3),
             shape: BoxShape.circle,
           ),
         ),
@@ -427,9 +423,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
           label,
           style: TextStyle(
             fontSize: 13,
-            color: hasContent
-                ? _pinkDark.withOpacity(0.8)
-                : Colors.grey.withOpacity(0.5),
+            color:
+                hasContent
+                    ? _pinkDark.withValues(alpha: 0.8)
+                    : Colors.grey.withValues(alpha: 0.5),
           ),
         ),
       ],
@@ -438,9 +435,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
 
   // ============ 第四块：完成率 ============
   Widget _buildCompletionRate() {
-    final rate = _weeklyTotalPlans > 0
-        ? (_weeklyCompletedPlans / _weeklyTotalPlans * 100).round()
-        : 0;
+    final rate =
+        _weeklyTotalPlans > 0
+            ? (_weeklyCompletedPlans / _weeklyTotalPlans * 100).round()
+            : 0;
 
     return Container(
       width: double.infinity,
@@ -453,7 +451,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: _pinkDark.withOpacity(0.8),
+              color: _pinkDark.withValues(alpha: 0.8),
             ),
           ),
           const SizedBox(height: 16),
@@ -466,9 +464,9 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                 child: CircularProgressIndicator(
                   value: rate / 100,
                   strokeWidth: 10,
-                  backgroundColor: Colors.grey.withOpacity(0.2),
+                  backgroundColor: Colors.grey.withValues(alpha: 0.2),
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    _mintGreen.withOpacity(0.8),
+                    _mintGreen.withValues(alpha: 0.8),
                   ),
                 ),
               ),
@@ -477,7 +475,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
-                  color: _pinkDark.withOpacity(0.8),
+                  color: _pinkDark.withValues(alpha: 0.8),
                 ),
               ),
             ],
@@ -487,7 +485,7 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
             '本周共 $_weeklyTotalPlans 个规划，已完成 $_weeklyCompletedPlans 个',
             style: TextStyle(
               fontSize: 14,
-              color: _pinkDark.withOpacity(0.7),
+              color: _pinkDark.withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -509,23 +507,24 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
             fit: BoxFit.cover,
           ),
           SafeArea(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        _buildHeader(),
-                        const SizedBox(height: 20),
-                        _buildWeeklyOverview(),
-                        const SizedBox(height: 16),
-                        _buildDailyDetails(),
-                        const SizedBox(height: 16),
-                        _buildCompletionRate(),
-                        const SizedBox(height: 20),
-                      ],
+            child:
+                _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          _buildHeader(),
+                          const SizedBox(height: 20),
+                          _buildWeeklyOverview(),
+                          const SizedBox(height: 16),
+                          _buildDailyDetails(),
+                          const SizedBox(height: 16),
+                          _buildCompletionRate(),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
                     ),
-                  ),
           ),
         ],
       ),

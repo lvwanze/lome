@@ -1,15 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lome/models/message_model.dart';
-import 'package:lome/services/message_service.dart';
 import 'package:lome/pages/message_editor_page.dart';
-import 'package:lome/utils/app_constants.dart';
-import 'package:lome/widgets/app_network_image.dart';
+import 'package:lome/services/auth_service.dart';
+import 'package:lome/services/message_service.dart';
+import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_card.dart';
+import 'package:lome/widgets/app_dialog.dart';
+import 'package:lome/widgets/app_page_header.dart';
+import 'package:lome/widgets/app_state_view.dart';
+import 'package:lome/widgets/app_toast.dart';
 
 class MessageDetailPage extends StatefulWidget {
+  const MessageDetailPage({
+    super.key,
+    required this.message,
+    this.isMine,
+    this.onMessageChanged,
+    this.onOpened,
+  });
+
   final Message message;
-  const MessageDetailPage({super.key, required this.message});
+  final bool? isMine;
+  final ValueChanged<Message>? onMessageChanged;
+  final void Function(Message, int? updateTime)? onOpened;
 
   @override
   State<MessageDetailPage> createState() => _MessageDetailPageState();
@@ -17,721 +34,525 @@ class MessageDetailPage extends StatefulWidget {
 
 class _MessageDetailPageState extends State<MessageDetailPage> {
   late Message _message;
-  bool _isLoading = false;
-  String? _currentUserId;
+  final _replyController = TextEditingController();
   bool _isMine = false;
+  bool _loading = false;
+  bool _busy = false;
+  bool _writingReply = false;
+  bool _changed = false;
+  String? _loadError;
+  Timer? _receiptTimer;
+  Future<void>? _checkingReceipt;
+  bool _refreshingSentMessage = false;
+  int? _openedVersion;
 
   @override
   void initState() {
     super.initState();
     _message = widget.message;
-    _loadCurrentUser();
+    _loadMessage();
   }
 
-  // ============ 获取当前用户ID + 判断归属 ============
-  Future<void> _loadCurrentUser() async {
+  @override
+  void dispose() {
+    _receiptTimer?.cancel();
+    _replyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMessage() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final onChanged = widget.onMessageChanged;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString(AppConstants.userKey);
-      if (userJson != null) {
-        final userMap = jsonDecode(userJson);
-        _currentUserId = userMap['userId'];
+      final isMine = widget.isMine;
+      if (isMine == null) {
+        final auth = await AuthService.init();
+        final user = await auth.getCurrentUser();
+        if (!mounted) return;
+        if (user == null || user.userId.isEmpty) {
+          setState(() => _loadError = '无法确认当前账号，请重新登录');
+          return;
+        }
+        _isMine = user.userId == _message.authorId;
+      } else {
+        _isMine = isMine;
       }
-
-      setState(() {
-        _isMine = _message.authorId == _currentUserId;
-      });
-
-      print('【留言详情】当前用户: $_currentUserId, 作者: ${_message.authorId}, 是我的: $_isMine');
-
-      // ✅ 只有对方的留言才标记已读
-      if (!_isMine) {
-        _markAsRead();
+      final response = await MessageService.getDetail(_message.id);
+      if (response['code'] != 0) {
+        if (mounted) {
+          setState(() => _loadError = response['message'] ?? '留言打开失败，请重试');
+        }
+        return;
       }
-    } catch (e) {
-      print('【留言详情】加载用户失败: $e');
+      final opened = _messageFromDetail(response['data']);
+      if (opened == null) {
+        if (mounted) setState(() => _loadError = '留言打开失败，请重试');
+        return;
+      }
+      // 提前返回时，服务端回执仍可同步，本机只记录真正展示的正文。
+      _openedVersion = OpenedMessageHistory.updateTimeOf(response['data']);
+      if (!_isMine && mounted && ModalRoute.of(context)?.isCurrent == true) {
+        widget.onOpened?.call(opened, _openedVersion);
+      }
+      _message = opened;
+      onChanged?.call(opened);
+      if (!opened.isRead && !_isMine) {
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+          unawaited(_checkReceipt(onChanged));
+        } else {
+          // 先显示正文，给服务器片刻时间写入，再核对回执。
+          _receiptTimer = Timer(
+            const Duration(seconds: 1),
+            () => _checkReceipt(onChanged),
+          );
+        }
+      } else if (_isMine && mounted) {
+        _receiptTimer = Timer.periodic(
+          const Duration(seconds: 6),
+          (_) => _refreshSentMessage(),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadError = '留言加载失败，请检查网络');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  // ============ 标记已读（只对对方留言） ============
-  Future<void> _markAsRead() async {
-    if (_isMine) return;          // 自己的留言不标记
-    if (_message.isRead) return;  // 已读的不重复标记
+  Future<void> _refreshSentMessage() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_refreshingSentMessage ||
+        _loading ||
+        _busy ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
 
+    _refreshingSentMessage = true;
+    final previous = _message;
     try {
-      await MessageService.markAllRead();
-      if (mounted) {
+      final response = await MessageService.getDetail(previous.id);
+      if (!mounted || response['code'] != 0) return;
+      var updated = _messageFromDetail(response['data']);
+      if (updated == null) return;
+
+      final version = OpenedMessageHistory.updateTimeOf(response['data']);
+      if (!updated.isRead &&
+          await MessageService.confirmRead(
+            updated,
+            isMine: true,
+            version: version ?? _openedVersion,
+            detailResponse: response,
+          )) {
+        updated = updated.copyWith(isRead: true);
+      }
+      if (!mounted ||
+          _busy ||
+          !identical(_message, previous) ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      if (updated.isRead != previous.isRead ||
+          updated.hasReply != previous.hasReply ||
+          updated.replyContent != previous.replyContent ||
+          updated.replyAuthorName != previous.replyAuthorName ||
+          updated.content != previous.content ||
+          version != _openedVersion) {
         setState(() {
-          _message = _message.copyWith(isRead: true);
+          _message = updated!;
+          _openedVersion = version;
         });
+        widget.onMessageChanged?.call(_message);
       }
-    } catch (e) {
-      print('标记已读失败: $e');
+    } catch (_) {
+      // 保留当前详情，等下一次刷新。
+    } finally {
+      _refreshingSentMessage = false;
     }
   }
 
-  Future<void> _showReplyDialog() async {
-    final controller = TextEditingController();
-
-    return showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white.withOpacity(0.95),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Text(
-          "回应留言",
-          style: TextStyle(
-            fontSize: 20,
-            color: Color(0xFF776B65),
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          maxLength: 200,
-          style: const TextStyle(fontSize: 16, color: Color(0xFF776B65)),
-          decoration: const InputDecoration(
-            hintText: "写下你的回应...",
-            hintStyle: TextStyle(color: Color(0xFFB8A8A2)),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              "取消",
-              style: TextStyle(color: Color(0xFFB8A8A2)),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final content = controller.text.trim();
-              if (content.isEmpty) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text('请输入回应内容'),
-                    backgroundColor: Colors.orange,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-                return;
-              }
-              Navigator.pop(ctx);
-              await _submitReply(content);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE8E2DD),
-              foregroundColor: const Color(0xFF776B65),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text("发送"),
-          ),
-        ],
-      ),
-    );
+  Future<void> _checkReceipt(ValueChanged<Message>? onChanged) {
+    if (!_isMine) _receiptTimer?.cancel();
+    return _checkingReceipt ??= _updateReceipt(onChanged).whenComplete(() {
+      _checkingReceipt = null;
+    });
   }
 
-  Future<void> _submitReply(String content) async {
-    setState(() => _isLoading = true);
+  Future<void> _updateReceipt(ValueChanged<Message>? onChanged) async {
+    if (_message.isRead ||
+        !await MessageService.confirmRead(
+          _message,
+          isMine: _isMine,
+          version: _openedVersion,
+        )) {
+      return;
+    }
+    _receiptTimer?.cancel();
+    _message = _message.copyWith(isRead: true);
+    onChanged?.call(_message);
+    if (mounted) setState(() {});
+  }
+
+  Message? _messageFromDetail(Object? data) {
+    if (data is! Map<String, dynamic>) return null;
+    final id = data['id'] ?? data['_id'];
+    if (id == null) {
+      // 兼容单条详情请求只返回已读回执的响应。
+      return MessageService.hasReadReceipt(data)
+          ? _message.copyWith(isRead: true)
+          : null;
+    }
+    if (id != _message.id) return null;
+    final reply = data['reply'] as Map<String, dynamic>?;
+    return Message.fromJson({
+      ..._message.toJson(),
+      ...data,
+      'isRead': MessageService.hasReadReceipt(data),
+      if (data.containsKey('reply')) ...{
+        'hasReply': reply != null,
+        'replyContent': reply?['content'],
+        'replyAuthorId': reply?['authorId'],
+        'replyAuthorName': reply?['authorName'],
+      },
+    });
+  }
+
+  Future<void> _submitReply() async {
+    if (_busy || !_writingReply) return;
+    final content = _replyController.text.trim();
+    if (content.isEmpty) {
+      AppToast.warning(context, '请输入回应内容');
+      return;
+    }
+    setState(() => _busy = true);
+    final onChanged = widget.onMessageChanged;
     try {
       final response = await MessageService.reply(
         messageId: _message.id,
         content: content,
       );
-      if (response['code'] == 0) {
-        setState(() {
-          _message = _message.copyWith(
-            hasReply: true,
-            replyContent: content,
-          );
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('回应成功 💬'),
-            backgroundColor: Color(0xFF8AAA7A),
-            duration: Duration(seconds: 1),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      } else {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(response['message'] ?? '回应失败，请重试'),
-            backgroundColor: Colors.orange,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      if (response['code'] != 0) {
+        if (mounted) AppToast.error(context, response['message'] ?? '回应失败，请重试');
+        return;
       }
-    } catch (e) {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('网络异常，请稍后再试'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 2),
-        ),
+      _message = _message.copyWith(
+        hasReply: true,
+        replyContent: content,
+        replyAuthorName: '我',
       );
+      onChanged?.call(_message);
+      if (mounted) {
+        FocusScope.of(context).unfocus();
+        setState(() {
+          _writingReply = false;
+          _changed = true;
+        });
+        _replyController.clear();
+        AppToast.success(context, '回应成功');
+      }
+      await _checkingReceipt;
+      if (!_message.isRead) await _checkReceipt(onChanged);
+    } catch (_) {
+      if (mounted) AppToast.error(context, '回应失败，请检查网络后重试');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _deleteMessage() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white.withOpacity(0.95),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Text(
-          "删除留言",
-          style: TextStyle(fontSize: 20, color: Color(0xFF776B65)),
-        ),
-        content: const Text(
-          "确定要删除这条留言吗？删除后无法恢复。",
-          style: TextStyle(fontSize: 16, color: Color(0xFFB8A8A2)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              "取消",
-              style: TextStyle(color: Color(0xFFB8A8A2)),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade300,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final confirmed = await AppDialog.confirm(
+        context,
+        title: '删除留言',
+        content: '确定要删除这条留言吗？删除后无法恢复。',
+        confirmText: '确认删除',
+        destructive: true,
+      );
+      if (!confirmed || !mounted) return;
+      final response = await MessageService.delete(_message.id);
+      if (!mounted) return;
+      if (response['code'] != 0) {
+        AppToast.error(context, response['message'] ?? '删除失败，请重试');
+        return;
+      }
+      AppToast.success(context, '留言已删除');
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) AppToast.error(context, '删除失败，请检查网络后重试');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editMessage() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => NewMessagePage(existingMessage: _message.toJson()),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (saved == true) Navigator.of(context).pop(true);
+  }
+
+  Widget _buildMessageCard() {
+    final name =
+        _message.authorName.isEmpty
+            ? (_isMine ? '我' : 'Ta')
+            : _message.authorName;
+    final opened = !_isMine || _message.isRead;
+    final readColor = opened ? AppColors.success : AppColors.textSecondary;
+    final emotion = _message.emotionTag;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: AppColors.sand,
+                child: Text(
+                  name.characters.first,
+                  style: AppTextStyles.cardTitle,
+                ),
               ),
+              const SizedBox(width: AppTextStyles.spacingS),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: AppTextStyles.cardTitle),
+                    Text(
+                      formatMessageTime(_message.createTime),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppTextStyles.spacingS),
+              Icon(
+                opened ? Icons.check_circle_outline : Icons.circle_outlined,
+                size: 16,
+                color: readColor,
+              ),
+              const SizedBox(width: AppTextStyles.spacingXS),
+              Text(
+                _message.isRead ? '已读' : (_isMine ? '未读' : '已拆封'),
+                style: AppTextStyles.navLabel.copyWith(color: readColor),
+              ),
+            ],
+          ),
+          if (_message.content.isNotEmpty) ...[
+            const SizedBox(height: AppTextStyles.spacingM),
+            Text(
+              _message.content,
+              style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
             ),
-            child: const Text("确认删除"),
+          ],
+          if (_message.images.isNotEmpty) ...[
+            const SizedBox(height: AppTextStyles.spacingM),
+            Wrap(
+              spacing: AppTextStyles.spacingS,
+              runSpacing: AppTextStyles.spacingS,
+              children: [
+                for (final url in _message.images)
+                  MessageImageThumbnail.network(url),
+              ],
+            ),
+          ],
+          if (emotion != null && emotion.isNotEmpty) ...[
+            const SizedBox(height: AppTextStyles.spacingS),
+            Text(emotion, style: AppTextStyles.navLabel),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReplyCard() {
+    final author = _message.replyAuthorName;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('回应', style: AppTextStyles.cardTitle),
+          const SizedBox(height: AppTextStyles.spacingS),
+          Text(
+            author == null || author.isEmpty ? (_isMine ? 'Ta' : '我') : author,
+            style: AppTextStyles.navLabel,
+          ),
+          Text(
+            _message.replyContent!,
+            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
           ),
         ],
       ),
     );
+  }
 
-    if (confirm == true) {
-      setState(() => _isLoading = true);
-      try {
-        final response = await MessageService.delete(_message.id);
-        if (response['code'] == 0) {
-          if (mounted) {
-            Navigator.pop(context, true);
-          }
-        } else {
-          setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(response['message'] ?? '删除失败，请重试'),
-              backgroundColor: Colors.orange,
-              duration: const Duration(seconds: 2),
+  Widget _buildReplyForm() {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('回应留言', style: AppTextStyles.cardTitle),
+          TextField(
+            controller: _replyController,
+            autofocus: true,
+            readOnly: _busy,
+            minLines: 1,
+            maxLines: 3,
+            maxLength: 200,
+            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: '写下你的回应…',
+              hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
+              counterStyle: AppTextStyles.caption,
             ),
-          );
-        }
-      } catch (e) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('网络异常，请稍后再试'),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 2),
           ),
-        );
-      }
-    }
-  }
-
-  void _editMessage() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => NewMessagePage(
-          existingMessage: _message.toJson(),
-        ),
-      ),
-    ).then((result) {
-      if (result == true) {
-        Navigator.pop(context, true);
-      }
-    });
-  }
-
-  void _showImagePreview(String imageUrl) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context, true),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: AppNetworkImage(
-                  imageUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (ctx, error, stack) {
-                    return const Icon(
-                      Icons.broken_image,
-                      size: 80,
-                      color: Colors.grey,
-                    );
-                  },
+          const SizedBox(height: AppTextStyles.spacingS),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: '取消',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.ghost,
+                  onPressed:
+                      _busy
+                          ? null
+                          : () {
+                            _replyController.clear();
+                            setState(() => _writingReply = false);
+                          },
                 ),
               ),
-            ),
+              const SizedBox(width: AppTextStyles.spacingS),
+              Expanded(
+                child: AppButton(
+                  label: '发送回应',
+                  size: AppButtonSize.medium,
+                  loading: _busy,
+                  onPressed: _submitReply,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActions() {
+    if (!_isMine) {
+      if (_writingReply) return _buildReplyForm();
+      return AppButton(
+        label: '回应',
+        icon: Icons.reply,
+        size: AppButtonSize.medium,
+        expand: true,
+        onPressed: () => setState(() => _writingReply = true),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: AppButton(
+            label: '编辑',
+            icon: Icons.edit_outlined,
+            size: AppButtonSize.medium,
+            variant: AppButtonVariant.secondary,
+            onPressed: _busy ? null : _editMessage,
           ),
         ),
-      ),
+        const SizedBox(width: AppTextStyles.spacingS),
+        Expanded(
+          child: AppButton(
+            label: '删除',
+            icon: Icons.delete_outline,
+            size: AppButtonSize.medium,
+            variant: AppButtonVariant.danger,
+            onPressed: _busy ? null : _deleteMessage,
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFE8EBD8),
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage("assets/images/summer_wallpaper_mobile.JPG"),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: _buildContent(),
-                ),
-                _buildBottomButtons(),
-              ],
+    return PopScope<bool>(
+      canPop: !_busy,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped && !_isMine && _receiptTimer?.isActive == true) {
+          unawaited(_checkReceipt(widget.onMessageChanged));
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
+              fit: BoxFit.cover,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  // ===== 顶部栏 =====
-  Widget _buildHeader() {
-    return SizedBox(
-      height: 56,
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.pop(context, true),
-            child: Container(
-              width: 56,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.65),
-                borderRadius: BorderRadius.circular(16),
+          child: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTextStyles.spacingM,
               ),
-              child: const Icon(Icons.arrow_back, color: Color(0xFF887770), size: 24),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              "留言详情",
-              style: const TextStyle(
-                fontSize: 24,
-                color: Color(0xFFB8A8A2),
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContent() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFB8A8A2)),
-      );
-    }
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.75),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8E2DD),
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _message.authorName.isNotEmpty ? _message.authorName[0] : '?',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            color: Color(0xFFB8A8A2),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _message.authorName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF776B65),
-                            ),
-                          ),
-                          Text(
-                            _formatTime(_message.createTime),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFFB8A8A2),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Icon(
-                          _message.isRead ? Icons.check_circle : Icons.circle,
-                          size: 18,
-                          color: _message.isRead
-                              ? const Color(0xFF8AAA7A)
-                              : const Color(0xFFD4C8C0),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _message.isRead ? "已读" : "未读",
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: _message.isRead
-                                ? const Color(0xFF8AAA7A)
-                                : const Color(0xFFD4C8C0),
-                          ),
-                        ),
-                      ],
-                    ),
+                AppPageHeader(
+                  title: '留言详情',
+                  bottomGap: AppTextStyles.spacingM,
+                  onBack: () {
+                    if (!_busy) Navigator.of(context).pop(_changed);
+                  },
+                ),
+                if (_loading)
+                  const AppStateView.loading(message: '正在打开留言…')
+                else if (_loadError != null)
+                  AppStateView.error(message: _loadError, onRetry: _loadMessage)
+                else ...[
+                  IgnorePointer(ignoring: _busy, child: _buildMessageCard()),
+                  if (_message.hasReply && _message.replyContent != null) ...[
+                    const SizedBox(height: AppTextStyles.spacingM),
+                    _buildReplyCard(),
                   ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _message.content,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Color(0xFF776B65),
-                    height: 1.5,
-                  ),
-                ),
-                // ===== 图片 =====
-                if (_message.images.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _message.images.map((img) {
-                      return GestureDetector(
-                        onTap: () => _showImagePreview(img),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: AppNetworkImage(
-                            img,
-                            width: 100,
-                            height: 100,
-                            fit: BoxFit.cover,
-                            errorBuilder: (ctx, error, stack) {
-                              return Container(
-                                width: 100,
-                                height: 100,
-                                color: const Color(0xFFE8E2DD),
-                                child: const Icon(
-                                  Icons.broken_image,
-                                  size: 40,
-                                  color: Color(0xFFB8A8A2),
-                                ),
-                              );
-                            },
-                            loadingBuilder: (ctx, child, progress) {
-                              if (progress == null) return child;
-                              return Container(
-                                width: 100,
-                                height: 100,
-                                color: const Color(0xFFE8E2DD),
-                                child: const Center(
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFFB8A8A2),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                  const SizedBox(height: AppTextStyles.spacingM),
+                  _buildActions(),
                 ],
-                // ===== 情绪标签 =====
-                if (_message.emotionTag != null && _message.emotionTag!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.5),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.sentiment_satisfied_alt,
-                          size: 16,
-                          color: Color(0xFF94847D),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _message.emotionTag!,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: Color(0xFF94847D),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                const SizedBox(height: AppTextStyles.spacingL),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          _buildReplySection(),
-        ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildReplySection() {
-    if (_message.hasReply && _message.replyContent != null) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.6),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "💬 回应",
-              style: TextStyle(
-                fontSize: 15,
-                color: Color(0xFF94847D),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8E2DD),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Center(
-                    child: Text(
-                      _message.replyAuthorName?.isNotEmpty == true
-                          ? _message.replyAuthorName![0]
-                          : '我',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFFB8A8A2),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _message.replyAuthorName ?? '我',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF776B65),
-                        ),
-                      ),
-                      Text(
-                        _message.replyContent!,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Color(0xFF776B65),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  // ===== 底部按钮 =====
-  Widget _buildBottomButtons() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          // 编辑按钮（仅我的留言）
-          if (_isMine) ...[
-            Expanded(
-              child: GestureDetector(
-                onTap: _editMessage,
-                child: Container(
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.edit, color: Color(0xFF887770), size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        "编辑",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Color(0xFF887770),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            // 删除按钮（仅我的留言）
-            Expanded(
-              child: GestureDetector(
-                onTap: _deleteMessage,
-                child: Container(
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.delete_outline, color: Color(0xFF887770), size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        "删除",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Color(0xFF887770),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ] else ...[
-            // 回应按钮（仅对方的留言）
-            Expanded(
-              child: GestureDetector(
-                onTap: _showReplyDialog,
-                child: Container(
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.reply, color: Color(0xFF887770), size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        "回应",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Color(0xFF887770),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _formatTime(int timestamp) {
-    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    final now = DateTime.now();
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
-      return '今天 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    }
-    return '${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-  }
+String formatMessageTime(int timestamp) {
+  final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+  final day =
+      DateUtils.isSameDay(date, DateTime.now())
+          ? '今天'
+          : '${date.month}月${date.day}日';
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  return '$day $hour:$minute';
 }

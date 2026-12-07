@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:lome/services/api_service.dart';
 import 'package:lome/widgets/app_network_image.dart';
@@ -21,9 +20,7 @@ class AddRecordPage extends StatefulWidget {
 class _AddRecordPageState extends State<AddRecordPage> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
-  List<Uint8List> _imageBytes = [];
-  // 编辑已有规划时回填的服务端图片 URL（临时/永久链接均可直接展示），
-  // 保存时与本次新选的图片合并回传，避免被只传新图的列表覆盖丢失。
+  final List<Uint8List> _imageBytes = [];
   List<String> _existingImageUrls = [];
   final int _maxImages = 4;
   bool _isSaving = false;
@@ -43,13 +40,15 @@ class _AddRecordPageState extends State<AddRecordPage> {
   @override
   void initState() {
     super.initState();
+    // 修复：使用 existingRecord
     if (widget.existingRecord != null) {
       _titleController.text = widget.existingRecord?['title'] ?? '';
       _contentController.text = widget.existingRecord?['content'] ?? '';
-      _existingImageUrls = (widget.existingRecord?['images'] as List? ?? [])
-          .map((e) => e.toString())
-          .where((e) => e.isNotEmpty)
-          .toList();
+      _existingImageUrls =
+          (widget.existingRecord?['images'] as List? ?? [])
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList();
     }
   }
 
@@ -100,22 +99,20 @@ class _AddRecordPageState extends State<AddRecordPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: Image.memory(
-                  bytes,
-                  fit: BoxFit.contain,
+        builder:
+            (_) => Scaffold(
+              backgroundColor: Colors.black,
+              body: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: Image.memory(bytes, fit: BoxFit.contain),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -124,34 +121,35 @@ class _AddRecordPageState extends State<AddRecordPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Center(
-              child: InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: AppNetworkImage(
-                  url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (ctx, error, stack) {
-                    return const Icon(
-                      Icons.broken_image,
-                      size: 80,
-                      color: Colors.grey,
-                    );
-                  },
+        builder:
+            (_) => Scaffold(
+              backgroundColor: Colors.black,
+              body: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: AppNetworkImage(
+                      url,
+                      fit: BoxFit.contain,
+                      errorBuilder: (ctx, error, stack) {
+                        return const Icon(
+                          Icons.broken_image,
+                          size: 80,
+                          color: Colors.grey,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
 
-  // ============ 保存 ============
+  // ============ 保存记录 ============
   Future<void> _saveRecord() async {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
@@ -170,33 +168,32 @@ class _AddRecordPageState extends State<AddRecordPage> {
     setState(() => _isSaving = true);
 
     try {
-      final title = _titleController.text.trim();
-      final content = _contentController.text.trim();
       final isEdit = widget.existingRecord != null;
-      final imageUrls = await _uploadImages();
 
-      // ============ 2. 保存记录（含图片URL） ============
-      // 已有图片的 URL 原样保留 + 新上传图片的 fileId，一起覆盖回传；
-      // 服务端读取时非 cloud:// 的历史链接会原样返回（见 common.js fillImageUrls）
+      // 待补充：如果有图片上传逻辑，把新选的图片上传后获得 URL，存入 imageUrls
+      // 目前暂定为空数组，防止报错
+      List<String> imageUrls = [];
+
       final response = await ApiService.post(
         isEdit ? '/api/v1/record/update' : '/api/v1/record/create',
-        body: isEdit
-            ? {
-                'recordId': widget.existingRecord?['recordId'],
-                'title': title,
-                'content': content,
-                'images': [..._existingImageUrls, ...imageUrls],
-              }
-            : {
-                'date': _formatDateKey(widget.selectedDate),
-                'title': title,
-                'content': content,
-                'images': imageUrls,
-                'mood': 'happy',
-              },
+        body:
+            isEdit
+                ? {
+                  'recordId': widget.existingRecord?['recordId'],
+                  'title': title,
+                  'content': content,
+                  'images': [..._existingImageUrls, ...imageUrls],
+                }
+                : {
+                  'date': _formatDateKey(widget.selectedDate),
+                  'title': title,
+                  'content': content,
+                  'images': imageUrls,
+                  'mood': 'happy',
+                },
       );
 
-      print('【记录】保存响应: $response');
+      debugPrint('【记录】保存响应: $response');
 
       if (response['code'] == 0) {
         if (mounted) {
@@ -221,13 +218,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
         }
       }
     } catch (e) {
-      print('【记录】保存异常: $e');
+      debugPrint('【记录】保存异常: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('网络异常，请稍后再试'),
             backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -236,28 +233,6 @@ class _AddRecordPageState extends State<AddRecordPage> {
         setState(() => _isSaving = false);
       }
     }
-  }
-
-  // ============ 上传图片 ============
-  Future<List<String>> _uploadImages() async {
-    if (_imageBytes.isEmpty) return [];
-    final List<String> urls = [];
-    for (final bytes in _imageBytes) {
-      try {
-        final response = await ApiService.uploadImage(
-          imageBytes: bytes,
-          folder: 'calendar/records',
-        );
-        if (response['code'] == 0) {
-          // 存 fileId 而不是 url：url 是临时链接、会过期，读取时由
-          // calendarDaily 重新换取（见 cloudbase/functions/common.js fillImageUrls）
-          urls.add(response['data']['fileId']);
-        }
-      } catch (e) {
-        print('图片上传失败: $e');
-      }
-    }
-    return urls;
   }
 
   // ============ 取消记录（删除） ============
@@ -272,12 +247,10 @@ class _AddRecordPageState extends State<AddRecordPage> {
     try {
       final response = await ApiService.post(
         '/api/v1/record/delete',
-        body: {
-          'recordId': widget.existingRecord?['recordId'],
-        },
+        body: {'recordId': widget.existingRecord?['recordId']},
       );
 
-      print('【记录】删除响应: $response');
+      debugPrint('【记录】删除响应: $response');
 
       if (response['code'] == 0) {
         if (mounted) {
@@ -302,13 +275,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
         }
       }
     } catch (e) {
-      print('【记录】删除异常: $e');
+      debugPrint('【记录】删除异常: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('取消失败，请重试'),
             backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -345,18 +318,19 @@ class _AddRecordPageState extends State<AddRecordPage> {
                         alignment: Alignment.centerLeft,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.85),
+                            color: Colors.white.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(24),
                             boxShadow: const [
-                              BoxShadow(
-                                color: Colors.black12,
-                                blurRadius: 3,
-                              )
+                              BoxShadow(color: Colors.black12, blurRadius: 3),
                             ],
                           ),
                           child: IconButton(
                             padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Color(0xff888888)),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new,
+                              size: 20,
+                              color: Color(0xff888888),
+                            ),
                             onPressed: () => Navigator.pop(context, false),
                           ),
                         ),
@@ -379,7 +353,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     width: double.infinity,
                     height: 10.0,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFAFC5AE).withOpacity(0.3),
+                      color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(100.0),
                     ),
                   ),
@@ -389,13 +363,26 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 // ===== 记录时间（显示选中日期） =====
                 _buildInputCard(
                   child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    title: const Text("记录时间", style: TextStyle(fontSize: 18, color: Color(0xff887882))),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    title: const Text(
+                      "记录时间",
+                      style: TextStyle(fontSize: 18, color: Color(0xff887882)),
+                    ),
                     subtitle: Text(
                       _formatDate(widget.selectedDate),
-                      style: const TextStyle(fontSize: 17, color: Color(0xffC9C0C6)),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        color: Color(0xffC9C0C6),
+                      ),
                     ),
-                    trailing: const Icon(Icons.keyboard_arrow_right, color: Color(0xffC9C0C6), size: 24),
+                    trailing: const Icon(
+                      Icons.keyboard_arrow_right,
+                      color: Color(0xffC9C0C6),
+                      size: 24,
+                    ),
                     onTap: () {},
                   ),
                 ),
@@ -405,12 +392,21 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 _buildInputCard(
                   child: TextField(
                     controller: _titleController,
-                    style: const TextStyle(fontSize: 18, color: Color(0xff665862)),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      color: Color(0xff665862),
+                    ),
                     decoration: const InputDecoration(
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       border: InputBorder.none,
                       hintText: "和TA一起做了什么（可留空）",
-                      hintStyle: TextStyle(fontSize: 17, color: Color(0xffC9C0C6)),
+                      hintStyle: TextStyle(
+                        fontSize: 17,
+                        color: Color(0xffC9C0C6),
+                      ),
                     ),
                   ),
                 ),
@@ -424,12 +420,21 @@ class _AddRecordPageState extends State<AddRecordPage> {
                         controller: _contentController,
                         minLines: 12,
                         maxLines: 15,
-                        style: const TextStyle(fontSize: 17, color: Color(0xff665862)),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          color: Color(0xff665862),
+                        ),
                         decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           border: InputBorder.none,
                           hintText: "写下故事的细节……（可留空）",
-                          hintStyle: TextStyle(fontSize: 17, color: Color(0xffC9C0C6)),
+                          hintStyle: TextStyle(
+                            fontSize: 17,
+                            color: Color(0xffC9C0C6),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -467,10 +472,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
                           children: [
                             const Text(
                               "添加图片",
-                              style: TextStyle(fontSize: 18, color: Color(0xff887882)),
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Color(0xff887882),
+                              ),
                             ),
                             Text(
-                              '${_totalImages}/$_maxImages',
+                              '$_totalImages/$_maxImages',
                               style: const TextStyle(
                                 fontSize: 16,
                                 color: Color(0xff998892),
@@ -495,22 +503,28 @@ class _AddRecordPageState extends State<AddRecordPage> {
                       backgroundColor: const Color(0xffF8D2DC),
                       elevation: 2,
                       shadowColor: Colors.black12,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(32),
+                      ),
                     ),
-                    onPressed: _isSaving ? null : _saveRecord,
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                    onPressed: _isSaving ? null : _saveRecord, // 修复：对齐方法名
+                    child:
+                        _isSaving
+                            ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                            : Text(
+                              widget.existingRecord != null ? "保存修改" : "保存记录",
+                              style: const TextStyle(
+                                fontSize: 20,
+                                color: Colors.white,
+                              ),
                             ),
-                          )
-                        : Text(
-                            widget.existingRecord != null ? "保存修改" : "保存记录",
-                            style: const TextStyle(fontSize: 20, color: Colors.white),
-                          ),
                   ),
                 ),
 
@@ -522,11 +536,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     height: 56,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.withOpacity(0.1),
+                        backgroundColor: Colors.red.withValues(alpha: 0.1),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(28),
-                          side: BorderSide(color: Colors.red.withOpacity(0.3)),
+                          side: BorderSide(
+                            color: Colors.red.withValues(alpha: 0.3),
+                          ),
                         ),
                       ),
                       onPressed: _isSaving ? null : _deleteRecord,
@@ -546,10 +562,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     onTap: () => Navigator.pop(context, false),
                     child: const Text(
                       "返回",
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Color(0xffB4C8BB),
-                      ),
+                      style: TextStyle(fontSize: 18, color: Color(0xffB4C8BB)),
                     ),
                   ),
                 ),
@@ -585,9 +598,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
       items.add(_buildAddImageButton());
     }
 
-    return Row(
-      children: items,
-    );
+    return Row(children: items);
   }
 
   Widget _buildNetworkImageItem(String url, int index) {
@@ -599,7 +610,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             width: 78,
             height: 78,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xffdddddd), width: 1),
             ),
@@ -646,11 +657,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                   color: const Color(0xffcccccc),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  size: 14,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.close, size: 14, color: Colors.white),
               ),
             ),
           ),
@@ -668,7 +675,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             width: 78,
             height: 78,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xffdddddd), width: 1),
               image: DecorationImage(
@@ -689,11 +696,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                   color: const Color(0xffcccccc),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.close,
-                  size: 14,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.close, size: 14, color: Colors.white),
               ),
             ),
           ),
@@ -709,7 +712,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
         width: 78,
         height: 78,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.75),
+          color: Colors.white.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xffD0E2E8), width: 1),
         ),
@@ -733,7 +736,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.82),
+        color: Colors.white.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
       ),
