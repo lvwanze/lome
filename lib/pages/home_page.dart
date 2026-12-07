@@ -119,26 +119,38 @@ class _HomePageState extends State<HomePage> {
         child: SafeArea(
           child: Stack(
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSmallScreen ? 16.0 : 100.0,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        const SizedBox(height: 40),
-                        _buildUserCard(isSmallScreen),
-                        const SizedBox(height: 20),
-                        _buildDivider(isSmallScreen),
-                        const SizedBox(height: 20),
-                        _buildCloudButtons(isSmallScreen),
-                      ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isSmallScreen ? 16.0 : 100.0,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Column(
+                              children: [
+                                const SizedBox(height: 40),
+                                _buildUserCard(isSmallScreen),
+                                const SizedBox(height: 20),
+                                _buildDivider(isSmallScreen),
+                                const SizedBox(height: 20),
+                                _buildCloudButtons(isSmallScreen),
+                              ],
+                            ),
+                            _buildBottomNavigation(isSmallScreen),
+                          ],
+                        ),
+                      ),
                     ),
-                    _buildBottomNavigation(isSmallScreen),
-                  ],
-                ),
+                  );
+                },
               ),
               _buildChatEntry(isSmallScreen),
             ],
