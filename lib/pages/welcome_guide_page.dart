@@ -172,7 +172,9 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                               '邀请TA',
                               style: AppTextStyles.pageTitle.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textOnDark.withValues(alpha: 0.9),
+                                color: AppColors.textOnDark.withValues(
+                                  alpha: 0.9,
+                                ),
                                 letterSpacing: 2,
                               ),
                             ),
@@ -190,7 +192,9 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                               data.subtitle,
                               textAlign: TextAlign.center,
                               style: AppTextStyles.body.copyWith(
-                                color: AppColors.textOnDark.withValues(alpha: 0.7),
+                                color: AppColors.textOnDark.withValues(
+                                  alpha: 0.7,
+                                ),
                                 letterSpacing: 1,
                               ),
                             ),

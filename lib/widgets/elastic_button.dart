@@ -67,11 +67,9 @@ class _ElasticButtonState extends State<ElasticButton>
           builder: (context, child) {
             final clickScaleValue =
                 1.0 - (1.0 - widget.clickScale) * _controller.value;
-            final finalScale = _isHovering ? widget.hoverScale : clickScaleValue;
-            return Transform.scale(
-              scale: finalScale,
-              child: child,
-            );
+            final finalScale =
+                _isHovering ? widget.hoverScale : clickScaleValue;
+            return Transform.scale(scale: finalScale, child: child);
           },
           child: widget.child,
         ),

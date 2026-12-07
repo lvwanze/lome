@@ -13,24 +13,32 @@ MockClient _buildFakeBackend() {
   var bound = false;
 
   Map<String, dynamic> user() => {
-        'userId': 'user-1',
-        'phone': '13800138000',
-        'nickname': '测试用户',
-        'isBound': bound,
-        'partnerId': bound ? 'partner-1' : null,
-        'partnerNickname': bound ? '发送方' : null,
-      };
+    'userId': 'user-1',
+    'phone': '13800138000',
+    'nickname': '测试用户',
+    'isBound': bound,
+    'partnerId': bound ? 'partner-1' : null,
+    'partnerNickname': bound ? '发送方' : null,
+  };
 
   return MockClient((request) async {
     final path = request.url.path;
     final Map<String, dynamic> json;
 
     if (path == AppConstants.loginEndpoint) {
-      json = {'code': 0, 'message': 'ok', 'data': {...user(), 'token': 'fake-token'}};
+      json = {
+        'code': 0,
+        'message': 'ok',
+        'data': {...user(), 'token': 'fake-token'},
+      };
     } else if (path == AppConstants.userInfoEndpoint) {
       json = {'code': 0, 'message': 'ok', 'data': user()};
     } else if (path == AppConstants.generateBindCodeEndpoint) {
-      json = {'code': 0, 'message': 'ok', 'data': {'bindCode': 'LOVE-ABCD-1234'}};
+      json = {
+        'code': 0,
+        'message': 'ok',
+        'data': {'bindCode': 'LOVE-ABCD-1234'},
+      };
     } else if (path == AppConstants.useBindCodeEndpoint) {
       bound = true;
       json = {

@@ -26,9 +26,7 @@ class CloudBaseService {
     try {
       final response = await http.post(
         Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
       );
 
@@ -45,10 +43,7 @@ class CloudBaseService {
       }
     } catch (e) {
       debugPrint('❌ 云函数调用错误: $e');
-      return {
-        'success': false,
-        'message': '网络错误: $e',
-      };
+      return {'success': false, 'message': '网络错误: $e'};
     }
   }
 
@@ -60,9 +55,6 @@ class CloudBaseService {
 
   /// 登录（便捷方法）
   Future<Map<String, dynamic>> login(String phone, String code) async {
-    return await callFunction('login', {
-      'phone': phone,
-      'code': code,
-    });
+    return await callFunction('login', {'phone': phone, 'code': code});
   }
 }

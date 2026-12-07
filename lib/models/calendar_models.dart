@@ -18,9 +18,10 @@ class MonthlyCalendarResponse {
     return MonthlyCalendarResponse(
       month: json['month'] ?? '',
       recordedDays: json['recordedDays'] ?? 0,
-      days: (json['days'] as List? ?? [])
-          .map((e) => CalendarDayData.fromJson(e))
-          .toList(),
+      days:
+          (json['days'] as List? ?? [])
+              .map((e) => CalendarDayData.fromJson(e))
+              .toList(),
     );
   }
 
@@ -63,14 +64,18 @@ class CalendarDayData {
       hasPlan: json['hasPlan'] ?? false,
       hasImportantDay: json['hasImportantDay'] ?? false,
       planPendingCount: json['planPendingCount'] ?? 0,
-      importantDayName: json['importantDayName'] ?? json['importantDayName'] ?? '',
+      importantDayName:
+          json['importantDayName'] ?? json['importantDayName'] ?? '',
       // 尝试从多个可能的字段获取ID
-      importantDayId: json['importantDayId'] ??
-                      json['important_day_id'] ??
-                      json['id'] ??
-                      json['importantDayId'].toString() ??
-                      (json['importantDay'] is Map ? json['importantDay']['importantDayId'] : null) ??
-                      (json['importantDay'] is Map ? json['importantDay']['id'] : null),
+      importantDayId:
+          json['importantDayId'] ??
+          json['important_day_id'] ??
+          json['id'] ??
+          json['importantDayId'].toString() ??
+          (json['importantDay'] is Map
+              ? json['importantDay']['importantDayId']
+              : null) ??
+          (json['importantDay'] is Map ? json['importantDay']['id'] : null),
     );
   }
 
@@ -114,16 +119,19 @@ class DailyDetailResponse {
 
     return DailyDetailResponse(
       date: json['date'] ?? '',
-      records: (json['records'] as List? ?? [])
-          .map((e) => RecordData.fromJson(e))
-          .toList(),
-      plans: (json['plans'] as List? ?? [])
-          .map((e) => PlanData.fromJson(e))
-          .toList(),
+      records:
+          (json['records'] as List? ?? [])
+              .map((e) => RecordData.fromJson(e))
+              .toList(),
+      plans:
+          (json['plans'] as List? ?? [])
+              .map((e) => PlanData.fromJson(e))
+              .toList(),
       planPendingCount: json['planPendingCount'] ?? 0,
-      importantDay: json['importantDay'] != null
-          ? ImportantDayData.fromJson(json['importantDay'])
-          : null,
+      importantDay:
+          json['importantDay'] != null
+              ? ImportantDayData.fromJson(json['importantDay'])
+              : null,
     );
   }
 
@@ -192,7 +200,8 @@ class RecordData {
   }
 
   /// 便捷方法：获取创建时间
-  DateTime get createDateTime => DateTime.fromMillisecondsSinceEpoch(createTime);
+  DateTime get createDateTime =>
+      DateTime.fromMillisecondsSinceEpoch(createTime);
 
   /// 便捷方法：是否有图片
   bool get hasImages => images.isNotEmpty;
@@ -260,10 +269,11 @@ class ImportantDayData {
     debugPrint('【ImportantDayData解析】原始JSON: $json');
 
     return ImportantDayData(
-      importantDayId: json['importantDayId'] ??
-                      json['important_day_id'] ??
-                      json['id'] ??
-                      '',
+      importantDayId:
+          json['importantDayId'] ??
+          json['important_day_id'] ??
+          json['id'] ??
+          '',
       name: json['name'] ?? '',
       date: json['date'] ?? '',
       repeatType: json['repeatType'] ?? 'once',
