@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lome/services/auth_service.dart';
@@ -29,7 +31,12 @@ class _ChatPageState extends State<ChatPage> {
   int? _nextCursor;
   bool _sending = false;
   bool _notBound = false;
+  bool _polling = false;
   String _partnerName = 'Ta';
+
+  /// 新消息轮询间隔（拉取式聊天，无法服务端推送）
+  static const Duration _pollInterval = Duration(seconds: 5);
+  Timer? _pollTimer;
 
   @override
   void initState() {
@@ -40,10 +47,16 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _inputController.dispose();
     _scrollController.dispose();
     _inputFocus.dispose();
     super.dispose();
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _pollNewMessages());
   }
 
   // ============ 数据加载 ============
@@ -67,6 +80,8 @@ class _ChatPageState extends State<ChatPage> {
       }
       _chatService = ChatService(userId: user.userId, partnerId: user.partnerId!);
       await _loadMessages();
+      if (!mounted) return;
+      _startPolling();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -92,6 +107,58 @@ class _ChatPageState extends State<ChatPage> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       _showToast('加载失败，请下拉重试', Colors.orange);
+    }
+  }
+
+  /// 5 秒轮询：只做增量合并，不整表刷新（避免冲掉已翻出来的历史消息）
+  Future<void> _pollNewMessages() async {
+    final service = _chatService;
+    if (service == null || _notBound || _polling || _isLoading) return;
+    _polling = true;
+    try {
+      final data = await service.fetchList(pageSize: 20);
+      if (!mounted) return;
+      final latest = data['list'] as List<ChatMessage>;
+      if (latest.isEmpty) return;
+
+      // 1) 先同步已读状态（自己发的消息被对方读了 → 显示「已读」）
+      final indexById = <String, int>{};
+      for (var i = 0; i < _messages.length; i++) {
+        indexById[_messages[i].id] = i;
+      }
+      var readChanged = false;
+      for (final m in latest) {
+        final idx = indexById[m.id];
+        if (idx != null && _messages[idx].isRead != m.isRead) {
+          _messages[idx] = m;
+          readChanged = true;
+        }
+      }
+
+      // 2) 再挑出本地没有的新消息，按时间倒序插到列表头部
+      final newOnes =
+          latest.where((m) => !indexById.containsKey(m.id)).toList();
+      if (newOnes.isEmpty) {
+        if (readChanged) setState(() {});
+        return;
+      }
+
+      final wasAtBottom = !_scrollController.hasClients ||
+          _scrollController.position.pixels < 40;
+      setState(() {
+        _messages.insertAll(0, newOnes);
+      });
+      if (wasAtBottom) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    } catch (_) {
+      // 轮询失败静默处理，下一轮再试，不打扰用户
+    } finally {
+      _polling = false;
     }
   }
 

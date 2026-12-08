@@ -19,7 +19,7 @@ exports.main = async (event) => {
   const userId = typeof params.userId === 'string' ? params.userId : '';
   const partnerId = typeof params.partnerId === 'string' ? params.partnerId : '';
   if (!userId || !partnerId) {
-    return { code: 4001, message: '缺少 userId 或 partnerId', data: null };
+    return { code: 4001, message: '缺少 userId 或 partnerId [debug event keys: ' + Object.keys(event).join(',') + ']', data: null };
   }
   if (userId === partnerId) {
     return { code: 4004, message: '不能和自己聊天', data: null };
@@ -55,6 +55,6 @@ exports.main = async (event) => {
     };
   } catch (e) {
     console.error('发送聊天消息失败:', e);
-    return { code: 500, message: '服务器内部错误', data: null };
+    return { code: 500, message: '服务器内部错误: ' + (e.message || e), data: null };
   }
 };
