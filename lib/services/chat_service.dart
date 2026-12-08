@@ -43,22 +43,28 @@ class ChatService {
   ChatService({required this.userId, required this.partnerId});
 
   // ============ 独立后端请求（无需 Authorization） ============
-  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> data,
+  ) async {
     final uri = Uri.parse('$chatBaseUrl$path');
     final response = await http
-        .post(uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(data))
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(data),
+        )
         .timeout(const Duration(seconds: 15));
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   /// 发送文本消息，返回新消息对象
   Future<ChatMessage> send(String content) async {
-    final response = await _post(
-      '/api/v1/chat/send',
-      {'userId': userId, 'partnerId': partnerId, 'content': content},
-    );
+    final response = await _post('/api/v1/chat/send', {
+      'userId': userId,
+      'partnerId': partnerId,
+      'content': content,
+    });
     if (response['code'] != 0) {
       throw Exception(response['message'] ?? '发送失败');
     }
@@ -94,7 +100,8 @@ class ChatService {
     }
     final data = response['data'] as Map<String, dynamic>? ?? {};
     final list =
-        (data['list'] as List?)?.map((e) => ChatMessage.fromJson(e)).toList() ?? [];
+        (data['list'] as List?)?.map((e) => ChatMessage.fromJson(e)).toList() ??
+        [];
     return {
       'list': list,
       'hasMore': data['hasMore'] ?? false,

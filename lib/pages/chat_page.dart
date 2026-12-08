@@ -65,11 +65,14 @@ class _ChatPageState extends State<ChatPage> {
       final user = await AuthService().getUserInfo();
       if (!mounted) return;
       setState(() {
-        _partnerName = (user.partnerNickname?.isNotEmpty ?? false)
-            ? user.partnerNickname!
-            : 'Ta';
+        _partnerName =
+            (user.partnerNickname?.isNotEmpty ?? false)
+                ? user.partnerNickname!
+                : 'Ta';
       });
-      if (user.userId.isEmpty || user.partnerId == null || user.partnerId!.isEmpty) {
+      if (user.userId.isEmpty ||
+          user.partnerId == null ||
+          user.partnerId!.isEmpty) {
         // 未绑定伴侣：聊天需要双方身份
         if (!mounted) return;
         setState(() {
@@ -78,7 +81,10 @@ class _ChatPageState extends State<ChatPage> {
         });
         return;
       }
-      _chatService = ChatService(userId: user.userId, partnerId: user.partnerId!);
+      _chatService = ChatService(
+        userId: user.userId,
+        partnerId: user.partnerId!,
+      );
       await _loadMessages();
       if (!mounted) return;
       _startPolling();
@@ -143,7 +149,8 @@ class _ChatPageState extends State<ChatPage> {
         return;
       }
 
-      final wasAtBottom = !_scrollController.hasClients ||
+      final wasAtBottom =
+          !_scrollController.hasClients ||
           _scrollController.position.pixels < 40;
       setState(() {
         _messages.insertAll(0, newOnes);
@@ -205,7 +212,10 @@ class _ChatPageState extends State<ChatPage> {
       });
     } catch (e) {
       _inputController.text = text; // 发送失败还原输入
-      _showToast(e.toString().contains('Exception:') ? '发送失败，请重试' : '发送失败，请重试', Colors.orange);
+      _showToast(
+        e.toString().contains('Exception:') ? '发送失败，请重试' : '发送失败，请重试',
+        Colors.orange,
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -213,7 +223,11 @@ class _ChatPageState extends State<ChatPage> {
 
   void _showToast(String text, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: color, duration: const Duration(seconds: 2)),
+      SnackBar(
+        content: Text(text),
+        backgroundColor: color,
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -221,7 +235,8 @@ class _ChatPageState extends State<ChatPage> {
   String _timeLabel(int millis) {
     final dt = DateTime.fromMillisecondsSinceEpoch(millis);
     final now = DateTime.now();
-    final sameDay = dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    final sameDay =
+        dt.year == now.year && dt.month == now.month && dt.day == now.day;
     String two(int n) => n.toString().padLeft(2, '0');
     if (sameDay) return '${two(dt.hour)}:${two(dt.minute)}';
     return '${dt.month}月${dt.day}日 ${two(dt.hour)}:${two(dt.minute)}';
@@ -230,8 +245,7 @@ class _ChatPageState extends State<ChatPage> {
   // 是否需要在某条消息上方显示时间标签（与上一条间隔超过 10 分钟）
   bool _showTimeDivider(int index) {
     if (index == _messages.length - 1) return true;
-    final diff =
-        _messages[index].createTime - _messages[index + 1].createTime;
+    final diff = _messages[index].createTime - _messages[index + 1].createTime;
     return diff > 10 * 60 * 1000;
   }
 
@@ -252,14 +266,18 @@ class _ChatPageState extends State<ChatPage> {
               children: [
                 _buildTopBar(),
                 Expanded(
-                  child: _isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(color: AppColors.primary))
-                      : _notBound
+                  child:
+                      _isLoading
+                          ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          )
+                          : _notBound
                           ? _buildNotBoundView()
                           : _messages.isEmpty
-                              ? _buildEmptyView()
-                              : _buildMessageList(),
+                          ? _buildEmptyView()
+                          : _buildMessageList(),
                 ),
                 if (!_notBound) _buildInputBar(),
               ],
@@ -283,11 +301,14 @@ class _ChatPageState extends State<ChatPage> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.arrow_back_ios_new,
-                  size: 20, color: _softText),
+              child: const Icon(
+                Icons.arrow_back_ios_new,
+                size: 20,
+                color: _softText,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -307,7 +328,7 @@ class _ChatPageState extends State<ChatPage> {
                   '聊天',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -323,14 +344,17 @@ class _ChatPageState extends State<ChatPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.chat_bubble_outline,
-              size: 56, color: Colors.white.withOpacity(0.7)),
+          Icon(
+            Icons.chat_bubble_outline,
+            size: 56,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
           const SizedBox(height: 12),
           Text(
             '还没有消息，说句话吧',
             style: TextStyle(
               fontSize: 16,
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
         ],
@@ -343,7 +367,11 @@ class _ChatPageState extends State<ChatPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.link_off, size: 56, color: Colors.white.withOpacity(0.7)),
+          Icon(
+            Icons.link_off,
+            size: 56,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
           const SizedBox(height: 12),
           Text(
             '还没有绑定伴侣\n绑定后就可以开始聊天啦',
@@ -351,7 +379,7 @@ class _ChatPageState extends State<ChatPage> {
             style: TextStyle(
               fontSize: 16,
               height: 1.6,
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
         ],
@@ -373,7 +401,10 @@ class _ChatPageState extends State<ChatPage> {
               child: SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           );
@@ -385,9 +416,12 @@ class _ChatPageState extends State<ChatPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.45),
+                    color: Colors.white.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -435,7 +469,7 @@ class _ChatPageState extends State<ChatPage> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -443,7 +477,11 @@ class _ChatPageState extends State<ChatPage> {
               ),
               child: Text(
                 msg.content,
-                style: const TextStyle(fontSize: 16, color: _softText, height: 1.4),
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: _softText,
+                  height: 1.4,
+                ),
               ),
             ),
           ),
@@ -457,11 +495,11 @@ class _ChatPageState extends State<ChatPage> {
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.72),
+        color: Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -497,15 +535,16 @@ class _ChatPageState extends State<ChatPage> {
                 color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
-              child: _sending
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.send, size: 20, color: Colors.white),
+              child:
+                  _sending
+                      ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                      : const Icon(Icons.send, size: 20, color: Colors.white),
             ),
           ),
         ],
