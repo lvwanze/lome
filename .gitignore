@@ -61,3 +61,6 @@ app.*.map.json
 /list.txt
 /structure.txt
 /tatus
+
+# 云函数部署打包产物（含 node_modules，勿提交）
+cloudbase/dist/

@@ -3,13 +3,25 @@
 // ⚠️ 本文件是各云函数目录下 common.js 的唯一真源，位于 functions 根目录、不会被当成
 //    函数打包。改完执行 `node cloudbase/tools/sync-common.js` 下发到 21 个函数目录。
 const cloudbase = require('@cloudbase/node-sdk');
-const jwt = require('jsonwebtoken');
 
-const app = cloudbase.init({ env: process.env.ENV_ID });
+// Web 云函数（HTTP 云函数）不会自动注入腾讯云凭据，必须显式指定鉴权方式：
+//   优先 API Key（控制台「API Key 设置」注入的 CLOUDBASE_APIKEY，参数名 accessKey）
+//   其次腾讯云密钥对 TENCENTCLOUD_SECRETID / TENCENTCLOUD_SECRETKEY
+const _initOptions = { env: process.env.ENV_ID || process.env.TCB_ENV || process.env.SCF_NAMESPACE };
+if (process.env.CLOUDBASE_APIKEY) {
+  _initOptions.accessKey = process.env.CLOUDBASE_APIKEY;
+}
+if (process.env.TENCENTCLOUD_SECRETID && process.env.TENCENTCLOUD_SECRETKEY) {
+  _initOptions.secretId = process.env.TENCENTCLOUD_SECRETID;
+  _initOptions.secretKey = process.env.TENCENTCLOUD_SECRETKEY;
+}
+
+const app = cloudbase.init(_initOptions);
 const db = app.database();
 const _ = db.command;
 
 // 兼容 HTTP 访问服务(GET queryStringParameters / POST body)与 CLI 直接调用(event 根参数)
+// 同时兼容新版 HTTP 网关：query 可能在 queryStringParameters / query / rawQueryString
 function getParams(event) {
   let body = {};
   if (typeof event.body === 'string') {
@@ -17,7 +29,14 @@ function getParams(event) {
   } else if (event.body && typeof event.body === 'object') {
     body = event.body;
   }
-  return Object.assign({}, event.queryStringParameters, body, event);
+  let query = event.queryStringParameters || event.query || {};
+  if ((!query || Object.keys(query).length === 0)
+      && typeof event.rawQueryString === 'string' && event.rawQueryString) {
+    try {
+      query = Object.fromEntries(new URLSearchParams(event.rawQueryString));
+    } catch (e) { query = {}; }
+  }
+  return Object.assign({}, query, body, event);
 }
 
 // 从 Authorization Bearer Token 中解析 userId，失败返回 { error }
@@ -31,6 +50,7 @@ function getUserId(event) {
   }
 
   try {
+    const jwt = require('jsonwebtoken'); // 延迟加载：独立聊天版不用 JWT，避免强依赖
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     if (!decoded.userId) {
       return { error: { code: 4001, message: 'Token无效或已过期' } };

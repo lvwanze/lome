@@ -5,13 +5,13 @@
   "functions": [
     {
       "name": "chatSend",
-      "timeout": 10,
+      "timeout": 3,
       "runtime": "Nodejs18.15",
       "handler": "index.main"
     },
     {
       "name": "chatList",
-      "timeout": 10,
+      "timeout": 3,
       "runtime": "Nodejs18.15",
       "handler": "index.main"
     }
