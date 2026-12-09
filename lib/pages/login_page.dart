@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/pages/welcome_guide_page.dart';
+import 'package:lome/widgets/app_toast.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -53,15 +54,11 @@ class _LoginPageState extends State<LoginPage> {
       });
       _startCountdown();
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('💌 验证码已发送，快去查看')));
+      AppToast.success(context, '验证码已发送，快去查看');
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('发送失败：$e')));
+      AppToast.error(context, '发送失败：$e');
     }
   }
 
@@ -78,9 +75,7 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('✨ 欢迎回来，${user.nickname} ✨')));
+      AppToast.success(context, '欢迎回来，${user.nickname}');
 
       Navigator.pushReplacement(
         context,
@@ -88,9 +83,7 @@ class _LoginPageState extends State<LoginPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('登录失败：$e')));
+      AppToast.error(context, '登录失败：$e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
