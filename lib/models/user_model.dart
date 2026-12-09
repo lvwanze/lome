@@ -7,6 +7,9 @@ class User {
   final String? partnerId;
   final String? partnerNickname;
 
+  /// 服务端返回的真实绑定时间（ISO8601），未绑定或后端未提供时为 null。
+  final String? bindTime;
+
   User({
     required this.userId,
     required this.phone,
@@ -14,6 +17,7 @@ class User {
     required this.isBound,
     this.partnerId,
     this.partnerNickname,
+    this.bindTime,
   });
 
   /// 从JSON创建User
@@ -25,6 +29,7 @@ class User {
       isBound: json['isBound'] == true || json['isBound'] == 'true',
       partnerId: json['partnerId'],
       partnerNickname: json['partnerNickname'],
+      bindTime: json['bindTime'],
     );
   }
 
@@ -37,6 +42,7 @@ class User {
       'isBound': isBound,
       'partnerId': partnerId,
       'partnerNickname': partnerNickname,
+      'bindTime': bindTime,
     };
   }
 }
