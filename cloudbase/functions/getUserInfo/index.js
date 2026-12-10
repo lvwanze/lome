@@ -47,6 +47,17 @@ exports.main = async (event, context) => {
       partnerNickname = partner && partner.nickname ? partner.nickname : '';
     }
 
+    // 绑定时间取关系记录的 createTime（真实绑定时刻），
+    // 前端据此显示绑定日期，不再把登录日期当成绑定日期。
+    let bindTime = null;
+    if (user.relationshipId) {
+      const relQuery = await db.collection('couple_relationships').doc(user.relationshipId).get();
+      const rel = firstDoc(relQuery);
+      if (rel && rel.createTime) {
+        bindTime = new Date(rel.createTime).toISOString();
+      }
+    }
+
     return {
       code: 0,
       message: "获取成功",
@@ -56,7 +67,8 @@ exports.main = async (event, context) => {
         nickname: user.nickname,
         isBound: !!user.partnerId,
         partnerId: user.partnerId || null,
-        partnerNickname: partnerNickname
+        partnerNickname: partnerNickname,
+        bindTime: bindTime
       }
     };
 
