@@ -5,12 +5,12 @@ class AppFonts {
   // 私有构造，禁止外部实例化工具类
   AppFonts._();
 
-  /// 功能入口标签：圆润中文手写风（站酷小薇体）
+  /// 功能入口标签：思源黑体（全 App 中文统一字体）
   static TextStyle featureLabel({
     double fontSize = 17,
     Color color = const Color(0xFF5D4E3C),
   }) {
-    return GoogleFonts.zcoolXiaoWei(
+    return GoogleFonts.notoSansSc(
       fontSize: fontSize,
       color: color,
       height: 1.2,

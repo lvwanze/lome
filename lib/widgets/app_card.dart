@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lome/styles/app_colors.dart';
+import 'package:lome/widgets/pressable_scale.dart';
 
 /// 日历同款玻璃卡片：白 82% + 圆角 20 + 轻阴影。
 /// 页面里的信息卡 / 统计卡 / 可点击入口统一用它，不要再各写 Container 装饰。
@@ -32,10 +33,6 @@ class AppCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: card,
-    );
+    return PressableScale(onTap: onTap, pressedScale: 0.98, child: card);
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lome/services/api_service.dart';
 import 'package:lome/models/calendar_models.dart';
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/glass_back_button.dart';
 
 class WeeklyReportPage extends StatefulWidget {
   const WeeklyReportPage({super.key});
@@ -23,7 +25,6 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
 
   // ============ 颜色常量（与日历页一致） ============
   static const Color _pinkDark = Color(0xFFB59A9A);
-  static const Color _titleColor = Color(0xFFBED5DB);
   static const Color _mintGreen = Color(0xFFA8C9A8);
   static const Color _recordDotColor = Color(0xFFFFE2E2);
   static const Color _planDotColor = Color(0xFFDEF9F0);
@@ -129,25 +130,11 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
 
   // ============ 返回按钮 ============
   Widget _buildBackButton(VoidCallback onTap) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)],
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          size: 20,
-          color: Color(0xff888888),
-        ),
-        onPressed: onTap,
-      ),
-    );
+    return GlassBackButton(onTap: onTap);
   }
 
   // ============ 第一块：标题 ============
+  // 旧版长条分隔移除，10px 并入留白（16 + 10 + 30 = 56），页头总高不变。
   Widget _buildHeader() {
     return Column(
       children: [
@@ -159,28 +146,19 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
               alignment: Alignment.centerLeft,
               child: _buildBackButton(() => Navigator.pop(context)),
             ),
-            const Text(
-              "周报",
-              style: TextStyle(
-                fontSize: 30,
-                color: _titleColor,
-                letterSpacing: 2,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 56),
+              child: Text(
+                "周报",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.pageTitle,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Center(
-          child: Container(
-            width: double.infinity,
-            height: 10.0,
-            decoration: BoxDecoration(
-              color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(100.0),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 56),
       ],
     );
   }

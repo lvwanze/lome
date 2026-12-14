@@ -26,7 +26,7 @@ class HomePage extends StatefulWidget {
             ),
             title: Text(
               "退出登录",
-              style: GoogleFonts.caveat(
+              style: GoogleFonts.notoSansSc(
                 fontSize: 24,
                 color: const Color(0xFF5D4E3C),
               ),
@@ -129,9 +129,8 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         const SizedBox(height: 40),
                         _buildUserCard(isSmallScreen),
-                        const SizedBox(height: 20),
-                        _buildDivider(isSmallScreen),
-                        const SizedBox(height: 20),
+                        // 页头区鼠尾草长条已移除，留白保持原总高（20 + 10 + 20）。
+                        const SizedBox(height: 50),
                         _buildCloudButtons(isSmallScreen),
                       ],
                     ),
@@ -181,19 +180,6 @@ class _HomePageState extends State<HomePage> {
               child: _buildSettingsButton(avatarSize: avatarSize),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDivider(bool isSmallScreen) {
-    return Center(
-      child: Container(
-        width: isSmallScreen ? 400.0 : 1600.0,
-        height: 10.0,
-        decoration: BoxDecoration(
-          color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(100.0),
         ),
       ),
     );

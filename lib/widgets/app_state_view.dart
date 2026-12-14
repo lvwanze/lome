@@ -49,6 +49,9 @@ class AppStateView extends StatelessWidget {
         AppStateType.error => '加载失败，请稍后重试',
       };
 
+  /// 三态统一基础色：婴儿蓝，保留一点通透（85%，不做 100% 实色）。
+  static final Color _baseColor = AppColors.babyBlue.withValues(alpha: 0.85);
+
   @override
   Widget build(BuildContext context) {
     if (type == AppStateType.loading) {
@@ -58,12 +61,12 @@ class AppStateView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 28,
                 height: 28,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
-                  color: AppColors.secondary,
+                  color: _baseColor,
                 ),
               ),
               const SizedBox(height: 12),
@@ -77,9 +80,6 @@ class AppStateView extends StatelessWidget {
     final isError = type == AppStateType.error;
     final effectiveIcon =
         icon ?? (isError ? Icons.cloud_off_outlined : Icons.inbox_outlined);
-    final iconColor = isError ? AppColors.error : AppColors.textPrimary;
-    final iconBackground =
-        isError ? AppColors.errorSoft : AppColors.primarySoft;
 
     return Center(
       child: Padding(
@@ -91,10 +91,10 @@ class AppStateView extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: iconBackground,
+                color: _baseColor,
                 shape: BoxShape.circle,
               ),
-              child: Icon(effectiveIcon, size: 32, color: iconColor),
+              child: Icon(effectiveIcon, size: 32, color: Colors.white),
             ),
             const SizedBox(height: AppTextStyles.spacingM),
             Text(

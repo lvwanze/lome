@@ -7,6 +7,7 @@ import 'package:lome/widgets/app_dialog.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/glass_back_button.dart';
 
 /// 组件预览页（/gallery）。新组件先在这里自测，再进业务页面。
 class AppGalleryPage extends StatelessWidget {
@@ -26,64 +27,125 @@ class AppGalleryPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppTextStyles.spacingL),
         children: [
-          _section('按钮 · 样式', [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                AppButton(
-                  label: '主要操作',
-                  onPressed: () => AppToast.info(context, '主要按钮'),
-                ),
-                AppButton(
-                  label: '次要操作',
-                  variant: AppButtonVariant.secondary,
-                  onPressed: () => AppToast.info(context, '次要按钮'),
-                ),
-                AppButton(
-                  label: '幽灵按钮',
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => AppToast.info(context, '幽灵按钮'),
-                ),
-                AppButton(
-                  label: '危险操作',
-                  variant: AppButtonVariant.danger,
-                  onPressed: () => AppToast.warning(context, '危险按钮'),
-                ),
-              ],
+          _section('按钮 · 样式（AppButton · 液态玻璃）', [
+            Text(
+              '全库统一皮肤：低透明度婴儿蓝玻璃 + MD 水波纹。按住会挤压、跟手倾斜，'
+              '松手果冻回弹；玻璃要放在彩色背板上才看得出模糊与高光。',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: 12),
+            _GlassStage(
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  AppButton(
+                    label: '主要操作',
+                    onPressed: () => AppToast.info(context, '主要按钮'),
+                  ),
+                  AppButton(
+                    label: '次要操作',
+                    variant: AppButtonVariant.secondary,
+                    onPressed: () => AppToast.info(context, '次要按钮'),
+                  ),
+                  AppButton(
+                    label: '幽灵按钮',
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => AppToast.info(context, '幽灵按钮'),
+                  ),
+                  AppButton(
+                    label: '危险操作',
+                    variant: AppButtonVariant.danger,
+                    onPressed: () => AppToast.warning(context, '危险按钮'),
+                  ),
+                ],
+              ),
             ),
           ]),
-          _section('按钮 · 尺寸与状态', [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                AppButton(label: '大号', onPressed: () {}),
-                AppButton(
-                  label: '中号',
-                  size: AppButtonSize.medium,
-                  onPressed: () {},
-                ),
-                AppButton(
-                  label: '小号',
-                  size: AppButtonSize.small,
-                  onPressed: () {},
-                ),
-                AppButton(
-                  label: '带图标',
-                  icon: Icons.favorite_border_rounded,
-                  size: AppButtonSize.medium,
-                  onPressed: () {},
-                ),
-                const AppButton(label: '禁用'),
-                AppButton(
-                  label: '提交中',
-                  loading: true,
-                  size: AppButtonSize.medium,
-                  onPressed: () {},
-                ),
-              ],
+          _section('按钮 · 尺寸与状态（AppButton）', [
+            Text(
+              '大 / 中 / 小三种尺寸，带禁用与提交中状态；禁用和加载时不响应按拖形变。',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: 12),
+            _GlassStage(
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  AppButton(label: '大号', onPressed: () {}),
+                  AppButton(
+                    label: '中号',
+                    size: AppButtonSize.medium,
+                    onPressed: () {},
+                  ),
+                  AppButton(
+                    label: '小号',
+                    size: AppButtonSize.small,
+                    onPressed: () {},
+                  ),
+                  AppButton(
+                    label: '带图标',
+                    icon: Icons.favorite_border_rounded,
+                    size: AppButtonSize.medium,
+                    onPressed: () {},
+                  ),
+                  const AppButton(label: '禁用'),
+                  AppButton(
+                    label: '提交中',
+                    loading: true,
+                    size: AppButtonSize.medium,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          _section('液态玻璃返回键 · 手势试装', [
+            Text(
+              '按住圆形按钮：玻璃变通透、箭头闪白、按钮跟手挤压拉伸；拖着走会轻微倾斜，松手果冻回弹。'
+              '形变不改变 48×48 触控区。',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: 12),
+            _GlassStage(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GlassBackButton(
+                        onTap: () => AppToast.info(context, '返回键 · 深色箭头'),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '深色箭头',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GlassBackButton(
+                        iconColor: Colors.white,
+                        onTap: () => AppToast.info(context, '返回键 · 白色箭头'),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '白色箭头',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ]),
           _section('轻提示 AppToast', [
@@ -275,6 +337,7 @@ class AppGalleryPage extends StatelessWidget {
                 _swatch('gold', AppColors.gold),
                 _swatch('goldSoft', AppColors.goldSoft),
                 _swatch('sky', AppColors.sky),
+                _swatch('babyBlue', AppColors.babyBlue),
                 _swatch('sand', AppColors.sand),
                 _swatch('textPrimary', AppColors.textPrimary),
                 _swatch('textSecondary', AppColors.textSecondary),
@@ -371,4 +434,59 @@ class AppGalleryPage extends StatelessWidget {
 
   String _hex(Color color) =>
       '#${color.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0').substring(2)}';
+}
+
+/// 试装舞台：液态玻璃要有彩色背板才看得出模糊与高光，
+/// 纯色页面上 BackdropFilter 几乎不可见。
+class _GlassStage extends StatelessWidget {
+  const _GlassStage({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.sand, AppColors.sageSoft, AppColors.primarySoft],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(left: -30, top: -40, child: _blob(AppColors.sage, 150)),
+            Positioned(right: -20, top: -30, child: _blob(AppColors.sky, 130)),
+            Positioned(
+              left: 90,
+              bottom: -60,
+              child: _blob(AppColors.primary, 170),
+            ),
+            Positioned(
+              right: 40,
+              bottom: -50,
+              child: _blob(AppColors.gold, 120),
+            ),
+            Padding(padding: const EdgeInsets.all(20), child: child),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _blob(Color color, double size) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: 0.7), color.withValues(alpha: 0)],
+        ),
+      ),
+    );
+  }
 }

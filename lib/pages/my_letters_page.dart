@@ -378,7 +378,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
                 bottom: 14,
                 child: Text(
                   '寄出于 ${_formatDate(letter.sentAt)}',
-                  style: GoogleFonts.caveat(
+                  style: GoogleFonts.notoSansSc(
                     fontSize: 13,
                     color: _inkGreen.withValues(alpha: 0.65),
                   ),

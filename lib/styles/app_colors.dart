@@ -32,6 +32,7 @@ class AppColors {
   static const Color gold = Color(0xFFE8C97A); // 暖金：重要日 / 星标
   static const Color goldSoft = Color(0xFFFFFDC4); // 重要日浅底
   static const Color sky = Color(0xFFBED5DB); // 淡蓝：页面大标题
+  static const Color babyBlue = Color(0xFFCFE5F8); // 婴儿蓝：按钮底色 / 三态底
   static const Color sand = Color(0xFFF6EFE4); // 暖沙：输入底 / 浅分隔
 
   // ===== 状态色（低饱和） =====

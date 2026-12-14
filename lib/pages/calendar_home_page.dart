@@ -5,6 +5,8 @@ import 'package:lome/models/calendar_models.dart';
 import 'package:lome/pages/add_record_page.dart';
 import 'package:lome/pages/add_plan_page.dart';
 import 'package:lome/pages/weekly_report_page.dart'; // 添加周报页面导入
+import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/glass_back_button.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -30,7 +32,6 @@ class _CalendarPageState extends State<CalendarPage> {
 
   // ============ 颜色常量 ============
   static const Color _pinkDark = Color(0xFFB59A9A);
-  static const Color _titleColor = Color(0xFFBED5DB);
   static const Color _recordDotColor = Color(0xFFFFE2E2); // 已记录
   static const Color _planDotColor = Color(0xFFDEF9F0); // 已规划
   static const Color _importantDotColor = Color(0xFFFFFDC4); // 重要日
@@ -763,25 +764,12 @@ class _CalendarPageState extends State<CalendarPage> {
 
   // ============ 返回按钮 ============
   Widget _buildBackButton(VoidCallback onTap) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)],
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          size: 20,
-          color: Color(0xff888888),
-        ),
-        onPressed: onTap,
-      ),
-    );
+    return GlassBackButton(onTap: onTap);
   }
 
-  // ============ 第一块：标题 + 分割条 ============
+  // ============ 第一块：标题 ============
+  // 旧版标题下的鼠尾草长条已移除；其 10px 高度并入留白（16 + 10 + 50 = 76），
+  // 页头总高与下个模块位置保持不变。
   Widget _buildHeader() {
     return Column(
       children: [
@@ -793,28 +781,19 @@ class _CalendarPageState extends State<CalendarPage> {
               alignment: Alignment.centerLeft,
               child: _buildBackButton(() => Navigator.pop(context)),
             ),
-            const Text(
-              "日历",
-              style: TextStyle(
-                fontSize: 30,
-                color: _titleColor,
-                letterSpacing: 2,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 56),
+              child: Text(
+                "日历",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.pageTitle,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Center(
-          child: Container(
-            width: double.infinity,
-            height: 10.0,
-            decoration: BoxDecoration(
-              color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(100.0),
-            ),
-          ),
-        ),
-        const SizedBox(height: 50),
+        const SizedBox(height: 76),
       ],
     );
   }

@@ -135,7 +135,6 @@ void main() {
 
     final header = find.byType(AppPageHeader);
     expect(header, findsOneWidget);
-    expect(tester.widget<AppPageHeader>(header).showDivider, isTrue);
     expect(find.text('我的信件').hitTestable(), findsOneWidget);
 
     final progress = find.byType(LinearProgressIndicator);

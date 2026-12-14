@@ -19,12 +19,15 @@ class LomeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 全 App 中文统一为思源黑体：仅替换字体家族，字号 / 字重 / 颜色不动。
+    final ThemeData baseTheme = ThemeData(
+      primarySwatch: Colors.pink,
+      useMaterial3: true,
+    );
     return MaterialApp(
       title: 'Lome',
-      theme: ThemeData(
-        primarySwatch: Colors.pink,
-        useMaterial3: true,
-        textTheme: GoogleFonts.caveatTextTheme(),
+      theme: baseTheme.copyWith(
+        textTheme: GoogleFonts.notoSansScTextTheme(baseTheme.textTheme),
       ),
       initialRoute: '/splash',
       routes: {

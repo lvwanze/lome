@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import 'package:lome/services/api_service.dart';
+import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_network_image.dart';
+import 'package:lome/widgets/glass_back_button.dart';
 
 class AddRecordPage extends StatefulWidget {
   final DateTime selectedDate;
@@ -316,49 +318,27 @@ class _AddRecordPageState extends State<AddRecordPage> {
                     children: [
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: const [
-                              BoxShadow(color: Colors.black12, blurRadius: 3),
-                            ],
-                          ),
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.arrow_back_ios_new,
-                              size: 20,
-                              color: Color(0xff888888),
-                            ),
-                            onPressed: () => Navigator.pop(context, false),
-                          ),
+                        child: GlassBackButton(
+                          onTap: () => Navigator.pop(context, false),
                         ),
                       ),
-                      const Center(
-                        child: Text(
-                          "记录",
-                          style: TextStyle(
-                            fontSize: 30,
-                            color: Color(0xFFBED5DB),
-                            letterSpacing: 2,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 56),
+                        child: Center(
+                          child: Text(
+                            "记录",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.pageTitle,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                Center(
-                  child: Container(
-                    width: double.infinity,
-                    height: 10.0,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFAFC5AE).withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
+                // 旧版长条分隔移除，10px 并入留白（10 + 24 = 34），内容位置不变。
+                const SizedBox(height: 34),
 
                 // ===== 记录时间（显示选中日期） =====
                 _buildInputCard(

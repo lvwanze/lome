@@ -127,7 +127,10 @@ class _BindSuccessPageState extends State<BindSuccessPage>
                       _fadeUp(
                         start: 0.42,
                         end: 0.72,
-                        child: Text('绑定成功', style: AppTextStyles.heroTitle),
+                        child: Text(
+                          '绑定成功',
+                          style: AppTextStyles.title.copyWith(fontSize: 30),
+                        ),
                       ),
                       const SizedBox(height: AppTextStyles.spacingS),
                       _fadeUp(

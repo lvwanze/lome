@@ -82,7 +82,6 @@ void main() {
 
       final header = find.byType(AppPageHeader);
       expect(header, findsOneWidget);
-      expect(tester.widget<AppPageHeader>(header).showDivider, isTrue);
       expect(find.text('慢信').hitTestable(), findsOneWidget);
       expect(find.text('搭档 的信'), findsOneWidget);
 

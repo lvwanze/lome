@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/glass_back_button.dart';
 
-/// 日历同款页头：圆形返回按钮 + 居中淡蓝大标题 + 鼠尾草分隔条。
-/// 模块主页面统一用它，不再各页复制一份返回+标题代码。
+/// 模块页统一页头：毛玻璃圆形返回按钮 + 居中淡蓝大标题。
+///
+/// 旧版标题下的鼠尾草长条分隔已移除；分隔条及其上下留白的垂直空间并入
+/// 标题后的留白，页头总高与旧版完全一致，页面内容不会整体位移，
+/// 避免各页布局因页头“变长/变短”连锁调整。
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
     required this.title,
     this.onBack,
-    this.showDivider = true,
     this.bottomGap = 24,
   });
 
   final String title;
   final VoidCallback? onBack;
-  final bool showDivider;
   final double bottomGap;
 
   @override
@@ -28,7 +29,7 @@ class AppPageHeader extends StatelessWidget {
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: _BackCircle(
+              child: GlassBackButton(
                 onTap:
                     onBack ??
                     () {
@@ -37,48 +38,22 @@ class AppPageHeader extends StatelessWidget {
                     },
               ),
             ),
-            Text(title, style: AppTextStyles.pageTitle),
+            // 两侧各留 56，给返回按钮让位：标题再长也只会省略，不会叠到按钮上。
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 56),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.pageTitle,
+              ),
+            ),
           ],
         ),
-        if (showDivider) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            height: 10,
-            decoration: BoxDecoration(
-              color: AppColors.sage.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(100),
-            ),
-          ),
-        ],
-        SizedBox(height: bottomGap),
+        // 旧版为 16 间隙 + 10 高分隔条，这里原样折算进留白，总高不变。
+        SizedBox(height: bottomGap + 26),
       ],
-    );
-  }
-}
-
-class _BackCircle extends StatelessWidget {
-  const _BackCircle({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSheet,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)],
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        onPressed: onTap,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          size: 20,
-          color: AppColors.textSecondary,
-        ),
-      ),
     );
   }
 }

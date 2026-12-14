@@ -10,12 +10,15 @@ class GalleryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 与主 App 一致：中文统一为思源黑体，只替换字体家族。
+    final ThemeData baseTheme = ThemeData(
+      primarySwatch: Colors.pink,
+      useMaterial3: true,
+    );
     return MaterialApp(
       title: 'LOME 组件预览',
-      theme: ThemeData(
-        primarySwatch: Colors.pink,
-        useMaterial3: true,
-        textTheme: GoogleFonts.caveatTextTheme(),
+      theme: baseTheme.copyWith(
+        textTheme: GoogleFonts.notoSansScTextTheme(baseTheme.textTheme),
       ),
       home: const AppGalleryPage(),
       debugShowCheckedModeBanner: false,

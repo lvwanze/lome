@@ -23,43 +23,49 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get title => GoogleFonts.notoSans(
+  static TextStyle get title => GoogleFonts.notoSansSc(
     fontSize: 18,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
-  /// 页面大标题（日历页同款：淡蓝、字距 2）
-  static TextStyle get pageTitle => GoogleFonts.notoSans(
+  /// 页面大标题（思源黑体 · 大厂标准无衬线）：白色 + 极轻投影，保证浅色壁纸上可读。
+  static TextStyle get pageTitle => GoogleFonts.notoSansSc(
     fontSize: 30,
-    color: AppColors.sky,
+    fontWeight: FontWeight.w500,
+    color: Colors.white,
     letterSpacing: 2,
+    height: 1.25,
+    shadows: const [
+      Shadow(color: Color(0x26000000), blurRadius: 6, offset: Offset(0, 1)),
+      Shadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1)),
+    ],
   );
 
   /// 弹窗标题（20 / w500 / 暖棕）
-  static TextStyle get dialogTitle => GoogleFonts.notoSans(
+  static TextStyle get dialogTitle => GoogleFonts.notoSansSc(
     fontSize: 20,
     fontWeight: FontWeight.w500,
     color: AppColors.textPrimary,
   );
 
   /// 卡片标题（18 / w500 / 暖棕）
-  static TextStyle get cardTitle => GoogleFonts.notoSans(
+  static TextStyle get cardTitle => GoogleFonts.notoSansSc(
     fontSize: 18,
     fontWeight: FontWeight.w500,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get body => GoogleFonts.notoSans(
+  static TextStyle get body => GoogleFonts.notoSansSc(
     fontSize: 14,
     color: AppColors.textSecondary,
     height: 1.45,
   );
 
   static TextStyle get caption =>
-      GoogleFonts.notoSans(fontSize: 12, color: AppColors.textHint);
+      GoogleFonts.notoSansSc(fontSize: 12, color: AppColors.textHint);
 
-  static TextStyle get navLabel => GoogleFonts.notoSans(
+  static TextStyle get navLabel => GoogleFonts.notoSansSc(
     fontSize: 13,
     fontWeight: FontWeight.w600,
     color: AppColors.textSecondary,
