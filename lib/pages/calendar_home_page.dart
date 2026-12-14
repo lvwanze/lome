@@ -6,6 +6,7 @@ import 'package:lome/pages/add_record_page.dart';
 import 'package:lome/pages/add_plan_page.dart';
 import 'package:lome/pages/weekly_report_page.dart'; // 添加周报页面导入
 import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/glass_back_button.dart';
 
 class CalendarPage extends StatefulWidget {
@@ -230,12 +231,12 @@ class _CalendarPageState extends State<CalendarPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextButton(
+                AppButton(
+                  label: '取消',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.ghost,
+                  expand: true,
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    '取消',
-                    style: TextStyle(color: Color(0xFFB4C8BB)),
-                  ),
                 ),
               ],
             ),
@@ -366,12 +367,12 @@ class _CalendarPageState extends State<CalendarPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextButton(
+                AppButton(
+                  label: '取消',
+                  size: AppButtonSize.medium,
+                  variant: AppButtonVariant.ghost,
+                  expand: true,
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    '取消',
-                    style: TextStyle(color: Color(0xFFB4C8BB)),
-                  ),
                 ),
               ],
             ),
@@ -414,27 +415,20 @@ class _CalendarPageState extends State<CalendarPage> {
               ],
             ),
             actions: [
-              TextButton(
+              AppButton(
+                label: '再想想',
+                size: AppButtonSize.medium,
+                variant: AppButtonVariant.secondary,
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text(
-                  '再想想',
-                  style: TextStyle(fontSize: 16, color: Color(0xFFB4C8BB)),
-                ),
               ),
-              ElevatedButton(
+              AppButton(
+                label: '确定取消',
+                size: AppButtonSize.medium,
+                variant: AppButtonVariant.danger,
                 onPressed: () async {
                   Navigator.pop(ctx);
                   await _deleteImportantDay(dayData);
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFE2E2),
-                  foregroundColor: const Color(0xFF6B5F4F),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text('确定取消'),
               ),
             ],
           ),
@@ -641,14 +635,15 @@ class _CalendarPageState extends State<CalendarPage> {
             ],
           ),
           actions: [
-            TextButton(
+            AppButton(
+              label: '取消',
+              size: AppButtonSize.medium,
+              variant: AppButtonVariant.secondary,
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                '取消',
-                style: TextStyle(fontSize: 16, color: Color(0xFFB4C8BB)),
-              ),
             ),
-            ElevatedButton(
+            AppButton(
+              label: '添加',
+              size: AppButtonSize.medium,
               onPressed: () {
                 final title = titleController.text.trim();
                 if (title.isEmpty) {
@@ -664,15 +659,6 @@ class _CalendarPageState extends State<CalendarPage> {
                 _saveImportantDay(title, selectedDate);
                 Navigator.pop(context, {'name': title, 'date': selectedDate});
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFFDC4),
-                foregroundColor: const Color(0xFF6B5F4F),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: const Text('添加'),
             ),
           ],
           actionsPadding: const EdgeInsets.symmetric(
@@ -732,16 +718,19 @@ class _CalendarPageState extends State<CalendarPage> {
             title: const Text('提示'),
             content: const Text('尚未绑定伴侣，请先完成绑定'),
             actions: [
-              TextButton(
+              AppButton(
+                label: '取消',
+                size: AppButtonSize.medium,
+                variant: AppButtonVariant.secondary,
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
               ),
-              TextButton(
+              AppButton(
+                label: '去绑定',
+                size: AppButtonSize.medium,
                 onPressed: () {
                   Navigator.pop(ctx);
                   // TODO: 跳转到绑定页
                 },
-                child: const Text('去绑定'),
               ),
             ],
           ),

@@ -147,6 +147,7 @@ class AuthService {
       isBound: data['isBound'] ?? false,
       partnerId: data['partnerId'],
       partnerNickname: data['partnerNickname'],
+      bindTime: data['bindTime'],
     );
     await _saveUser(user);
     return user;
@@ -173,6 +174,7 @@ class AuthService {
       isBound: data['isBound'] ?? false,
       partnerId: data['partnerId'],
       partnerNickname: data['partnerNickname'],
+      bindTime: data['bindTime'],
     );
     await _saveUser(user);
     return user;

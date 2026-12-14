@@ -9,6 +9,8 @@ import 'package:lome/pages/settings_page.dart';
 import 'package:lome/pages/calendar_home_page.dart'; // 导入日历页
 import 'package:lome/pages/message_board_page.dart';
 import 'package:lome/pages/slow_message_home_page.dart'; // 导入慢信主页
+import 'package:lome/pages/chat_page.dart'; // 导入聊天页
+import 'package:lome/widgets/app_button.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -36,25 +38,20 @@ class HomePage extends StatefulWidget {
             contentTextStyle: TextStyle(color: Colors.grey[600]),
             actionsAlignment: MainAxisAlignment.center,
             actions: [
-              TextButton(
+              AppButton(
+                label: "取消",
+                size: AppButtonSize.medium,
+                variant: AppButtonVariant.secondary,
                 onPressed: () => Navigator.pop(ctx),
-                child: Text("取消", style: TextStyle(color: Colors.grey[500])),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.pink.shade200,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+              AppButton(
+                label: "退出登录",
+                size: AppButtonSize.medium,
+                variant: AppButtonVariant.danger,
                 onPressed: () {
                   Navigator.pop(ctx);
                   Navigator.pushReplacementNamed(context, '/login');
                 },
-                child: const Text(
-                  "退出登录",
-                  style: TextStyle(color: Colors.white),
-                ),
               ),
             ],
           ),
@@ -118,25 +115,37 @@ class _HomePageState extends State<HomePage> {
         child: SafeArea(
           child: Stack(
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSmallScreen ? 16.0 : 100.0,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        const SizedBox(height: 40),
-                        _buildUserCard(isSmallScreen),
-                        // 页头区鼠尾草长条已移除，留白保持原总高（20 + 10 + 20）。
-                        const SizedBox(height: 50),
-                        _buildCloudButtons(isSmallScreen),
-                      ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isSmallScreen ? 16.0 : 100.0,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Column(
+                              children: [
+                                const SizedBox(height: 40),
+                                _buildUserCard(isSmallScreen),
+                                // 页头区鼠尾草长条已移除，留白保持原总高（20 + 10 + 20）。
+                                const SizedBox(height: 50),
+                                _buildCloudButtons(isSmallScreen),
+                              ],
+                            ),
+                            _buildBottomNavigation(isSmallScreen),
+                          ],
+                        ),
+                      ),
                     ),
-                    _buildBottomNavigation(isSmallScreen),
-                  ],
-                ),
+                  );
+                },
               ),
               _buildChatEntry(isSmallScreen),
             ],
@@ -435,9 +444,10 @@ class _HomePageState extends State<HomePage> {
         onTapCancel: () => setState(() => _chatScale = 1.0),
         onTap: () {
           _onTapWithHaptic(() {
-            ScaffoldMessenger.of(
+            Navigator.push(
               context,
-            ).showSnackBar(const SnackBar(content: Text('💬 聊天功能开发中')));
+              MaterialPageRoute(builder: (_) => const ChatPage()),
+            );
           });
         },
         child: AnimatedScale(

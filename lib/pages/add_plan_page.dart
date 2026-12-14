@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import 'package:lome/services/api_service.dart';
 import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/glass_back_button.dart';
 
@@ -475,64 +476,23 @@ class _AddPlanPageState extends State<AddPlanPage> {
                 ),
                 const SizedBox(height: 32),
 
-                // ===== 保存规划按钮 =====
-                SizedBox(
-                  width: double.infinity,
-                  height: 64,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffC2D8C8),
-                      elevation: 2,
-                      shadowColor: Colors.black12,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(32),
-                      ),
-                    ),
-                    // 修复：原来写的是 _savePlan，实际方法是 _saveRecord
-                    onPressed: _isSaving ? null : _saveRecord,
-                    child:
-                        _isSaving
-                            ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                            : Text(
-                              widget.existingPlan != null ? "保存修改" : "保存规划",
-                              style: const TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                              ),
-                            ),
-                  ),
+                // ===== 保存规划按钮（统一 AppButton 液态玻璃） =====
+                AppButton(
+                  label: widget.existingPlan != null ? "保存修改" : "保存规划",
+                  expand: true,
+                  loading: _isSaving,
+                  onPressed: _isSaving ? null : _saveRecord,
                 ),
 
                 // ===== 取消规划按钮（仅编辑时显示） =====
                 if (widget.existingPlan != null) ...[
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.withValues(alpha: 0.1),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          side: BorderSide(
-                            color: Colors.red.withValues(alpha: 0.3),
-                          ),
-                        ),
-                      ),
-                      onPressed: _isSaving ? null : _deletePlan,
-                      child: const Text(
-                        "取消规划",
-                        style: TextStyle(fontSize: 18, color: Colors.red),
-                      ),
-                    ),
+                  AppButton(
+                    label: "取消规划",
+                    expand: true,
+                    size: AppButtonSize.medium,
+                    variant: AppButtonVariant.danger,
+                    onPressed: _isSaving ? null : _deletePlan,
                   ),
                 ],
 

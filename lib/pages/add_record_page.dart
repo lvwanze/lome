@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import 'package:lome/services/api_service.dart';
 import 'package:lome/styles/app_text_styles.dart';
+import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/glass_back_button.dart';
 
@@ -474,63 +475,23 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 ),
                 const SizedBox(height: 32),
 
-                // ===== 保存记录按钮 =====
-                SizedBox(
-                  width: double.infinity,
-                  height: 64,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffF8D2DC),
-                      elevation: 2,
-                      shadowColor: Colors.black12,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(32),
-                      ),
-                    ),
-                    onPressed: _isSaving ? null : _saveRecord, // 修复：对齐方法名
-                    child:
-                        _isSaving
-                            ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                            : Text(
-                              widget.existingRecord != null ? "保存修改" : "保存记录",
-                              style: const TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                              ),
-                            ),
-                  ),
+                // ===== 保存记录按钮（统一 AppButton 液态玻璃） =====
+                AppButton(
+                  label: widget.existingRecord != null ? "保存修改" : "保存记录",
+                  expand: true,
+                  loading: _isSaving,
+                  onPressed: _isSaving ? null : _saveRecord,
                 ),
 
                 // ===== 取消记录按钮（仅编辑时显示） =====
                 if (widget.existingRecord != null) ...[
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.withValues(alpha: 0.1),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          side: BorderSide(
-                            color: Colors.red.withValues(alpha: 0.3),
-                          ),
-                        ),
-                      ),
-                      onPressed: _isSaving ? null : _deleteRecord,
-                      child: const Text(
-                        "取消记录",
-                        style: TextStyle(fontSize: 18, color: Colors.red),
-                      ),
-                    ),
+                  AppButton(
+                    label: "取消记录",
+                    expand: true,
+                    size: AppButtonSize.medium,
+                    variant: AppButtonVariant.danger,
+                    onPressed: _isSaving ? null : _deleteRecord,
                   ),
                 ],
 

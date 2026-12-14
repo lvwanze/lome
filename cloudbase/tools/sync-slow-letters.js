@@ -10,8 +10,10 @@ const endpoints = {
 };
 const sources = ['slow_letter_core.js', 'slow_letter_crypto.js', 'slow_letter_store.js', 'relationship_core.js', 'slow_letter_runtime.js'];
 let mismatches = 0;
+// 行尾归一化后再比较，避免 Windows 检出(CRLF) 与 Linux CI(LF) 互相误报
+const normalize = (s) => s.replace(/\r\n/g, '\n');
 function sync(destination, value) {
-  if (fs.existsSync(destination) && fs.readFileSync(destination, 'utf8') === value) return;
+  if (fs.existsSync(destination) && normalize(fs.readFileSync(destination, 'utf8')) === normalize(value)) return;
   mismatches++;
   if (process.argv.includes('--check')) console.log(`不同步：${path.relative(root, destination)}`);
   else fs.writeFileSync(destination, value);
