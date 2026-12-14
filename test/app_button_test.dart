@@ -55,4 +55,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InkWell), findsOneWidget);
   });
+
+  testWidgets('AppButton：bottomNavigationBar 等有界松约束下保持固定高度', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: AppButton(
+            label: '发布留言',
+            size: AppButtonSize.medium,
+            expand: true,
+            onPressed: () {},
+          ),
+        ),
+      ),
+    );
+
+    // 回归：GlassSurface 内部的 Center 曾在有界松约束下撑满整屏，
+    // 导致留言编辑页底栏按钮盖住正文。
+    expect(tester.getSize(find.byType(AppButton)).height, 44);
+  });
 }

@@ -29,7 +29,7 @@ class AppGalleryPage extends StatelessWidget {
         children: [
           _section('按钮 · 样式（AppButton · 液态玻璃）', [
             Text(
-              '全库统一皮肤：低透明度婴儿蓝玻璃 + MD 水波纹。按住会挤压、跟手倾斜，'
+              '全库统一皮肤：极淡婴儿蓝玻璃 + MD 水波纹。按住会挤压、跟手倾斜，'
               '松手果冻回弹；玻璃要放在彩色背板上才看得出模糊与高光。',
               style: AppTextStyles.caption,
             ),

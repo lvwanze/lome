@@ -11,7 +11,7 @@ enum AppButtonSize { large, medium, small }
 
 /// 全 App 唯一按钮组件。新页面禁止再用 ElevatedButton / GestureDetector 自造按钮。
 ///
-/// 视觉与手感：低透明度婴儿蓝液态玻璃（真 BackdropFilter 模糊 + 高光边），
+/// 视觉与手感：极淡婴儿蓝液态玻璃（真 BackdropFilter 模糊 + 高光边），
 /// 按压叠加 MD 水波纹，并带液态玻璃式「按住挤压 / 跟手倾斜 / 松手果冻回弹」。
 class AppButton extends StatefulWidget {
   const AppButton({
@@ -69,8 +69,8 @@ class _AppButtonState extends State<AppButton> {
     AppButtonSize.small => 16,
   };
 
-  /// 按钮底色浓度：全变体统一 30% 婴儿蓝（ghost 也保留同一底色）。
-  static const double _tintAlpha = 0.30;
+  /// 按钮底色浓度：全变体统一 20% 婴儿蓝（ghost 也保留同一底色）。
+  static const double _tintAlpha = 0.20;
 
   Color get _foreground => switch (widget.variant) {
     AppButtonVariant.primary => AppColors.textPrimary,
@@ -82,7 +82,7 @@ class _AppButtonState extends State<AppButton> {
   Color get _splashColor =>
       widget.variant == AppButtonVariant.danger
           ? AppColors.error.withValues(alpha: 0.20)
-          : AppColors.babyBlue.withValues(alpha: 0.55);
+          : AppColors.babyBlue.withValues(alpha: 0.45);
 
   @override
   Widget build(BuildContext context) {
@@ -106,60 +106,66 @@ class _AppButtonState extends State<AppButton> {
   }
 
   /// 玻璃皮肤：颜色透明度随按压降低（按住越久越通透），水波纹在玻璃层内。
+  ///
+  /// 外层固定 [SizedBox] 高度：GlassSurface 内部的 Center 在「有界但松散」的
+  /// 约束下（如 Scaffold.bottomNavigationBar）会撑满可用的最大高度，导致按钮
+  /// 铺满整屏、正文被挤没；这里先给按钮一个确定高度，任何父级都不会再拉伸它。
   Widget _buildGlass(BuildContext context, double progress) {
     final double active = progress.clamp(0.0, 1.0);
-    return GlassSurface(
-      borderRadius: 999,
-      blur: 18,
-      saturation: 1.2,
-      veilOpacity: 0.13 - 0.09 * active,
-      tint: AppColors.babyBlue.withValues(
-        alpha: (_tintAlpha - 0.08 * active).clamp(0.0, 1.0),
-      ),
-      contentPadding: EdgeInsets.zero,
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
+    return SizedBox(
+      height: _height,
+      child: GlassSurface(
+        borderRadius: 999,
+        blur: 18,
+        saturation: 1.2,
+        veilOpacity: 0.13 - 0.09 * active,
+        tint: AppColors.babyBlue.withValues(
+          alpha: (_tintAlpha - 0.08 * active).clamp(0.0, 1.0),
+        ),
+        contentPadding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(999),
-          splashColor: _splashColor,
-          highlightColor: Colors.white.withValues(alpha: 0.12),
-          onTap: _enabled ? widget.onPressed : null,
-          child: Container(
-            height: _height,
-            width: widget.expand ? double.infinity : null,
-            padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
-            child: Center(
-              widthFactor: widget.expand ? null : 1,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.loading)
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: _foreground,
-                      ),
-                    )
-                  else if (widget.icon != null)
-                    Icon(widget.icon, size: _iconSize, color: _foreground),
-                  if (widget.loading || widget.icon != null)
-                    const SizedBox(width: AppTextStyles.spacingS),
-                  Flexible(
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(
-                        color: _foreground,
-                        fontSize: _fontSize,
-                        fontWeight: FontWeight.w500,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            splashColor: _splashColor,
+            highlightColor: Colors.white.withValues(alpha: 0.12),
+            onTap: _enabled ? widget.onPressed : null,
+            child: Container(
+              width: widget.expand ? double.infinity : null,
+              padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
+              child: Center(
+                widthFactor: widget.expand ? null : 1,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.loading)
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _foreground,
+                        ),
+                      )
+                    else if (widget.icon != null)
+                      Icon(widget.icon, size: _iconSize, color: _foreground),
+                    if (widget.loading || widget.icon != null)
+                      const SizedBox(width: AppTextStyles.spacingS),
+                    Flexible(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.body.copyWith(
+                          color: _foreground,
+                          fontSize: _fontSize,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
