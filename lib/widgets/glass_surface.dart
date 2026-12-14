@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 /// React Bits「GlassSurface」的 Flutter 移植版。
@@ -142,33 +143,43 @@ class GlassSurface extends StatelessWidget {
     }
 
     // 官方 fallback 分支投影：0 4px 16px / 0 8px 24px / 0 16px 56px, rgba(17,17,26,.06)
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F11111A),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Color(0x0F11111A),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Color(0x0F11111A),
-            blurRadius: 56,
-            offset: Offset(0, 16),
-          ),
-        ],
+    // RepaintBoundary：玻璃分层（多层模糊描边 + 渐变 shader）静态缓存为图层，
+    // 列表滚动时只移动图层不再逐帧重绘，避免滚动掉帧。
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(borderRadius),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F11111A),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
+            BoxShadow(
+              color: Color(0x0F11111A),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Color(0x0F11111A),
+              blurRadius: 56,
+              offset: Offset(0, 16),
+            ),
+          ],
+        ),
+        child: surface,
       ),
-      child: surface,
     );
   }
 
   /// 背板处理：blur → saturate × 1.4 → brightness(1.04)，顺序与 CSS 过滤链一致。
+  ///
+  /// Web 例外：CanvasKit 上每个 BackdropFilter 都要每帧重新读屏并做高斯模糊，
+  /// 页面上按钮一多帧率会断崖式下跌。按钮尺寸小、背后多是柔和壁纸，模糊本身
+  /// 几乎看不出来，因此 Web 端跳过背板模糊，只保留 veil / tint / 高光分层，
+  /// 观感基本一致但不再拖帧。移动端（Impeller/Skia）仍使用真模糊。
   Widget _buildBackdrop() {
+    if (kIsWeb) return const SizedBox.expand();
     return BackdropFilter(
       filter: ui.ImageFilter.compose(
         outer: ColorFilter.matrix(_toneMatrix(saturation)),
