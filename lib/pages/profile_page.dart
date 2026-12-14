@@ -83,11 +83,17 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  /// 已绑定但没有本地日期（历史数据、或对方那端先完成绑定）时，
-  /// 以当前时间补记，保证日历 / 周报的「在一起第 N 天」不再归零。
-  /// 服务端 bindTime 字段上线后（见契约变更提案）这里改为读接口值。
+  /// 绑定日期以服务端 bindTime 为准（关系记录 createTime，真实绑定时刻），
+  /// 拿到后覆盖本地缓存——避免换设备/清缓存后把「登录日期」当成绑定日期。
+  /// 服务端暂未提供（老数据）时才沿用本地；本地也没有才以当前时间补记。
   Future<DateTime?> _resolveBindDate(User user, SharedPreferences prefs) async {
     if (!user.isBound) return null;
+    final serverRaw = user.bindTime;
+    if (serverRaw != null && serverRaw.isNotEmpty) {
+      await prefs.setString(_kBindDate, serverRaw);
+      await prefs.setString(_kPartnerName, user.partnerNickname ?? 'TA');
+      return DateTime.tryParse(serverRaw);
+    }
     var raw = prefs.getString(_kBindDate);
     if (raw == null) {
       raw = DateTime.now().toIso8601String();
