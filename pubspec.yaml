@@ -17,6 +17,10 @@ dependencies:
   flutter_dotenv: ^5.1.0
   image_picker: ^1.1.0
   flutter_secure_storage: ^10.3.4
+  # 固定 0.14.1：0.14.2+ 的 rive_native 用到了 Flutter 3.35+ 的 SemanticsRole，
+  # 当前项目使用 Flutter 3.29，升级 Flutter 前不要放开此版本。
+  rive: 0.14.1
+  flutter_svg: ^2.2.2
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +31,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/rive/
+    - assets/scene/home/
+    - assets/characters/

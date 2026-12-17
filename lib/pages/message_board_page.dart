@@ -13,6 +13,7 @@ import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class MessageBoardPage extends StatefulWidget {
   const MessageBoardPage({super.key});
@@ -347,6 +348,7 @@ class _MessageBoardPageState extends State<MessageBoardPage>
           size: AppButtonSize.medium,
           expand: true,
           variant: selected ? AppButtonVariant.primary : AppButtonVariant.ghost,
+          foregroundColor: Colors.white,
           onPressed: () => _switchTab(tab),
         ),
       ),
@@ -549,15 +551,12 @@ class _MessageBoardPageState extends State<MessageBoardPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: AppColors.homeNight,
+      body: Stack(
+        children: [
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
+          SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTextStyles.spacingM,
@@ -585,6 +584,7 @@ class _MessageBoardPageState extends State<MessageBoardPage>
                         icon: Icons.auto_graph,
                         size: AppButtonSize.small,
                         variant: AppButtonVariant.secondary,
+                        foregroundColor: Colors.white,
                         onPressed:
                             () => setState(
                               () => _showWeeklySummary = !_showWeeklySummary,
@@ -597,6 +597,7 @@ class _MessageBoardPageState extends State<MessageBoardPage>
                         label: '写留言',
                         icon: Icons.add,
                         size: AppButtonSize.small,
+                        foregroundColor: Colors.white,
                         onPressed: _navigateToEditor,
                       ),
                     ),
@@ -622,7 +623,8 @@ class _MessageBoardPageState extends State<MessageBoardPage>
               ],
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

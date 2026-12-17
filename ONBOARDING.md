@@ -98,7 +98,7 @@ python -m http.server 8766 --directory build/app_web
 这次优化后，写代码守三条：
 
 1. **Web 端玻璃不用实时 BackdropFilter**（每帧读背景，玻璃按钮一多就掉帧），统一用 `lib/widgets/glass_surface.dart` 的静态霜面方案；移动端原生仍保留真模糊，同一套代码不用写分支。
-2. **按钮样式只改 `AppButton`**：底色已统一为 20% 婴儿蓝玻璃；按钮现在固定高度，放进 `Scaffold.bottomNavigationBar` 也不会撑满整屏（有回归测试守着）。
+2. **按钮样式只改 `AppButton`**：底色已统一为 85% 婴儿蓝细磨砂玻璃，按压/拖拽形变与果冻回弹为加强档；返回键白边收细收柔（`rimWidth`/`rimStrength`）；按钮现在固定高度，放进 `Scaffold.bottomNavigationBar` 也不会撑满整屏（有回归测试守着）。
 3. **所有 web 命令都带 `--no-web-resources-cdn`**（run / build 都要），否则国内网络白屏。
 
 

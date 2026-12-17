@@ -8,6 +8,7 @@ import 'package:lome/pages/weekly_report_page.dart'; // 添加周报页面导入
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/glass_back_button.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -753,7 +754,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
   // ============ 返回按钮 ============
   Widget _buildBackButton(VoidCallback onTap) {
-    return GlassBackButton(onTap: onTap);
+    return GlassBackButton(iconColor: Colors.white, onTap: onTap);
   }
 
   // ============ 第一块：标题 ============
@@ -1241,12 +1242,8 @@ class _CalendarPageState extends State<CalendarPage> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          Image.asset(
-            'assets/images/calendar.png',
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
-          ),
+          // 背景：与主页场景共用的夜色背景层（深夜空底 + 星星 + 山体 + 小岛 + 松树）。
+          const HomeSceneBackground(),
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16),

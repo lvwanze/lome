@@ -14,18 +14,23 @@ class AppStateView extends StatelessWidget {
     this.icon,
     this.onRetry,
     this.retryText = '重试',
+    this.onDark = false,
   });
 
-  const AppStateView.loading({super.key, this.message})
+  const AppStateView.loading({super.key, this.message, this.onDark = false})
     : type = AppStateType.loading,
       icon = null,
       onRetry = null,
       retryText = '重试';
 
-  const AppStateView.empty({super.key, this.message, this.icon})
-    : type = AppStateType.empty,
-      onRetry = null,
-      retryText = '重试';
+  const AppStateView.empty({
+    super.key,
+    this.message,
+    this.icon,
+    this.onDark = false,
+  }) : type = AppStateType.empty,
+       onRetry = null,
+       retryText = '重试';
 
   const AppStateView.error({
     super.key,
@@ -33,6 +38,7 @@ class AppStateView extends StatelessWidget {
     this.icon,
     this.onRetry,
     this.retryText = '重试',
+    this.onDark = false,
   }) : type = AppStateType.error;
 
   final AppStateType type;
@@ -40,6 +46,14 @@ class AppStateView extends StatelessWidget {
   final IconData? icon;
   final VoidCallback? onRetry;
   final String retryText;
+
+  /// 直接铺在深夜色主页背景上（而非白色卡片内）时置 true：
+  /// 文案与重试按钮改用白色前景，避免灰字压深蓝底看不清。
+  final bool onDark;
+
+  TextStyle get _messageStyle => onDark
+      ? AppTextStyles.body.copyWith(color: Colors.white.withValues(alpha: 0.92))
+      : AppTextStyles.body;
 
   String get _effectiveMessage =>
       message ??
@@ -70,7 +84,7 @@ class AppStateView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(_effectiveMessage, style: AppTextStyles.body),
+              Text(_effectiveMessage, style: _messageStyle),
             ],
           ),
         ),
@@ -100,7 +114,7 @@ class AppStateView extends StatelessWidget {
             Text(
               _effectiveMessage,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body,
+              style: _messageStyle,
             ),
             if (isError && onRetry != null) ...[
               const SizedBox(height: 20),
@@ -108,6 +122,7 @@ class AppStateView extends StatelessWidget {
                 label: retryText,
                 variant: AppButtonVariant.secondary,
                 size: AppButtonSize.medium,
+                foregroundColor: onDark ? Colors.white : null,
                 onPressed: onRetry,
               ),
             ],

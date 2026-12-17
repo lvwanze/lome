@@ -57,4 +57,13 @@ class AppMotion {
         stiffness: 240,
         ratio: 0.55,
       );
+
+  /// 主按钮果冻弹簧：阻尼比 0.45，松手过冲更明显、回弹更「弹」。
+  /// 只给 AppButton 用；返回键等低频玻璃件仍用 [pressSpringGlass]。
+  static final SpringDescription pressSpringJelly =
+      SpringDescription.withDampingRatio(
+        mass: 1.0,
+        stiffness: 210,
+        ratio: 0.45,
+      );
 }

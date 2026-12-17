@@ -6,6 +6,7 @@ import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/glass_back_button.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class AddPlanPage extends StatefulWidget {
   final DateTime selectedDate;
@@ -298,14 +299,11 @@ class _AddPlanPageState extends State<AddPlanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage("assets/images/calendar_plan_bg.png"),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
+      body: Stack(
+        children: [
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
+          SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Column(
@@ -319,6 +317,7 @@ class _AddPlanPageState extends State<AddPlanPage> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: GlassBackButton(
+                          iconColor: Colors.white,
                           onTap: () => Navigator.pop(context, false),
                         ),
                       ),
@@ -355,12 +354,12 @@ class _AddPlanPageState extends State<AddPlanPage> {
                       _formatDate(widget.selectedDate),
                       style: const TextStyle(
                         fontSize: 17,
-                        color: Color(0xffC9C0C6),
+                        color: Color(0xff887882),
                       ),
                     ),
                     trailing: const Icon(
                       Icons.keyboard_arrow_right,
-                      color: Color(0xffC9C0C6),
+                      color: Color(0xff948892),
                       size: 24,
                     ),
                     onTap: () {
@@ -387,7 +386,7 @@ class _AddPlanPageState extends State<AddPlanPage> {
                       hintText: "和TA一起做什么（可留空）",
                       hintStyle: TextStyle(
                         fontSize: 17,
-                        color: Color(0xffC9C0C6),
+                        color: Color(0xff948892),
                       ),
                     ),
                   ),
@@ -415,7 +414,7 @@ class _AddPlanPageState extends State<AddPlanPage> {
                           hintText: "写下计划细节……（可留空）",
                           hintStyle: TextStyle(
                             fontSize: 17,
-                            color: Color(0xffC9C0C6),
+                            color: Color(0xff948892),
                           ),
                         ),
                       ),
@@ -512,7 +511,8 @@ class _AddPlanPageState extends State<AddPlanPage> {
               ],
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

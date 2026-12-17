@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lome/pages/home_page.dart';
+import 'package:lome/pages/home_scene_page.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
@@ -91,7 +91,7 @@ class _BindSuccessPageState extends State<BindSuccessPage>
     if (_isLeaving) return;
     setState(() => _isLeaving = true);
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomePage()),
+      MaterialPageRoute(builder: (_) => const HomeScenePage()),
       (route) => false,
     );
   }

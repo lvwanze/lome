@@ -14,6 +14,7 @@ import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 import 'package:lome/widgets/usage_guide_sheet.dart';
 
 class SlowMessageHomePage extends StatefulWidget {
@@ -190,12 +191,12 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
     final latest = LetterStore.latestReceived(_letters);
 
     return Scaffold(
-      backgroundColor: AppColors.sage,
+      backgroundColor: AppColors.homeNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/slow_message_bg.png', fit: BoxFit.cover),
-          Container(color: AppColors.surface.withValues(alpha: 0.06)),
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -225,10 +226,14 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                             AppStateView.error(
                               message: '慢信加载失败，请重试',
                               onRetry: _loadLetters,
+                              onDark: true,
                             ),
                           ],
                           if (!_loadFailed && !_hasLoadedLetters)
-                            const AppStateView.loading(message: '正在加载慢信…'),
+                            const AppStateView.loading(
+                              message: '正在加载慢信…',
+                              onDark: true,
+                            ),
                           if (_hasLoadedLetters) ...[
                             const SizedBox(height: 14),
                             _buildGroupCard(

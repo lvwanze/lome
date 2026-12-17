@@ -13,6 +13,7 @@ import 'package:lome/widgets/app_dialog.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class MessageDetailPage extends StatefulWidget {
   const MessageDetailPage({
@@ -419,8 +420,12 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
             style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: '写下你的回应…',
-              hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
-              counterStyle: AppTextStyles.caption,
+              hintStyle: AppTextStyles.body.copyWith(
+                color: const Color(0xff948892),
+              ),
+              counterStyle: AppTextStyles.caption.copyWith(
+                color: const Color(0xff887882),
+              ),
             ),
           ),
           const SizedBox(height: AppTextStyles.spacingS),
@@ -502,15 +507,12 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: SafeArea(
+        backgroundColor: AppColors.homeNight,
+        body: Stack(
+          children: [
+            // 背景：与主页场景共用的夜色背景层。
+            const HomeSceneBackground(),
+            SafeArea(
             child: ListView(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTextStyles.spacingM,
@@ -524,9 +526,16 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                   },
                 ),
                 if (_loading)
-                  const AppStateView.loading(message: '正在打开留言…')
+                  const AppStateView.loading(
+                    message: '正在打开留言…',
+                    onDark: true,
+                  )
                 else if (_loadError != null)
-                  AppStateView.error(message: _loadError, onRetry: _loadMessage)
+                  AppStateView.error(
+                    message: _loadError,
+                    onRetry: _loadMessage,
+                    onDark: true,
+                  )
                 else ...[
                   IgnorePointer(ignoring: _busy, child: _buildMessageCard()),
                   if (_message.hasReply && _message.replyContent != null) ...[
@@ -540,6 +549,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
               ],
             ),
           ),
+        ],
         ),
       ),
     );

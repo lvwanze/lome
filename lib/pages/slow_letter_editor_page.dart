@@ -19,6 +19,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_page_header.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/home_scene_background.dart';
 
 class SlowLetterEditorPage extends StatefulWidget {
   const SlowLetterEditorPage({super.key});
@@ -932,25 +933,12 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     final pageHorizontalPadding = screenWidth < 400 ? 20.0 : 32.0;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.homeNight,
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // 背景图片。
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/image 9.png',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return const ColoredBox(color: AppColors.background);
-              },
-            ),
-          ),
-
-          // 背景浅色遮罩，让主面板更突出。
-          Positioned.fill(
-            child: ColoredBox(color: AppColors.surface.withValues(alpha: 0.08)),
-          ),
+          // 背景：与主页场景共用的夜色背景层。
+          const Positioned.fill(child: HomeSceneBackground()),
 
           SafeArea(
             child: Column(

@@ -6,6 +6,7 @@ import 'package:lome/services/auth_service.dart';
 import 'package:lome/services/chat_service.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/widgets/glass_back_button.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 /// 简单文本聊天页：复用夏季壁纸背景 + 白色半透明卡片风格（与慢信/留言板一致）
 class ChatPage extends StatefulWidget {
@@ -254,14 +255,12 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFE8EBD8),
+      backgroundColor: AppColors.homeNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/summer_wallpaper_mobile.JPG',
-            fit: BoxFit.cover,
-          ),
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
           SafeArea(
             child: Column(
               children: [
@@ -295,6 +294,7 @@ class _ChatPageState extends State<ChatPage> {
       child: Row(
         children: [
           GlassBackButton(
+            iconColor: Colors.white,
             onTap: () {
               HapticFeedback.lightImpact();
               Navigator.pop(context);
@@ -310,7 +310,7 @@ class _ChatPageState extends State<ChatPage> {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: _softText,
+                    color: Colors.white,
                   ),
                 ),
                 Text(
