@@ -15,6 +15,7 @@ import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/envelope_template.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class MyLettersPage extends StatefulWidget {
   const MyLettersPage({super.key, this.receivedOnly = false});
@@ -142,11 +143,12 @@ class _MyLettersPageState extends State<MyLettersPage> {
     final horizontalPadding = width < 600 ? 20.0 : 120.0;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.homeNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/image 9.png', fit: BoxFit.cover),
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
           SafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: horizontalPadding),

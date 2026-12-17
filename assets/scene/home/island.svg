@@ -1,0 +1,6 @@
+<svg width="1299" height="1173" viewBox="0 0 1299 1173" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="-628" y="310" width="2428" height="1963" fill="#DBC8BF"/>
+<ellipse cx="613.5" cy="521" rx="888.5" ry="521" fill="white"/>
+<!-- 原稿的 mask 内描边改为内缩椭圆描边（flutter_svg 不支持 mask）：覆盖白岛边缘向内约 10px -->
+<ellipse cx="613.5" cy="521" rx="883.5" ry="516" stroke="#AFC5AE" stroke-opacity="0.3" stroke-width="10"/>
+</svg>

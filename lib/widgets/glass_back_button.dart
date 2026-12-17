@@ -47,6 +47,10 @@ class GlassBackButton extends StatelessWidget {
               saturation: 1,
               veilOpacity: 0.09 - 0.075 * active,
               tint: AppColors.babyBlue.withValues(alpha: 0.30 - 0.15 * active),
+              // 小圆件白边收细收柔：3px 白锁边在 48px 圆上太生硬。
+              rimWidth: 1.5,
+              rimStrength: 0.45,
+              grain: 0.05,
               contentPadding: EdgeInsets.zero,
               child: Icon(
                 Icons.arrow_back_ios_new,

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const jwt = require('jsonwebtoken');
-const { connect, detailOf, variablesOf, DOMAIN, ROUTES } = require('./slow-letter-cloud');
+const { connect, detailOf, variablesOf, resolveDomain, ROUTES } = require('./slow-letter-cloud');
 // 使用标准 1x1 PNG；测试填充 tEXt 块用于验证 2 MiB 上限的真实网关收发。
 const SMALL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN60AAAAASUVORK5CYII=', 'base64');
 function largePng() {
@@ -17,6 +17,8 @@ function largePng() {
 
 async function main(envId) {
   const client = await connect(envId);
+  const domain = await resolveDomain(client, envId);
+  const letterRoutes = Object.fromEntries(Object.entries(ROUTES).filter(([name]) => name.startsWith('letter')));
   const prefix = `slow_test_${randomBytes(8).toString('hex')}`;
   const users = ['a', 'b', 'c', 'd'].map((suffix) => `${prefix}_${suffix}`);
   const letters = [], relationships = new Set(), attachments = [], codes = [];
@@ -24,7 +26,7 @@ async function main(envId) {
   const check = (value, label) => { assert.ok(value, label); assertions++; console.log(`通过：${label}`); };
   const write = (collectionName, action, options) => client.call('writeNoSqlDatabaseContent', { action, collectionName, ...options });
   async function http(route, method, token, body, binary = false) {
-    const result = await fetch(`https://${DOMAIN}${route}`, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': binary ? 'image/png' : 'application/json' } : {}) }, ...(body ? { body: binary ? body : JSON.stringify(body) } : {}), signal: AbortSignal.timeout(45000) });
+    const result = await fetch(`https://${domain}${route}`, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': binary ? 'image/png' : 'application/json' } : {}) }, ...(body ? { body: binary ? body : JSON.stringify(body) } : {}), signal: AbortSignal.timeout(45000) });
     if (result.headers.get('content-type')?.startsWith('image/')) return { image: Buffer.from(await result.arrayBuffer()), cacheControl: result.headers.get('cache-control') };
     const raw = await result.text();
     let parsed;
@@ -40,11 +42,11 @@ async function main(envId) {
     const login = detailOf(await client.call('queryFunctions', { action: 'getFunctionDetail', functionName: 'login', revealEnvValues: true }));
     const secret = variablesOf(login).JWT_SECRET;
     const tokens = users.map((userId) => jwt.sign({ userId }, secret, { expiresIn: '20m' }));
-    for (const [name, route] of Object.entries(ROUTES)) {
+    for (const [name, route] of Object.entries(letterRoutes)) {
       const method = ['letterSend', 'letterContent', 'letterRead', 'letterAttachmentUpload'].includes(name) ? 'POST' : 'GET';
       await expect(route, method, null, method === 'POST' ? {} : undefined, 4001);
     }
-    check(true, '8 条 HTTP 路由全部可达且拒绝未登录请求');
+    check(true, `${Object.keys(letterRoutes).length} 条慢信 HTTP 路由全部可达且拒绝未登录请求`);
     await write('users', 'insert', { documents: users.map((userId, index) => ({ _id: userId, nickname: `慢信联调${index}`, isBound: true, partnerId: users[index ^ 1], createTime: Date.now(), testRunId: prefix })) });
     const a = await expect(ROUTES.letterOverview, 'GET', tokens[0]); relationships.add(a.relationshipId);
     const b = await expect(ROUTES.letterOverview, 'GET', tokens[1]);

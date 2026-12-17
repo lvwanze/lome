@@ -13,6 +13,7 @@ import 'package:lome/widgets/app_dialog.dart';
 import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class NewMessagePage extends StatefulWidget {
   final Map<String, dynamic>? existingMessage;
@@ -311,7 +312,7 @@ class _NewMessagePageState extends State<NewMessagePage> {
         if (!didPop) _requestExit();
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.homeNight,
         extendBody: keyboardInset == 0,
         bottomNavigationBar: Padding(
           padding: EdgeInsets.only(bottom: keyboardInset),
@@ -331,14 +332,11 @@ class _NewMessagePageState extends State<NewMessagePage> {
             ),
           ),
         ),
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: SafeArea(
+        body: Stack(
+          children: [
+            // 背景：与主页场景共用的夜色背景层。
+            const HomeSceneBackground(),
+            SafeArea(
             child: ListView(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTextStyles.spacingM,
@@ -362,10 +360,12 @@ class _NewMessagePageState extends State<NewMessagePage> {
                     decoration: InputDecoration(
                       hintText: '想说的话…',
                       hintStyle: AppTextStyles.body.copyWith(
-                        color: AppColors.textHint,
+                        color: const Color(0xff948892),
                       ),
                       border: InputBorder.none,
-                      counterStyle: AppTextStyles.caption,
+                      counterStyle: AppTextStyles.caption.copyWith(
+                        color: const Color(0xff887882),
+                      ),
                     ),
                   ),
                 ),
@@ -377,6 +377,7 @@ class _NewMessagePageState extends State<NewMessagePage> {
               ],
             ),
           ),
+          ],
         ),
       ),
     );

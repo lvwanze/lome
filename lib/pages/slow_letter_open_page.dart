@@ -6,6 +6,7 @@ import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 import '../services/slow_letter_api.dart';
 
@@ -192,11 +193,12 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.homeNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/letter_bg.png', fit: BoxFit.cover),
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
           Column(
             children: [
               SafeArea(

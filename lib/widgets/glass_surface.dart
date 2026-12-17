@@ -48,6 +48,9 @@ class GlassSurface extends StatelessWidget {
     this.refraction = true,
     this.tint,
     this.veilOpacity,
+    this.grain = 0,
+    this.rimWidth = 3,
+    this.rimStrength = 1,
     this.contentPadding = const EdgeInsets.all(8),
     this.child,
   });
@@ -105,6 +108,17 @@ class GlassSurface extends StatelessWidget {
   /// （Apple 液态玻璃按住越久越通透）。
   final double? veilOpacity;
 
+  /// 磨砂颗粒强度（0–1，0 关闭）。在霜层上叠一层静态细噪点，
+  /// 让着色玻璃读出「磨砂」而非纯色塑料；绘制一次即被 RepaintBoundary 缓存。
+  final double grain;
+
+  /// 白色锁边（rim）描边宽度（px），默认 3；小尺寸玻璃件调细避免生硬白圈。
+  final double rimWidth;
+
+  /// 白色锁边 / 内白晕 / 发丝高光的整体强度（0–1），默认 1；
+  /// 调低可让白边与白阴影更柔、更细，不改变玻璃底色。
+  final double rimStrength;
+
   /// 内容内边距（官方 `__content` 为 0.5rem = 8）。
   final EdgeInsetsGeometry contentPadding;
 
@@ -127,7 +141,12 @@ class GlassSurface extends StatelessWidget {
           if (tint != null) Positioned.fill(child: ColoredBox(color: tint!)),
           Positioned.fill(
             child: CustomPaint(
-              painter: _GlassLayersPainter(radius: borderRadius),
+              painter: _GlassLayersPainter(
+                radius: borderRadius,
+                grain: grain,
+                rimWidth: rimWidth,
+                rimStrength: rimStrength,
+              ),
             ),
           ),
           Padding(
@@ -216,9 +235,21 @@ class GlassSurface extends StatelessWidget {
 
 /// 玻璃分层绘制：内阴影 → 发丝高光 → sheen → rim。
 class _GlassLayersPainter extends CustomPainter {
-  const _GlassLayersPainter({required this.radius});
+  const _GlassLayersPainter({
+    required this.radius,
+    this.grain = 0,
+    this.rimWidth = 3,
+    this.rimStrength = 1,
+  });
 
   final double radius;
+  final double grain;
+  final double rimWidth;
+  final double rimStrength;
+
+  /// 白色分层按强度缩放，供小尺寸玻璃件柔化白边 / 白阴影。
+  Color _white(double alpha) =>
+      Colors.white.withValues(alpha: (alpha * rimStrength).clamp(0.0, 1.0));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -226,14 +257,14 @@ class _GlassLayersPainter extends CustomPainter {
     final Rect rect = Offset.zero & size;
     final RRect rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
 
-    // box-shadow: 0 0 12px 3px white/28 inset —— 内侧白色柔光
+    // box-shadow: 0 0 12px 3px white/28 inset —— 内侧白色柔光（柔化版）
     canvas.drawRRect(
       rrect.deflate(3),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6
-        ..color = const Color(0x47FFFFFF)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        ..color = _white(0.28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
 
     // box-shadow: 0 0 2px 1px black/12 inset —— 边缘细暗环
@@ -246,17 +277,32 @@ class _GlassLayersPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1),
     );
 
+    // 磨砂颗粒：固定种子的极细噪点（白 / 深灰交替），密而淡，
+    // 读出细腻磨砂纸感而不是可见斑点；静态绘制一次即被缓存。
+    if (grain > 0) {
+      final math.Random rnd = math.Random(0x5EED);
+      final int count = (size.width * size.height / 6).round().clamp(0, 1600);
+      final Paint speck = Paint();
+      for (int i = 0; i < count; i++) {
+        final double x = rnd.nextDouble() * size.width;
+        final double y = rnd.nextDouble() * size.height;
+        speck.color = (rnd.nextBool() ? Colors.white : const Color(0xFF20242E))
+            .withValues(alpha: grain * (0.3 + 0.7 * rnd.nextDouble()));
+        canvas.drawCircle(Offset(x, y), 0.25 + rnd.nextDouble() * 0.35, speck);
+      }
+    }
+
     // box-shadow: inset 0 1px white/85 + inset 0 -1px white/35 —— 上下发丝高光
     canvas.drawRRect(
       rrect.deflate(0.5),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xD9FFFFFF), Color(0x00FFFFFF), Color(0x59FFFFFF)],
-          stops: [0.0, 0.5, 1.0],
+          colors: [_white(0.85), _white(0), _white(0.35)],
+          stops: const [0.0, 0.5, 1.0],
         ).createShader(rect),
     );
 
@@ -279,19 +325,14 @@ class _GlassLayersPainter extends CustomPainter {
 
     // __rim: padding 3px + linear-gradient(150deg, white/70, white/10 45%, white/08 60%, white/42)
     canvas.drawRRect(
-      rrect.deflate(1.5),
+      rrect.deflate(rimWidth / 2),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = rimWidth
         ..shader = _cssGradientShader(
           rect: rect,
           degrees: 150,
-          colors: const [
-            Color(0xB3FFFFFF),
-            Color(0x1AFFFFFF),
-            Color(0x14FFFFFF),
-            Color(0x6BFFFFFF),
-          ],
+          colors: [_white(0.70), _white(0.10), _white(0.08), _white(0.42)],
           stops: const [0.0, 0.45, 0.6, 1.0],
         ),
     );
@@ -326,5 +367,8 @@ class _GlassLayersPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlassLayersPainter oldDelegate) =>
-      oldDelegate.radius != radius;
+      oldDelegate.radius != radius ||
+      oldDelegate.grain != grain ||
+      oldDelegate.rimWidth != rimWidth ||
+      oldDelegate.rimStrength != rimStrength;
 }

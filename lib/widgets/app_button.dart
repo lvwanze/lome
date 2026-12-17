@@ -11,8 +11,8 @@ enum AppButtonSize { large, medium, small }
 
 /// 全 App 唯一按钮组件。新页面禁止再用 ElevatedButton / GestureDetector 自造按钮。
 ///
-/// 视觉与手感：极淡婴儿蓝液态玻璃（真 BackdropFilter 模糊 + 高光边），
-/// 按压叠加 MD 水波纹，并带液态玻璃式「按住挤压 / 跟手倾斜 / 松手果冻回弹」。
+/// 视觉与手感：85% 婴儿蓝细磨砂液态玻璃（真 BackdropFilter 模糊 + 极细磨砂颗粒 + 高光边），
+/// 按压叠加 MD 水波纹，并带加强版液态玻璃「按住挤压 / 跟手拉伸倾斜 / 松手果冻回弹」。
 class AppButton extends StatefulWidget {
   const AppButton({
     super.key,
@@ -24,6 +24,7 @@ class AppButton extends StatefulWidget {
     this.loading = false,
     this.expand = false,
     this.haptic = false,
+    this.foregroundColor,
   });
 
   final String label;
@@ -37,6 +38,10 @@ class AppButton extends StatefulWidget {
   /// 按下时是否带轻震动（仅真机 iOS / Android 生效）。
   /// 页面 onPressed 里已手动触发触觉时保持 false，避免双重震动。
   final bool haptic;
+
+  /// 文字 / 图标颜色覆盖。默认按变体取色；当按钮直接压在深夜色场景上
+  /// （如主页背景上的标签页 / 状态视图）时传白色以保证对比度。
+  final Color? foregroundColor;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -69,20 +74,22 @@ class _AppButtonState extends State<AppButton> {
     AppButtonSize.small => 16,
   };
 
-  /// 按钮底色浓度：全变体统一 20% 婴儿蓝（ghost 也保留同一底色）。
-  static const double _tintAlpha = 0.20;
+  /// 按钮底色浓度：全变体统一 85% 婴儿蓝（ghost 也保留同一底色）。
+  static const double _tintAlpha = 0.85;
 
-  Color get _foreground => switch (widget.variant) {
-    AppButtonVariant.primary => AppColors.textPrimary,
-    AppButtonVariant.secondary => AppColors.textPrimary,
-    AppButtonVariant.ghost => AppColors.textSecondary,
-    AppButtonVariant.danger => AppColors.error,
-  };
+  Color get _foreground =>
+      widget.foregroundColor ??
+      switch (widget.variant) {
+        AppButtonVariant.primary => AppColors.textPrimary,
+        AppButtonVariant.secondary => AppColors.textPrimary,
+        AppButtonVariant.ghost => AppColors.textSecondary,
+        AppButtonVariant.danger => AppColors.error,
+      };
 
   Color get _splashColor =>
       widget.variant == AppButtonVariant.danger
           ? AppColors.error.withValues(alpha: 0.20)
-          : AppColors.babyBlue.withValues(alpha: 0.45);
+          : Colors.white.withValues(alpha: 0.40);
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +103,15 @@ class _AppButtonState extends State<AppButton> {
         child: LiquidPress(
           enabled: enabled,
           haptic: widget.haptic,
+          // 主按钮手感加强档：压扁 / 拉伸 / 倾斜 / 跟手位移全部放大，
+          // 松手用更欠阻尼的果冻弹簧，过冲比返回键更明显。
+          maxDrag: 16,
+          squashX: 0.10,
+          squashY: 0.12,
+          stretch: 0.009,
+          tilt: 0.006,
+          follow: 0.38,
+          spring: AppMotion.pressSpringJelly,
           builder: _buildGlass,
         ),
       ),
@@ -118,9 +134,10 @@ class _AppButtonState extends State<AppButton> {
         borderRadius: 999,
         blur: 18,
         saturation: 1.2,
-        veilOpacity: 0.13 - 0.09 * active,
+        veilOpacity: 0.28 - 0.16 * active,
+        grain: 0.06,
         tint: AppColors.babyBlue.withValues(
-          alpha: (_tintAlpha - 0.08 * active).clamp(0.0, 1.0),
+          alpha: (_tintAlpha - 0.18 * active).clamp(0.0, 1.0),
         ),
         contentPadding: EdgeInsets.zero,
         child: Material(

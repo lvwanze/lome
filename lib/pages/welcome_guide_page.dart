@@ -8,7 +8,7 @@ import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_toast.dart';
-import 'package:lome/pages/home_page.dart';
+import 'package:lome/pages/home_scene_page.dart';
 import 'package:lome/pages/bind_success_page.dart';
 
 class WelcomeGuidePage extends StatefulWidget {
@@ -150,7 +150,7 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                     onPressed: () {
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(builder: (_) => const HomePage()),
+                        MaterialPageRoute(builder: (_) => const HomeScenePage()),
                       );
                     },
                   ),

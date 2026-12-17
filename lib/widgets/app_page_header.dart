@@ -30,6 +30,7 @@ class AppPageHeader extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: GlassBackButton(
+                iconColor: Colors.white,
                 onTap:
                     onBack ??
                     () {

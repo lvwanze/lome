@@ -14,6 +14,7 @@ import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/envelope_template.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 
 class EnvelopePreviewPage extends StatefulWidget {
   const EnvelopePreviewPage({
@@ -120,12 +121,12 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.homeNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/cloud_bg.png', fit: BoxFit.cover),
-          ColoredBox(color: AppColors.surface.withValues(alpha: 0.10)),
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {

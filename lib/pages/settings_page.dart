@@ -11,6 +11,7 @@ import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_dialog.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 设置页。
@@ -182,17 +183,12 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/summer_wallpaper_mobile.JPG'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: AppColors.homeNight,
+      body: Stack(
+        children: [
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
+          SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTextStyles.spacingM,
@@ -375,7 +371,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

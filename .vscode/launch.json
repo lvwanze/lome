@@ -7,6 +7,14 @@
       "type": "dart",
       "deviceId": "edge",
       "args": ["--no-web-resources-cdn"]
+    },
+    {
+      "name": "lome (Edge · profile)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "edge",
+      "flutterMode": "profile",
+      "toolArgs": ["--no-web-resources-cdn", "--web-port=8770"]
     }
   ]
 }

@@ -15,6 +15,7 @@ import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
+import 'package:lome/widgets/home_scene_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 个人信息页。
@@ -456,17 +457,12 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/Profile_bg.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: AppColors.homeNight,
+      body: Stack(
+        children: [
+          // 背景：与主页场景共用的夜色背景层。
+          const HomeSceneBackground(),
+          SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
               horizontal: AppTextStyles.spacingM,
@@ -478,7 +474,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 if (_isLoading)
                   const Padding(
                     padding: EdgeInsets.all(AppTextStyles.spacingXL),
-                    child: AppStateView.loading(),
+                    child: AppStateView.loading(onDark: true),
                   )
                 else if (_loadError != null)
                   Padding(
@@ -486,6 +482,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: AppStateView.error(
                       message: _loadError,
                       onRetry: _load,
+                      onDark: true,
                     ),
                   )
                 else
@@ -540,7 +537,8 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             ),
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

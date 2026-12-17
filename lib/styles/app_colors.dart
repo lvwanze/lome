@@ -26,6 +26,10 @@ class AppColors {
   static const Color textOnDark = Color(0xFFFFFFFF); // 白：昵称 / 选中的导航标签
   static const Color textOnDarkWarm = Color(0xFFEBD9D9); // 淡褐：云按钮文字（干杯 / 抱抱）
 
+  // ===== 主页新场景（Figma「主页面 9」夜色）=====
+  static const Color homeNight = Color(0xFF070941); // 深夜空底（背景 fill）
+  static const Color homeStar = Color(0xFFFFEA00); // 星星黄
+
   // ===== 点缀色（与日历页同源） =====
   static const Color sage = Color(0xFFA8C9A8); // 鼠尾草绿：完成 / 分隔条
   static const Color sageSoft = Color(0xFFDEF9F0); // 薄荷：规划

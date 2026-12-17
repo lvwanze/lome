@@ -8,6 +8,7 @@ import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/glass_back_button.dart';
+import 'package:lome/widgets/rive_character.dart';
 
 /// 组件预览页（/gallery）。新组件先在这里自测，再进业务页面。
 class AppGalleryPage extends StatelessWidget {
@@ -27,10 +28,39 @@ class AppGalleryPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppTextStyles.spacingL),
         children: [
+          _section('虚拟形象 · user1 小海豹（Rive）', [
+            Text(
+              '点按触发 pet（挥挥手 + 眼睛弯弯笑），按住可看到按压回弹，'
+              '左右拖动驱动 drag。呼吸时手臂轻摆、眨眼由 Rive 状态机常驻循环。',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              height: 260,
+              alignment: Alignment.bottomCenter,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1A2E),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Semantics(
+                  label: 'user1 小海豹虚拟形象',
+                  button: true,
+                  child: const RiveCharacter(
+                    assetPath: 'assets/rive/avatar.riv',
+                    stateMachine: 'State Machine 1',
+                    artboard: 'Artboard 1',
+                    size: 220,
+                  ),
+                ),
+              ),
+            ),
+          ]),
           _section('按钮 · 样式（AppButton · 液态玻璃）', [
             Text(
-              '全库统一皮肤：极淡婴儿蓝玻璃 + MD 水波纹。按住会挤压、跟手倾斜，'
-              '松手果冻回弹；玻璃要放在彩色背板上才看得出模糊与高光。',
+              '全库统一皮肤：85% 婴儿蓝细磨砂玻璃 + MD 水波纹。按住挤压更明显、跟手拉伸倾斜，'
+              '松手果冻回弹更强；细磨砂颗粒与柔白边在彩色背板上最清楚。',
               style: AppTextStyles.caption,
             ),
             const SizedBox(height: 12),

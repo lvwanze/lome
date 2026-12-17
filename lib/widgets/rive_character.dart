@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:rive/rive.dart' as rive;
 
 /// 角色语义输入：把 Flutter 手势翻译成 Rive 状态机能消费的三种输入。
 ///
@@ -23,38 +25,16 @@ enum CharacterInput {
   isHeld,
 }
 
-/// 角色展示与交互的空壳组件 —— 只负责「手势 → 语义输入」这一层。
+/// 角色展示与交互组件 —— 负责「手势 → 语义输入 → Rive 状态机」这一层。
 ///
 /// ## 当前状态
-/// 项目尚未引入 `rive` 依赖，也还没有 `.riv` 文件，所以本组件此刻
-/// **不渲染任何图形**（仅 debug 模式画一个极淡的虚线圆，方便对位），
-/// 手势照常工作，事件会通过 [onInput] 抛出来便于验证。
+/// 已接入 `rive` 运行时：异步加载 [assetPath] 指定的 `.riv`，用
+/// [RiveWidgetController] 选择画板与状态机，把 [CharacterInput] 写进
+/// `pet` / `drag` / `isHeld` 三个输入。加载完成前（或失败时）退回
+/// debug 占位圆，不影响页面其余部分。
 ///
-/// ## 接入 .riv 需要两步（等你的文件就绪后做）
-/// 1. `pubspec.yaml`
-///    ```yaml
-///    dependencies:
-///      rive: ^0.13.0            # 以当时 pub 上的最新版为准
-///    flutter:
-///      assets:
-///        - assets/rive/         # 新建目录，把 rabbit.riv 放进去
-///    ```
-/// 2. 把本文件里的 `_buildVisual()` 换成真正的 Rive 渲染：
-///    ```dart
-///    // rive 0.13 及以上
-///    _controller = RiveWidgetController(
-///      File.asset(widget.assetPath),
-///      stateMachineName: widget.stateMachine,
-///      artboardName: widget.artboard,
-///    )..stateMachine.trigger('pet');       // 触发
-///    // RiveWidget(controller: _controller)
-///
-///    // rive 0.11~0.12
-///    // RiveAnimation.asset(widget.assetPath,
-///    //     stateMachines: [widget.stateMachine ?? 'State Machine 1'])
-///    ```
-///    然后在本组件的 `_emit()` 里把 input 写进状态机即可，
-///    手势部分**完全不用动**。
+/// Rive 内部的 pointer listener 通过 `RiveHitTestBehavior.none` 关闭，
+/// 手势唯一来源是本组件外层的 GestureDetector，避免双重触发。
 ///
 /// ## 锚点约定
 /// 组件以**底部中心**为锚点（脚踩地），所以你在父亲里用 `Positioned`
@@ -69,6 +49,7 @@ class RiveCharacter extends StatefulWidget {
     this.maxDragOffset = 28,
     this.breatheInFlutter = false,
     this.onInput,
+    this.hitTest,
   });
 
   /// `.riv` 资源路径，例如 `assets/rive/rabbit.riv`。
@@ -93,6 +74,11 @@ class RiveCharacter extends StatefulWidget {
   /// 调试用：观察手势是否被正确翻译成语义输入。
   final void Function(CharacterInput input, Object? value)? onInput;
 
+  /// 可选的可点区域判定：入参是组件自身方框（[size]×[size]）内的局部坐标与方框
+  /// 尺寸；返回 false 时该点命中穿透到下层（不触发按压 / 点按 / 拖动）。
+  /// 不传时整个方框都是热区（[HitTestBehavior.opaque]）。
+  final bool Function(Offset localPosition, Size size)? hitTest;
+
   @override
   State<RiveCharacter> createState() => _RiveCharacterState();
 }
@@ -101,6 +87,9 @@ class _RiveCharacterState extends State<RiveCharacter>
     with SingleTickerProviderStateMixin {
   AnimationController? _breathe;
 
+  rive.File? _riveFile;
+  rive.RiveWidgetController? _controller;
+
   /// 拖动进度 0.0~1.0，仅用于驱动视觉反馈与对外上报。
   double _dragProgress = 0;
   bool _held = false;
@@ -108,6 +97,7 @@ class _RiveCharacterState extends State<RiveCharacter>
   @override
   void initState() {
     super.initState();
+    _loadRive();
     if (widget.breatheInFlutter) {
       _breathe = AnimationController(
         vsync: this,
@@ -116,18 +106,68 @@ class _RiveCharacterState extends State<RiveCharacter>
     }
   }
 
+  Future<void> _loadRive() async {
+    try {
+      final file = await rive.File.asset(
+        widget.assetPath,
+        riveFactory: rive.Factory.rive,
+      );
+      if (file == null) {
+        debugPrint('RiveCharacter: 资源不存在 ${widget.assetPath}');
+        return;
+      }
+      final controller = rive.RiveWidgetController(
+        file,
+        artboardSelector: widget.artboard != null
+            ? rive.ArtboardSelector.byName(widget.artboard!)
+            : rive.ArtboardSelector.byDefault(),
+        stateMachineSelector: widget.stateMachine != null
+            ? rive.StateMachineSelector.byName(widget.stateMachine!)
+            : rive.StateMachineSelector.byDefault(),
+      );
+      if (!mounted) {
+        controller.dispose();
+        file.dispose();
+        return;
+      }
+      setState(() {
+        _riveFile = file;
+        _controller = controller;
+      });
+    } catch (e) {
+      // 加载失败时保留占位，不阻塞页面其余部分。
+      debugPrint('RiveCharacter: 加载 ${widget.assetPath} 失败: $e');
+    }
+  }
+
   @override
   void dispose() {
+    _controller?.dispose();
+    _riveFile?.dispose();
     _breathe?.dispose();
     super.dispose();
   }
 
   void _emit(CharacterInput input, [Object? value]) {
     widget.onInput?.call(input, value);
-    // TODO(rive): 在这里把 input 写进 Rive 状态机（见类文档第 2 步）。
-    //   trigger: _controller.stateMachine.trigger('pet');
-    //   number : _controller.stateMachine.number('drag').value = v;
-    //   boolean: _controller.stateMachine.boolean('isHeld').value = held;
+
+    // 状态机输入目前仍是 rive 0.14.x 支持的接口（官方后续推荐 ViewModel）。
+    final sm = _controller?.stateMachine;
+    switch (input) {
+      case CharacterInput.pet:
+        // ignore: deprecated_member_use
+        sm?.trigger('pet')?.fire();
+      case CharacterInput.drag:
+        if (value is num) {
+          // ignore: deprecated_member_use
+          sm?.number('drag')?.value = value.toDouble();
+        }
+      case CharacterInput.isHeld:
+        if (value is bool) {
+          // ignore: deprecated_member_use
+          sm?.boolean('isHeld')?.value = value;
+        }
+    }
   }
 
   void _onTap() {
@@ -161,38 +201,59 @@ class _RiveCharacterState extends State<RiveCharacter>
 
   @override
   Widget build(BuildContext context) {
+    Widget interactive = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _onHoldStart(),
+      onTapUp: (_) => _onHoldEnd(),
+      onTapCancel: _onHoldEnd,
+      onTap: _onTap,
+      onPanStart: (_) => _onHoldStart(),
+      onPanUpdate: _onDragUpdate,
+      onPanEnd: (_) {
+        _onDragEnd();
+        _onHoldEnd();
+      },
+      onPanCancel: () {
+        _onDragEnd();
+        _onHoldEnd();
+      },
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: _buildVisual(),
+      ),
+    );
+    final hitTest = widget.hitTest;
+    if (hitTest != null) {
+      interactive = _HitRegion(hitTest: hitTest, child: interactive);
+    }
     // 以底部中心为锚点：角色"站在地上"，方便直接贴到场景地平线。
     return Align(
       alignment: Alignment.bottomCenter,
       widthFactor: 1,
       heightFactor: 1,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _onHoldStart(),
-        onTapUp: (_) => _onHoldEnd(),
-        onTapCancel: _onHoldEnd,
-        onTap: _onTap,
-        onPanStart: (_) => _onHoldStart(),
-        onPanUpdate: _onDragUpdate,
-        onPanEnd: (_) {
-          _onDragEnd();
-          _onHoldEnd();
-        },
-        onPanCancel: () {
-          _onDragEnd();
-          _onHoldEnd();
-        },
-        child: SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: _buildVisual(),
-        ),
-      ),
+      child: interactive,
     );
   }
 
-  /// 渲染层。接入 Rive 后替换此处（见类文档第 2 步）。
+  /// 渲染层：Rive 就绪后显示角色；加载中/失败时退回占位。
   Widget _buildVisual() {
+    final controller = _controller;
+    if (controller != null) {
+      // 手势统一走外层 GestureDetector：Rive 自带命中用 none 关掉之外，
+      // 还要用 IgnorePointer 把整棵 Rive 子树移出命中测试——RiveWidget
+      // 在 Web 上包着 HtmlElementView（PlatformViewRenderBox），它会往
+      // 手势竞技场里塞一个自己的识别器并抢先赢下点击，导致外层 tap 永远
+      // 收不到（实测点击无反应）。
+      return IgnorePointer(
+        child: rive.RiveWidget(
+          controller: controller,
+          fit: rive.Fit.contain,
+          hitTestBehavior: rive.RiveHitTestBehavior.none,
+        ),
+      );
+    }
+
     // 轻微呼吸（仅在 Rive 未承担呼吸时启用）。
     final breathe = _breathe;
     if (breathe == null) return _buildPlaceholder();
@@ -212,6 +273,39 @@ class _RiveCharacterState extends State<RiveCharacter>
   Widget _buildPlaceholder() {
     if (!kDebugMode) return const SizedBox.expand();
     return CustomPaint(painter: _PlaceholderPainter(tilt: _dragProgress));
+  }
+}
+
+/// 命中过滤层：把 [hitTest] 返回 false 的点从命中链里剔除（等价于该处透明）。
+class _HitRegion extends SingleChildRenderObjectWidget {
+  const _HitRegion({required this.hitTest, super.child});
+
+  final bool Function(Offset localPosition, Size size) hitTest;
+
+  @override
+  _RenderHitRegion createRenderObject(BuildContext context) =>
+      _RenderHitRegion(hitTest);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderHitRegion renderObject) {
+    renderObject.predicate = hitTest;
+  }
+}
+
+class _RenderHitRegion extends RenderProxyBox {
+  _RenderHitRegion(this._predicate);
+
+  bool Function(Offset localPosition, Size size) _predicate;
+
+  // 不能叫 hitTest：会和 RenderBox.hitTest 方法名撞车。
+  set predicate(bool Function(Offset localPosition, Size size) value) {
+    _predicate = value;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!_predicate(position, size)) return false;
+    return super.hitTest(result, position: position);
   }
 }
 
