@@ -1,0 +1,8 @@
+name: avatar
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+main: "Artboard 1"
+push:
+  projectId: 2100239
+  fileId: 2795265
