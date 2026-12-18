@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lome/models/message_model.dart';
@@ -6,26 +7,29 @@ import 'package:lome/pages/message_editor_page.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/services/message_service.dart';
 import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_dialog.dart';
-import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
-import 'package:lome/widgets/home_scene_background.dart';
 
 class MessageDetailPage extends StatefulWidget {
   const MessageDetailPage({
     super.key,
     required this.message,
     this.isMine,
+    this.paper = MessagePaper.light,
+    this.unfoldOnOpen = false,
     this.onMessageChanged,
     this.onOpened,
   });
 
   final Message message;
   final bool? isMine;
+  final MessagePaper paper;
+  final bool unfoldOnOpen;
   final ValueChanged<Message>? onMessageChanged;
   final void Function(Message, int? updateTime)? onOpened;
 
@@ -312,80 +316,20 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
         _message.authorName.isEmpty
             ? (_isMine ? '我' : 'Ta')
             : _message.authorName;
-    final opened = !_isMine || _message.isRead;
-    final readColor = opened ? AppColors.success : AppColors.textSecondary;
-    final emotion = _message.emotionTag;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColors.sand,
-                child: Text(
-                  name.characters.first,
-                  style: AppTextStyles.cardTitle,
-                ),
-              ),
-              const SizedBox(width: AppTextStyles.spacingS),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: AppTextStyles.cardTitle),
-                    Text(
-                      formatMessageTime(_message.createTime),
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppTextStyles.spacingS),
-              Icon(
-                opened ? Icons.check_circle_outline : Icons.circle_outlined,
-                size: 16,
-                color: readColor,
-              ),
-              const SizedBox(width: AppTextStyles.spacingXS),
-              Text(
-                _message.isRead ? '已读' : (_isMine ? '未读' : '已拆封'),
-                style: AppTextStyles.navLabel.copyWith(color: readColor),
-              ),
-            ],
-          ),
-          if (_message.content.isNotEmpty) ...[
-            const SizedBox(height: AppTextStyles.spacingM),
-            Text(
-              _message.content,
-              style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
-            ),
-          ],
-          if (_message.images.isNotEmpty) ...[
-            const SizedBox(height: AppTextStyles.spacingM),
-            Wrap(
-              spacing: AppTextStyles.spacingS,
-              runSpacing: AppTextStyles.spacingS,
-              children: [
-                for (final url in _message.images)
-                  MessageImageThumbnail.network(url),
-              ],
-            ),
-          ],
-          if (emotion != null && emotion.isNotEmpty) ...[
-            const SizedBox(height: AppTextStyles.spacingS),
-            Text(emotion, style: AppTextStyles.navLabel),
-          ],
-        ],
-      ),
+    return MessagePaperNote(
+      message: _message,
+      author: name,
+      isMine: _isMine,
+      detail: true,
+      paper: widget.paper,
+      unfoldOnOpen: widget.unfoldOnOpen,
     );
   }
 
   Widget _buildReplyCard() {
     final author = _message.replyAuthorName;
     return AppCard(
+      color: AppColors.surfaceSheet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -406,6 +350,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
 
   Widget _buildReplyForm() {
     return AppCard(
+      color: AppColors.surfaceSheet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -463,7 +408,6 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
 
   Widget _buildActions() {
     if (!_isMine) {
-      if (_writingReply) return _buildReplyForm();
       return AppButton(
         label: '回应',
         icon: Icons.reply,
@@ -506,52 +450,444 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
           unawaited(_checkReceipt(widget.onMessageChanged));
         }
       },
+      // AppToast 需要当前层的 Scaffold，否则提示会被弹窗遮住。
       child: Scaffold(
-        backgroundColor: AppColors.homeNight,
-        body: Stack(
-          children: [
-            // 背景：与主页场景共用的夜色背景层。
-            const HomeSceneBackground(),
-            SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTextStyles.spacingM,
-              ),
-              children: [
-                AppPageHeader(
-                  title: '留言详情',
-                  bottomGap: AppTextStyles.spacingM,
-                  onBack: () {
-                    if (!_busy) Navigator.of(context).pop(_changed);
-                  },
-                ),
-                if (_loading)
-                  const AppStateView.loading(
-                    message: '正在打开留言…',
-                    onDark: true,
-                  )
-                else if (_loadError != null)
-                  AppStateView.error(
-                    message: _loadError,
-                    onRetry: _loadMessage,
-                    onDark: true,
-                  )
-                else ...[
-                  IgnorePointer(ignoring: _busy, child: _buildMessageCard()),
-                  if (_message.hasReply && _message.replyContent != null) ...[
-                    const SizedBox(height: AppTextStyles.spacingM),
-                    _buildReplyCard(),
+        backgroundColor: Colors.transparent,
+        body: Stack(children: [const ModalBarrier(), _buildDialog()]),
+      ),
+    );
+  }
+
+  Widget _buildDialog() {
+    final ready = !_loading && _loadError == null;
+    return Dialog(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(AppTextStyles.spacingM),
+      constraints: const BoxConstraints(maxWidth: 352),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              // 输入和发送后都让最近的回应保持在可见区域。
+              reverse: _writingReply || _changed,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_loading)
+                    const AppStateView.loading(message: '正在打开留言…', onDark: true)
+                  else if (_loadError != null)
+                    AppStateView.error(
+                      message: _loadError,
+                      onRetry: _loadMessage,
+                      onDark: true,
+                    )
+                  else ...[
+                    IgnorePointer(ignoring: _busy, child: _buildMessageCard()),
+                    if (_message.hasReply && _message.replyContent != null) ...[
+                      const SizedBox(height: AppTextStyles.spacingM),
+                      _buildReplyCard(),
+                    ],
+                    if (_writingReply) ...[
+                      const SizedBox(height: AppTextStyles.spacingM),
+                      _buildReplyForm(),
+                    ],
                   ],
-                  const SizedBox(height: AppTextStyles.spacingM),
-                  _buildActions(),
                 ],
-                const SizedBox(height: AppTextStyles.spacingL),
-              ],
+              ),
             ),
           ),
+          if (!_writingReply) ...[
+            const SizedBox(height: AppTextStyles.spacingM),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppButton(
+                  label: '关闭',
+                  foregroundColor: AppColors.homeBackdrop,
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.medium,
+                  onPressed:
+                      _busy ? null : () => Navigator.of(context).pop(_changed),
+                ),
+                if (ready) ...[
+                  const SizedBox(width: AppTextStyles.spacingS),
+                  Expanded(child: _buildActions()),
+                ],
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// 列表和详情共用同一张卡纸。拆封前不构建正文和附件。
+class MessagePaperNote extends StatelessWidget {
+  const MessagePaperNote({
+    super.key,
+    required this.message,
+    required this.author,
+    required this.paper,
+    required this.isMine,
+    this.detail = false,
+    this.sealed = false,
+    this.unfoldOnOpen = false,
+  });
+
+  final Message message;
+  final String author;
+  final MessagePaper paper;
+  final bool isMine;
+  final bool detail;
+  final bool sealed;
+  final bool unfoldOnOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 352),
+        child: MessagePaper.withShadow(
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final width = bounds.maxWidth;
+              if (sealed) {
+                return Stack(
+                  children: [
+                    // 预载同款展开纸面，避免第一次拆封时等待 SVG 解码。
+                    Positioned.fill(child: Offstage(child: paper.sheet())),
+                    Positioned.fill(child: paper.sheet(folded: true)),
+                    _cover(width * 688 / 1025),
+                  ],
+                );
+              }
+              return _opened(
+                width,
+                animate:
+                    unfoldOnOpen && !MediaQuery.disableAnimationsOf(context),
+              );
+            },
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _opened(double width, {required bool animate}) {
+    final previewHeight = width * .8;
+    // 对折后圆贴纸露在纸边外面，不计入两半纸的高度。
+    final folded = width * 688 / 1025;
+    final pin = width * 74 / 1025;
+    final upper = _panel(
+      top: true,
+      child: _heading(detail ? folded : previewHeight * paper.fold),
+    );
+    final lower = _panel(
+      top: false,
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: detail ? folded - pin : previewHeight * (1 - paper.fold),
+        ),
+        padding:
+            detail
+                ? const EdgeInsets.fromLTRB(24, 12, 24, 18)
+                : const EdgeInsets.fromLTRB(24, 18, 24, 26),
+        alignment: Alignment.centerLeft,
+        child: _body(detail ? width / 4 : 60),
+      ),
+    );
+    if (!animate) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [upper, lower]);
+    }
+
+    // 纸背套用列表封面，裁掉贴纸，让它留在固定的上半张。
+    final cover = ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(top: -pin, child: paper.sheet(folded: true)),
+          _cover(0),
+        ],
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.fast + AppMotion.slow,
+      child: lower,
+      builder: (context, t, body) {
+        // 弹窗先升起，折边从上方转过 180°。经过侧面时，纸背换成正文。
+        final angle = math.pi * const Interval(.2, 1).transform(t);
+        final back = angle < math.pi / 2;
+        // 正反面共用一条折痕。纸面越接近侧立，受光越少，始终不透底。
+        Widget turnFace(Widget face) => Transform(
+          alignment: back ? Alignment.bottomCenter : Alignment.topCenter,
+          transform:
+              Matrix4.identity()
+                ..setEntry(3, 2, -.00026)
+                ..rotateX(back ? -angle : math.pi - angle),
+          child: ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              AppColors.homeBackdrop.withValues(alpha: .24 * math.sin(angle)),
+              BlendMode.srcATop,
+            ),
+            child: face,
+          ),
+        );
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              children: [
+                upper,
+                if (back) Positioned.fill(top: pin, child: turnFace(cover)),
+              ],
+            ),
+            Align(
+              alignment: Alignment.topCenter,
+              heightFactor: AppMotion.standard.transform(t),
+              child: IgnorePointer(
+                ignoring: t < 1,
+                child: Visibility(
+                  visible: !back,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  maintainSize: true,
+                  child: turnFace(body!),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _heading(double minHeight) {
+    final tag = message.emotionTag;
+    return Container(
+      constraints: BoxConstraints(minHeight: minHeight),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.fromLTRB(24, 56, 24, 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _signature(),
+          if (tag != null && tag.isNotEmpty) ...[
+            const SizedBox(height: AppTextStyles.spacingS),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  messageEmotions[tag] ?? Icons.label_outline_rounded,
+                  size: 18,
+                  color: paper.muted,
+                ),
+                const SizedBox(width: AppTextStyles.spacingXS),
+                Flexible(
+                  child: Text(
+                    tag,
+                    style: AppTextStyles.navLabel.copyWith(color: paper.muted),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // 沿原稿折痕裁出上、下半张，正文或照片撑高卡纸也不会压到折痕。
+  Widget _panel({required bool top, required Widget child}) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: FittedBox(
+            // 固定上半张的贴纸比例，下半张跟随图文高度，保留底部圆角。
+            fit: detail && !top ? BoxFit.fill : BoxFit.cover,
+            alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+            clipBehavior: Clip.hardEdge,
+            child: ClipRect(
+              child: Align(
+                alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+                heightFactor: top ? paper.fold : 1 - paper.fold,
+                child: paper.sheet(),
+              ),
+            ),
+          ),
+        ),
+        if (top)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: paper.ink.withValues(alpha: .12),
+            ),
+          ),
+        child,
+      ],
+    );
+  }
+
+  Widget _cover(double height) {
+    return Container(
+      constraints: BoxConstraints(minHeight: height),
+      alignment: Alignment.center,
+      padding: EdgeInsets.fromLTRB(24, detail ? 24 : 44, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 19, color: paper.ink),
+              const SizedBox(width: AppTextStyles.spacingS),
+              Flexible(
+                child: Text(
+                  '点击拆开留言',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    color: paper.ink,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTextStyles.spacingS),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                formatMessageTime(message.createTime),
+                style: AppTextStyles.caption.copyWith(color: paper.muted),
+              ),
+              if (message.images.isNotEmpty) ...[
+                const SizedBox(width: AppTextStyles.spacingS),
+                Icon(
+                  Icons.photo_library_outlined,
+                  size: 14,
+                  color: paper.muted,
+                ),
+                const SizedBox(width: AppTextStyles.spacingXS),
+                Text(
+                  '${message.images.length} 张',
+                  style: AppTextStyles.caption.copyWith(color: paper.muted),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _signature() {
+    final opened = !isMine || message.isRead;
+    return Row(
+      children: [
+        CircleAvatar(
+          backgroundColor: paper.ink.withValues(alpha: .09),
+          child: Text(
+            author.characters.first,
+            style: AppTextStyles.cardTitle.copyWith(color: paper.ink),
+          ),
+        ),
+        const SizedBox(width: AppTextStyles.spacingS),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                author,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.cardTitle.copyWith(color: paper.ink),
+              ),
+              Text(
+                formatMessageTime(message.createTime),
+                style: AppTextStyles.caption.copyWith(color: paper.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppTextStyles.spacingS),
+        if (!isMine && !detail)
+          Icon(
+            sealed ? Icons.mail_outline : Icons.drafts_outlined,
+            color: paper.muted,
+            semanticLabel: sealed ? '未读' : '已拆封',
+          )
+        else ...[
+          Icon(
+            opened ? Icons.check_circle_outline : Icons.circle_outlined,
+            size: 15,
+            color: paper.muted,
+          ),
+          const SizedBox(width: AppTextStyles.spacingXS),
+          Text(
+            message.isRead ? '已读' : (isMine ? '未读' : '已拆封'),
+            style: AppTextStyles.navLabel.copyWith(color: paper.muted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _body(double photoSize) {
+    final reply = message.replyContent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (message.content.isNotEmpty)
+          Text(
+            message.content,
+            maxLines: detail ? null : 2,
+            overflow: detail ? null : TextOverflow.ellipsis,
+            style: AppTextStyles.body.copyWith(
+              fontSize: detail ? 17 : 15,
+              height: 1.65,
+              color: paper.ink,
+            ),
+          ),
+        if (message.images.isNotEmpty) ...[
+          if (message.content.isNotEmpty)
+            const SizedBox(height: AppTextStyles.spacingS),
+          Wrap(
+            spacing: AppTextStyles.spacingS,
+            runSpacing: AppTextStyles.spacingS,
+            children: [
+              for (final url in message.images)
+                MessageImageThumbnail.network(url, size: photoSize),
+            ],
+          ),
+        ],
+        if (!detail && message.hasReply && reply != null) ...[
+          const SizedBox(height: AppTextStyles.spacingS),
+          Row(
+            children: [
+              Icon(Icons.reply, size: 16, color: paper.muted),
+              const SizedBox(width: AppTextStyles.spacingXS),
+              Expanded(
+                child: Text(
+                  reply,
+                  style: AppTextStyles.body.copyWith(color: paper.muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
