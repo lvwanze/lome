@@ -465,61 +465,72 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(AppTextStyles.spacingM),
-      constraints: const BoxConstraints(maxWidth: 352),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              // 输入和发送后都让最近的回应保持在可见区域。
-              reverse: _writingReply || _changed,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 352),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                // 输入和发送后都让最近的回应保持在可见区域。
+                reverse: _writingReply || _changed,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_loading)
+                      const AppStateView.loading(
+                        message: '正在打开留言…',
+                        onDark: true,
+                      )
+                    else if (_loadError != null)
+                      AppStateView.error(
+                        message: _loadError,
+                        onRetry: _loadMessage,
+                        onDark: true,
+                      )
+                    else ...[
+                      IgnorePointer(
+                        ignoring: _busy,
+                        child: _buildMessageCard(),
+                      ),
+                      if (_message.hasReply &&
+                          _message.replyContent != null) ...[
+                        const SizedBox(height: AppTextStyles.spacingM),
+                        _buildReplyCard(),
+                      ],
+                      if (_writingReply) ...[
+                        const SizedBox(height: AppTextStyles.spacingM),
+                        _buildReplyForm(),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (!_writingReply) ...[
+              const SizedBox(height: AppTextStyles.spacingM),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (_loading)
-                    const AppStateView.loading(message: '正在打开留言…', onDark: true)
-                  else if (_loadError != null)
-                    AppStateView.error(
-                      message: _loadError,
-                      onRetry: _loadMessage,
-                      onDark: true,
-                    )
-                  else ...[
-                    IgnorePointer(ignoring: _busy, child: _buildMessageCard()),
-                    if (_message.hasReply && _message.replyContent != null) ...[
-                      const SizedBox(height: AppTextStyles.spacingM),
-                      _buildReplyCard(),
-                    ],
-                    if (_writingReply) ...[
-                      const SizedBox(height: AppTextStyles.spacingM),
-                      _buildReplyForm(),
-                    ],
+                  AppButton(
+                    label: '关闭',
+                    foregroundColor: AppColors.homeBackdrop,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.medium,
+                    onPressed:
+                        _busy
+                            ? null
+                            : () => Navigator.of(context).pop(_changed),
+                  ),
+                  if (ready) ...[
+                    const SizedBox(width: AppTextStyles.spacingS),
+                    Expanded(child: _buildActions()),
                   ],
                 ],
               ),
-            ),
-          ),
-          if (!_writingReply) ...[
-            const SizedBox(height: AppTextStyles.spacingM),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppButton(
-                  label: '关闭',
-                  foregroundColor: AppColors.homeBackdrop,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.medium,
-                  onPressed:
-                      _busy ? null : () => Navigator.of(context).pop(_changed),
-                ),
-                if (ready) ...[
-                  const SizedBox(width: AppTextStyles.spacingS),
-                  Expanded(child: _buildActions()),
-                ],
-              ],
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
