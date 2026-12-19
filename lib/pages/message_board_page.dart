@@ -10,10 +10,10 @@ import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
-import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/home_scene_background.dart';
+import 'package:lome/widgets/pressable_scale.dart';
 
 class MessageBoardPage extends StatefulWidget {
   const MessageBoardPage({super.key});
@@ -35,7 +35,7 @@ class _MessageBoardPageState extends State<MessageBoardPage>
   String? _error;
   String _currentTab = 'mine';
   String _partnerName = 'Ta';
-  bool _showWeeklySummary = false;
+  ({String id, double height})? _liftedCard;
   bool _openingPage = false;
   Timer? _refreshTimer;
   bool _refreshingMessages = false;
@@ -271,71 +271,48 @@ class _MessageBoardPageState extends State<MessageBoardPage>
     if (index != -1) setState(() => _messages[index] = message);
   }
 
-  Future<void> _navigateToDetail(Message message) async {
+  Future<void> _navigateToDetail(
+    Message message, {
+    required bool sealed,
+    required MessagePaper paper,
+    required double cardHeight,
+  }) async {
     if (_openingPage) return;
     _openingPage = true;
     final isMine = _isMine;
     final listedUpdateTime = _updateTimes[message.id];
     final history = _openHistory;
     final bool? changed;
+    // 纸条移到弹窗时留下等高空位，避免列表跟着拆封动作滚动或露出两份正文。
+    setState(() => _liftedCard = (id: message.id, height: cardHeight));
     try {
-      changed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder:
-              (_) => MessageDetailPage(
-                message: message,
-                isMine: isMine,
-                onMessageChanged: _updateMessage,
-                onOpened: (opened, updateTime) {
-                  final version = updateTime ?? listedUpdateTime;
-                  if (mounted) _updateTimes[opened.id] = version;
-                  if (history != null) {
-                    unawaited(history.remember(opened, version));
-                  }
-                },
-              ),
-        ),
+      changed = await showDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        barrierColor: AppColors.homeBackdrop.withValues(alpha: .7),
+        builder:
+            (_) => MessageDetailPage(
+              message: message,
+              isMine: isMine,
+              paper: paper,
+              unfoldOnOpen: sealed,
+              onMessageChanged: _updateMessage,
+              onOpened: (opened, updateTime) {
+                final version = updateTime ?? listedUpdateTime;
+                if (mounted) _updateTimes[opened.id] = version;
+                if (history != null) {
+                  unawaited(history.remember(opened, version));
+                }
+              },
+            ),
       );
     } finally {
       _openingPage = false;
+      if (mounted) setState(() => _liftedCard = null);
     }
     if (mounted && isMine && changed == true) {
       await _loadMessages(refresh: true);
     }
-  }
-
-  Widget _buildWeeklySummary() {
-    final today = DateTime.now();
-    final cutoff =
-        DateTime(today.year, today.month, today.day - 6).millisecondsSinceEpoch;
-    final recent = _messages.where((message) => message.createTime >= cutoff);
-    final counts = <String, int>{};
-    for (final message in recent) {
-      final tag = message.emotionTag;
-      if (tag != null && tag.isNotEmpty) counts[tag] = (counts[tag] ?? 0) + 1;
-    }
-    final author = _isMine ? '你' : _partnerName;
-    final count = recent.length;
-    var summary =
-        count == 0 ? '近 7 天，$author还没有写留言。' : '近 7 天，$author写了 $count 条留言。';
-    if (counts.isNotEmpty) {
-      final top = counts.entries.reduce((a, b) => a.value >= b.value ? a : b);
-      summary += '「${top.key}」出现了 ${top.value} 次。';
-    }
-    if (_hasMore &&
-        _messages.isNotEmpty &&
-        _messages.last.createTime >= cutoff) {
-      summary += '仅统计已加载的留言。';
-    }
-    return AppCard(
-      child: Row(
-        children: [
-          const Icon(Icons.auto_graph, color: AppColors.secondary),
-          const SizedBox(width: AppTextStyles.spacingS),
-          Expanded(child: Text(summary, style: AppTextStyles.body)),
-        ],
-      ),
-    );
   }
 
   Widget _tabButton(String label, String tab) {
@@ -348,7 +325,8 @@ class _MessageBoardPageState extends State<MessageBoardPage>
           size: AppButtonSize.medium,
           expand: true,
           variant: selected ? AppButtonVariant.primary : AppButtonVariant.ghost,
-          foregroundColor: Colors.white,
+          foregroundColor:
+              selected ? AppColors.homeNight : AppColors.textPrimary,
           onPressed: () => _switchTab(tab),
         ),
       ),
@@ -356,6 +334,7 @@ class _MessageBoardPageState extends State<MessageBoardPage>
   }
 
   Widget _buildMessageCard(Message message) {
+    final lifted = _liftedCard;
     final sealed =
         !_isMine &&
         !message.isRead &&
@@ -364,124 +343,41 @@ class _MessageBoardPageState extends State<MessageBoardPage>
         message.authorName.isNotEmpty
             ? message.authorName
             : (_isMine ? '我' : _partnerName);
-    final emotion = message.emotionTag;
-    final reply = message.replyContent;
-    return AppCard(
-      onTap: () => _navigateToDetail(message),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColors.sand,
-                child: Text(
-                  author.characters.first,
-                  style: AppTextStyles.cardTitle,
-                ),
-              ),
-              const SizedBox(width: AppTextStyles.spacingS),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.cardTitle,
-                    ),
-                    Text(
-                      formatMessageTime(message.createTime),
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (_isMine)
-                Text(
-                  message.isRead ? '已读' : '未读',
-                  style: AppTextStyles.navLabel.copyWith(
-                    color:
-                        message.isRead
-                            ? AppColors.success
-                            : AppColors.textSecondary,
-                  ),
-                )
-              else
-                Icon(
-                  sealed ? Icons.mail : Icons.drafts,
-                  semanticLabel: sealed ? '未读' : '已拆封',
-                  color: sealed ? AppColors.warning : AppColors.secondary,
-                ),
-            ],
-          ),
-          const SizedBox(height: AppTextStyles.spacingS),
-          if (sealed)
-            Row(
-              children: [
-                const Icon(
-                  Icons.lock_outline,
-                  size: 18,
-                  color: AppColors.secondary,
-                ),
-                const SizedBox(width: AppTextStyles.spacingS),
-                Expanded(child: Text('点击拆开留言', style: AppTextStyles.body)),
-                if (message.images.isNotEmpty)
-                  const Icon(
-                    Icons.photo_library_outlined,
-                    size: 18,
-                    color: AppColors.secondary,
-                  ),
-              ],
-            )
-          else ...[
-            if (message.content.isNotEmpty)
-              Text(
-                message.content,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            if (message.images.isNotEmpty) ...[
-              const SizedBox(height: AppTextStyles.spacingS),
-              Wrap(
-                spacing: AppTextStyles.spacingS,
-                runSpacing: AppTextStyles.spacingS,
-                children: [
-                  for (final url in message.images)
-                    MessageImageThumbnail.network(url, size: 60),
-                ],
-              ),
-            ],
-            if (emotion != null && emotion.isNotEmpty) ...[
-              const SizedBox(height: AppTextStyles.spacingXS),
-              Text(emotion, style: AppTextStyles.navLabel),
-            ],
-            if (message.hasReply && reply != null) ...[
-              const SizedBox(height: AppTextStyles.spacingS),
-              Row(
-                children: [
-                  const Icon(Icons.reply, size: 16, color: AppColors.secondary),
-                  const SizedBox(width: AppTextStyles.spacingXS),
-                  Expanded(
-                    child: Text(
-                      reply,
-                      style: AppTextStyles.body,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return FutureBuilder(
+      key: ValueKey(message.id),
+      future: MessagePaper.preferences,
+      builder: (cardContext, snapshot) {
+        final paper = MessagePaper.lookup(snapshot.data, message.id);
+        return AnimatedSwitcher(
+          duration:
+              MediaQuery.disableAnimationsOf(cardContext)
+                  ? Duration.zero
+                  : AppMotion.base,
+          switchInCurve: AppMotion.standard,
+          switchOutCurve: AppMotion.standard,
+          child:
+              lifted != null && lifted.id == message.id
+                  ? SizedBox(height: lifted.height)
+                  : PressableScale(
+                    key: ValueKey(message.id),
+                    pressedScale: .98,
+                    onTap:
+                        () => _navigateToDetail(
+                          message,
+                          sealed: sealed,
+                          paper: paper,
+                          cardHeight: cardContext.size!.height,
+                        ),
+                    child: MessagePaperNote(
+                      message: message,
+                      author: author,
+                      isMine: _isMine,
+                      paper: paper,
+                      sealed: sealed,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -557,72 +453,44 @@ class _MessageBoardPageState extends State<MessageBoardPage>
           // 背景：与主页场景共用的夜色背景层。
           const HomeSceneBackground(),
           SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTextStyles.spacingM,
-            ),
-            child: Column(
-              children: [
-                const AppPageHeader(
-                  title: '留言板',
-                  bottomGap: AppTextStyles.spacingM,
-                ),
-                Row(
-                  children: [
-                    _tabButton('我的留言', 'mine'),
-                    const SizedBox(width: AppTextStyles.spacingS),
-                    _tabButton('$_partnerName的留言', 'partner'),
-                  ],
-                ),
-                const SizedBox(height: AppTextStyles.spacingS),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: AppButton(
-                        label: _showWeeklySummary ? '收起状态' : '本周状态',
-                        icon: Icons.auto_graph,
-                        size: AppButtonSize.small,
-                        variant: AppButtonVariant.secondary,
-                        foregroundColor: Colors.white,
-                        onPressed:
-                            () => setState(
-                              () => _showWeeklySummary = !_showWeeklySummary,
-                            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTextStyles.spacingM,
+                  ),
+                  child: Column(
+                    children: [
+                      const AppPageHeader(
+                        title: '留言板',
+                        bottomGap: AppTextStyles.spacingM,
                       ),
-                    ),
-                    const SizedBox(width: AppTextStyles.spacingS),
-                    Flexible(
-                      child: AppButton(
-                        label: '写留言',
-                        icon: Icons.add,
-                        size: AppButtonSize.small,
-                        foregroundColor: Colors.white,
-                        onPressed: _navigateToEditor,
+                      Row(
+                        children: [
+                          _tabButton('我的留言', 'mine'),
+                          const SizedBox(width: AppTextStyles.spacingS),
+                          _tabButton('$_partnerName的留言', 'partner'),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppTextStyles.spacingS),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: AppButton(
+                          label: '写留言',
+                          icon: Icons.add,
+                          size: AppButtonSize.small,
+                          foregroundColor: AppColors.homeNight,
+                          onPressed: _navigateToEditor,
+                        ),
+                      ),
+                      const SizedBox(height: AppTextStyles.spacingS),
+                      Expanded(child: _buildList()),
+                    ],
+                  ),
                 ),
-                AnimatedSize(
-                  duration: AppMotion.base,
-                  curve: AppMotion.standard,
-                  child:
-                      _showWeeklySummary &&
-                              (_messages.isNotEmpty ||
-                                  (!_isLoading && _error == null))
-                          ? Padding(
-                            padding: const EdgeInsets.only(
-                              top: AppTextStyles.spacingS,
-                            ),
-                            child: _buildWeeklySummary(),
-                          )
-                          : const SizedBox.shrink(),
-                ),
-                const SizedBox(height: AppTextStyles.spacingS),
-                Expanded(child: _buildList()),
-              ],
+              ),
             ),
-          ),
           ),
         ],
       ),
