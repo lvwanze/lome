@@ -9,6 +9,13 @@
 | `user2/` | `assets/rive/user2.riv` | 黄色小鸡 user2 | 同上 |
 | `tangyuan/` | `assets/rive/tangyuan.riv` | 汤圆（智能体） | 同上 |
 | `fire/` | `assets/rive/fire.riv` | 篝火：常燃摇曳 / 点按熄灭冒烟 / 复燃 / 角色 pet 时 cheer | `lit`(bool) / `cheer`(trigger) |
+| `letter/` | `assets/rive/letter.riv` | 慢信：信封合上/打开 + 封口贴揭下 + 信纸拉出（4 主题 × 4 封口贴 = 16 画板） | `peel` / `open` / `pull` / `reset`(trigger) |
+
+`letter/` 是多文件工程：`scene.rml` 放 4 个封口贴源画板（`封口贴-*`，isComponent）与「日子沉淀」主题 4 画板，
+`themes/{寸不已,哲思,星星日}.rml` 各 4 画板；画板命名 `<主题>-<封口贴>`（封口贴序：小火苗/四叶草/栗子/糖屑纸杯蛋糕）。
+状态机单 layer，trigger 链 peel→open→pull，`reset` 走 AnyState 回 Closed。
+peel 按封口贴各有性格：火焰晃动飞走（源不透明度 0.75）、四叶草旋转飞走、栗子原地晃两下再飞走、蛋糕被咬两口（缩放阶跃）后消失。
+信纸拉出后 App 用 Flutter 真信纸叠在 Rive 之上接管内容渲染。
 
 `build/` 是本地编译产物与自检截图，已被各工程 `.gitignore` 忽略，不要提交。
 各工程根下的 `*.svg` 是参考原稿（可用 `rive svg <file>` 转成可编辑 shapes），不参与编译。
@@ -29,7 +36,7 @@ rive doctor
 ## 2. 重建与发布
 
 ```bash
-cd rive/fire                 # 或 avatar / user2 / tangyuan
+cd rive/fire                 # 或 avatar / user2 / tangyuan / letter
 rive . --verify              # 只编译检查，不写 .riv；报错会 exit 1
 rive . --publish             # local 默认：写 build/<工程名>.riv（需先 rive login 一次；无脚本时 unsigned）
 cmp build/fire.riv ../../assets/rive/fire.riv   # 未改源码时应逐字节一致

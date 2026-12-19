@@ -28,6 +28,18 @@ class AppGalleryPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppTextStyles.spacingL),
         children: [
+          _section('慢信拆信 · Rive 演示（16 画板可切换）', [
+            Text(
+              '真按钮驱动 peel / open / pull / reset：揭下封口贴 → 打开信封 → 拉出信纸。'
+              '四种封口贴各有揭下性格，四种主题信纸配色可切换。',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: 12),
+            AppButton(
+              label: '打开拆信演示页',
+              onPressed: () => Navigator.pushNamed(context, '/letter-demo'),
+            ),
+          ]),
           _section('虚拟形象 · user1 小海豹（Rive）', [
             Text(
               '点按触发 pet（挥挥手 + 眼睛弯弯笑），按住可看到按压回弹，'
