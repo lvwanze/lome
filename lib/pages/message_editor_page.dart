@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lome/services/api_service.dart';
 import 'package:lome/services/message_service.dart';
 import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_card.dart';
@@ -14,6 +16,80 @@ import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/home_scene_background.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const messageEmotions = {
+  '幸福': Icons.sentiment_very_satisfied_rounded,
+  '愉悦': Icons.sentiment_satisfied_alt_rounded,
+  '平静': Icons.sentiment_neutral_rounded,
+  '丧丧': Icons.sentiment_dissatisfied_rounded,
+  '气恼': Icons.sentiment_very_dissatisfied_rounded,
+};
+
+/// 卡纸是本机展示偏好。独立于情绪、正文和拆封记录。
+enum MessagePaper {
+  light('细碎微光'),
+  cloud('云边轻思'),
+  white('默然陪伴'),
+  grey('灰灰天空');
+
+  const MessagePaper(this.label);
+  final String label;
+
+  Color get ink => this == grey ? AppColors.textOnDark : AppColors.homeBackdrop;
+  Color get muted => this == grey ? ink : ink.withValues(alpha: .68);
+  double get fold => (this == light ? 738 : 698) / 1321;
+
+  Widget sheet({bool folded = false}) => SvgPicture.asset(
+    'assets/images/${label}_${folded ? '折起' : '打开'}.svg',
+    fit: BoxFit.fill,
+    excludeFromSemantics: true,
+  );
+
+  static Widget withShadow(Widget child) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: 24,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(36),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.homeBackdrop.withValues(alpha: .18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+
+  static final preferences = SharedPreferences.getInstance()
+      .then<SharedPreferences?>((prefs) => prefs, onError: (Object _) => null);
+  static String _key(String id) => 'message.paper.$id';
+
+  static MessagePaper lookup(SharedPreferences? prefs, String id) {
+    final value = prefs?.get(_key(id));
+    return values.firstWhere(
+      (paper) => paper.name == value,
+      orElse: () => light,
+    );
+  }
+
+  Future<void> remember(String id) async {
+    try {
+      final prefs = await preferences;
+      await prefs?.setString(_key(id), name);
+    } catch (_) {
+      // 留言已成功发布，本机偏好存储不可用时仍可正常查看。
+    }
+  }
+}
 
 class NewMessagePage extends StatefulWidget {
   final Map<String, dynamic>? existingMessage;
@@ -25,12 +101,9 @@ class NewMessagePage extends StatefulWidget {
 
 class _NewMessagePageState extends State<NewMessagePage> {
   static const _maxImages = 2;
-  static const _emotions = {
-    '开心': Icons.sentiment_satisfied,
-    '思念': Icons.eco_outlined,
-    '晚安': Icons.nightlight_outlined,
-    '求抱抱': Icons.favorite_border,
-  };
+  MessagePaper? _chosenPaper;
+  MessagePaper _originalPaper = MessagePaper.light;
+  MessagePaper get _paper => _chosenPaper ?? _originalPaper;
 
   final _textController = TextEditingController();
   final _newImages = <_PickedImage>[];
@@ -62,6 +135,14 @@ class _NewMessagePageState extends State<NewMessagePage> {
             .where((url) => url.isNotEmpty)
             .toList();
     _existingUrls = [..._originalUrls];
+    final id = original?['id'] ?? original?['_id'];
+    if (id is String && id.isNotEmpty) {
+      MessagePaper.preferences.then((prefs) {
+        if (mounted) {
+          setState(() => _originalPaper = MessagePaper.lookup(prefs, id));
+        }
+      });
+    }
   }
 
   @override
@@ -166,6 +247,15 @@ class _NewMessagePageState extends State<NewMessagePage> {
         AppToast.error(context, response['message'] ?? '操作失败，请重试');
         return;
       }
+      final data = response['data'];
+      final id =
+          original?['id'] ??
+          original?['_id'] ??
+          (data is Map ? data['messageId'] ?? data['id'] : null);
+      if (id is String && id.isNotEmpty && _chosenPaper != null) {
+        await _paper.remember(id);
+        if (!mounted) return;
+      }
       AppToast.success(context, _isEdit ? '编辑成功' : '发布成功');
       Navigator.of(context).pop(true);
     } catch (_) {
@@ -255,49 +345,154 @@ class _NewMessagePageState extends State<NewMessagePage> {
     );
   }
 
+  Widget _buildWritingPaper() {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: MessagePaper.withShadow(
+          AspectRatio(
+            aspectRatio: 1025 / 1321,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _paper.sheet(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 20),
+                  child: TextField(
+                    controller: _textController,
+                    readOnly: _busy,
+                    expands: true,
+                    minLines: null,
+                    maxLines: null,
+                    maxLength: 50,
+                    textAlignVertical: TextAlignVertical.top,
+                    style: AppTextStyles.body.copyWith(
+                      color: _paper.ink,
+                      fontSize: 17,
+                      height: 1.8,
+                    ),
+                    cursorColor: _paper.ink,
+                    decoration: InputDecoration(
+                      hintText: '想说的话…',
+                      hintStyle: AppTextStyles.body.copyWith(
+                        fontSize: 17,
+                        color: _paper.muted,
+                      ),
+                      border: InputBorder.none,
+                      filled: false,
+                      counterStyle: AppTextStyles.caption.copyWith(
+                        color: _paper.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _choice({
+    required String label,
+    required bool selected,
+    required Widget preview,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _busy ? null : onTap,
+          child: AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.standard,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: selected ? .18 : 0),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.surface.withValues(alpha: selected ? .8 : 0),
+              ),
+            ),
+            child: Column(
+              children: [
+                preview,
+                const SizedBox(height: AppTextStyles.spacingXS),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textOnDark,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaperOptions() {
+    return Semantics(
+      container: true,
+      label: '选择卡纸',
+      child: Row(
+        children: [
+          for (final paper in MessagePaper.values)
+            _choice(
+              label: paper.label,
+              selected: _paper == paper,
+              preview: SizedBox(
+                width: 48,
+                height: 32,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(child: paper.sheet(folded: true)),
+                    if (_paper == paper)
+                      Icon(Icons.check_rounded, size: 20, color: paper.ink),
+                  ],
+                ),
+              ),
+              onTap: () => setState(() => _chosenPaper = paper),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmotionOptions() {
     final original = widget.existingMessage?['emotionTag'];
     final options = {
-      ..._emotions,
+      ...messageEmotions,
       if (original is String &&
           original.isNotEmpty &&
-          !_emotions.containsKey(original))
+          !messageEmotions.containsKey(original))
         original: Icons.label_outline,
     };
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      container: true,
+      label: '情绪标签',
+      child: Row(
         children: [
-          Text('情绪标签', style: AppTextStyles.cardTitle),
-          const SizedBox(height: AppTextStyles.spacingS),
-          Wrap(
-            spacing: AppTextStyles.spacingS,
-            runSpacing: AppTextStyles.spacingS,
-            children: [
-              for (final entry in options.entries)
-                Semantics(
-                  selected: _selectedEmotionTag == entry.key,
-                  child: AppButton(
-                    label: entry.key,
-                    icon: entry.value,
-                    size: AppButtonSize.small,
-                    variant:
-                        _selectedEmotionTag == entry.key
-                            ? AppButtonVariant.primary
-                            : AppButtonVariant.ghost,
-                    onPressed:
-                        _busy
-                            ? null
-                            : () => setState(() {
-                              _selectedEmotionTag =
-                                  _selectedEmotionTag == entry.key
-                                      ? null
-                                      : entry.key;
-                            }),
-                  ),
-                ),
-            ],
-          ),
+          for (final entry in options.entries)
+            _choice(
+              label: entry.key,
+              selected: _selectedEmotionTag == entry.key,
+              preview: Icon(entry.value, size: 28, color: AppColors.textOnDark),
+              onTap:
+                  () => setState(() {
+                    _selectedEmotionTag =
+                        _selectedEmotionTag == entry.key ? null : entry.key;
+                  }),
+            ),
         ],
       ),
     );
@@ -322,13 +517,19 @@ class _NewMessagePageState extends State<NewMessagePage> {
               horizontal: AppTextStyles.spacingM,
               vertical: AppTextStyles.spacingS,
             ),
-            child: AppButton(
-              label: _isEdit ? '保存修改' : '发布留言',
-              icon: Icons.send_outlined,
-              size: AppButtonSize.medium,
-              expand: true,
-              loading: _isSending,
-              onPressed: _busy ? null : _publishMessage,
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 448),
+                child: AppButton(
+                  label: _isEdit ? '保存修改' : '发布留言',
+                  icon: Icons.send_outlined,
+                  size: AppButtonSize.medium,
+                  expand: true,
+                  loading: _isSending,
+                  onPressed: _busy ? null : _publishMessage,
+                ),
+              ),
             ),
           ),
         ),
@@ -337,46 +538,40 @@ class _NewMessagePageState extends State<NewMessagePage> {
             // 背景：与主页场景共用的夜色背景层。
             const HomeSceneBackground(),
             SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTextStyles.spacingM,
-              ),
-              children: [
-                AppPageHeader(
-                  title: _isEdit ? '编辑留言' : '新留言',
-                  onBack: _requestExit,
-                  bottomGap: AppTextStyles.spacingM,
-                ),
-                AppCard(
-                  child: TextField(
-                    controller: _textController,
-                    readOnly: _busy,
-                    minLines: 3,
-                    maxLines: 6,
-                    maxLength: 50,
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.textPrimary,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTextStyles.spacingM,
                     ),
-                    decoration: InputDecoration(
-                      hintText: '想说的话…',
-                      hintStyle: AppTextStyles.body.copyWith(
-                        color: const Color(0xff948892),
+                    children: [
+                      AppPageHeader(
+                        title: _isEdit ? '编辑留言' : '新留言',
+                        onBack: _requestExit,
+                        bottomGap: AppTextStyles.spacingS,
                       ),
-                      border: InputBorder.none,
-                      counterStyle: AppTextStyles.caption.copyWith(
-                        color: const Color(0xff887882),
+                      _buildWritingPaper(),
+                      const SizedBox(height: 12),
+                      AppCard(
+                        color: AppColors.homeNight.withValues(alpha: .82),
+                        padding: const EdgeInsets.all(6),
+                        child: Column(
+                          children: [
+                            _buildPaperOptions(),
+                            const SizedBox(height: AppTextStyles.spacingXS),
+                            _buildEmotionOptions(),
+                          ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: AppTextStyles.spacingM),
+                      _buildImages(),
+                      const SizedBox(height: AppTextStyles.spacingM),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppTextStyles.spacingM),
-                _buildImages(),
-                const SizedBox(height: AppTextStyles.spacingM),
-                _buildEmotionOptions(),
-                const SizedBox(height: AppTextStyles.spacingM),
-              ],
+              ),
             ),
-          ),
           ],
         ),
       ),
