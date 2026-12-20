@@ -19,6 +19,18 @@
                         </PointsPath>
                         <Fill name="Fill"><SolidColor colorValue="FFFFF1BE" name="Color"/></Fill>
                     </Shape>
+                    <Shape x="697" y="278.589" name="前盖反" id="13:31" opacity="0">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
                 </Node>
             </Node>
             <Shape x="696.905" y="390.729" name="合上正文" id="13:23">
@@ -37,9 +49,25 @@
             </Shape>
             <Node x="697" y="402" name="信纸轴" id="13:25">
                 <Shape x="0" y="0" name="信纸" id="13:26">
-                    <Rectangle originX="0.5" originY="0.5" width="950" height="700" cornerRadiusTL="40" name="Path"/>
+                    <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
                     <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
                 </Shape>
+            </Node>
+            <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="13:34">
+                <Node x="-697" y="-2">
+                    <Shape x="697" y="278.589" name="翻盖背" id="13:35">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
+                </Node>
             </Node>
             <Shape x="696.5" y="390.5" name="内衬" id="13:27">
                 <Rectangle originX="0.5" originY="0.5" width="1393" height="777" cornerRadiusTL="74" name="Path"/>
@@ -86,10 +114,13 @@
                 <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
                 <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="36" name="Peel" id="13:101">
             <KeyedObject objectId="13:10">
@@ -104,33 +135,44 @@
         <LinearAnimation loopValue="loop" duration="60" name="Peeled" id="13:102"><KeyedObject objectId="13:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
         <LinearAnimation duration="48" name="Open" id="13:103">
             <KeyedObject objectId="13:20">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.5708" frame="24" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="26" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-1" frame="36" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="13:28">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="48" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="26" interpolationType="hold"/></KeyedProperty>
-            </KeyedObject>
+            <KeyedObject objectId="13:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/><KeyFrameDouble value="0" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="1" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="34" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Opened" id="13:104">
-            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="60" name="Pull" id="13:105">
-            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-648" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-520" frame="60" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Pulled" id="13:106">
-            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-648" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-520" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="13:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="13:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
@@ -156,6 +198,18 @@
                         </PointsPath>
                         <Fill name="Fill"><SolidColor colorValue="FFFFF1BE" name="Color"/></Fill>
                     </Shape>
+                    <Shape x="697" y="278.589" name="前盖反" id="14:31" opacity="0">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
                 </Node>
             </Node>
             <Shape x="696.905" y="390.729" name="合上正文" id="14:23">
@@ -174,9 +228,25 @@
             </Shape>
             <Node x="697" y="402" name="信纸轴" id="14:25">
                 <Shape x="0" y="0" name="信纸" id="14:26">
-                    <Rectangle originX="0.5" originY="0.5" width="950" height="700" cornerRadiusTL="40" name="Path"/>
+                    <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
                     <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
                 </Shape>
+            </Node>
+            <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="14:34">
+                <Node x="-697" y="-2">
+                    <Shape x="697" y="278.589" name="翻盖背" id="14:35">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
+                </Node>
             </Node>
             <Shape x="696.5" y="390.5" name="内衬" id="14:27">
                 <Rectangle originX="0.5" originY="0.5" width="1393" height="777" cornerRadiusTL="74" name="Path"/>
@@ -223,10 +293,13 @@
                 <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
                 <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="36" name="Peel" id="14:101">
             <KeyedObject objectId="14:10">
@@ -241,33 +314,44 @@
         <LinearAnimation loopValue="loop" duration="60" name="Peeled" id="14:102"><KeyedObject objectId="14:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
         <LinearAnimation duration="48" name="Open" id="14:103">
             <KeyedObject objectId="14:20">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.5708" frame="24" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="26" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-1" frame="36" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="14:28">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="48" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="26" interpolationType="hold"/></KeyedProperty>
-            </KeyedObject>
+            <KeyedObject objectId="14:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/><KeyFrameDouble value="0" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="1" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="34" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Opened" id="14:104">
-            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="60" name="Pull" id="14:105">
-            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-648" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-520" frame="60" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Pulled" id="14:106">
-            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-648" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-520" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="14:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="14:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
@@ -293,6 +377,18 @@
                         </PointsPath>
                         <Fill name="Fill"><SolidColor colorValue="FFFFF1BE" name="Color"/></Fill>
                     </Shape>
+                    <Shape x="697" y="278.589" name="前盖反" id="15:31" opacity="0">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
                 </Node>
             </Node>
             <Shape x="696.905" y="390.729" name="合上正文" id="15:23">
@@ -311,9 +407,25 @@
             </Shape>
             <Node x="697" y="402" name="信纸轴" id="15:25">
                 <Shape x="0" y="0" name="信纸" id="15:26">
-                    <Rectangle originX="0.5" originY="0.5" width="950" height="700" cornerRadiusTL="40" name="Path"/>
+                    <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
                     <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
                 </Shape>
+            </Node>
+            <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="15:34">
+                <Node x="-697" y="-2">
+                    <Shape x="697" y="278.589" name="翻盖背" id="15:35">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
+                </Node>
             </Node>
             <Shape x="696.5" y="390.5" name="内衬" id="15:27">
                 <Rectangle originX="0.5" originY="0.5" width="1393" height="777" cornerRadiusTL="74" name="Path"/>
@@ -360,10 +472,13 @@
                 <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
                 <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="60" name="Peel" id="15:101">
             <KeyedObject objectId="15:10">
@@ -378,33 +493,44 @@
         <LinearAnimation loopValue="loop" duration="60" name="Peeled" id="15:102"><KeyedObject objectId="15:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
         <LinearAnimation duration="48" name="Open" id="15:103">
             <KeyedObject objectId="15:20">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.5708" frame="24" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="26" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-1" frame="36" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="15:28">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="48" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="26" interpolationType="hold"/></KeyedProperty>
-            </KeyedObject>
+            <KeyedObject objectId="15:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/><KeyFrameDouble value="0" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="1" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="34" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Opened" id="15:104">
-            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="60" name="Pull" id="15:105">
-            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-648" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-520" frame="60" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Pulled" id="15:106">
-            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-648" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-520" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="15:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="15:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
@@ -430,6 +556,18 @@
                         </PointsPath>
                         <Fill name="Fill"><SolidColor colorValue="FFFFF1BE" name="Color"/></Fill>
                     </Shape>
+                    <Shape x="697" y="278.589" name="前盖反" id="16:31" opacity="0">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
                 </Node>
             </Node>
             <Shape x="696.905" y="390.729" name="合上正文" id="16:23">
@@ -448,9 +586,25 @@
             </Shape>
             <Node x="697" y="402" name="信纸轴" id="16:25">
                 <Shape x="0" y="0" name="信纸" id="16:26">
-                    <Rectangle originX="0.5" originY="0.5" width="950" height="700" cornerRadiusTL="40" name="Path"/>
+                    <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
                     <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
                 </Shape>
+            </Node>
+            <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="16:34">
+                <Node x="-697" y="-2">
+                    <Shape x="697" y="278.589" name="翻盖背" id="16:35">
+                        <PointsPath isClosed="true" name="Path">
+                            <CubicDetachedVertex x="17.6531" y="278.579" inRotation="-0.28656" inDistance="10.0654"/><CubicDetachedVertex x="9.34106" y="278.589" outRotation="-2.80558" outDistance="10.3784"/><CubicDetachedVertex x="-17.6609" y="264.575" inRotation="0.525602" inDistance="9.96739"/>
+                            <StraightVertex x="-46.1569" y="248.115"/><StraightVertex x="-161.228" y="181.81"/><StraightVertex x="-519.418" y="-24.6622"/>
+                            <CubicDetachedVertex x="-637.126" y="-92.5002" outRotation="-2.61847" outDistance="21.9901"/><CubicDetachedVertex x="-696.814" y="-126.881" inRotation="0.492169" inDistance="21.7527"/>
+                            <StraightVertex x="-696.82" y="-131.731"/><StraightVertex x="-696.995" y="-272.74"/><StraightVertex x="-697" y="-276.858"/><StraightVertex x="696.81" y="-278.589"/><StraightVertex x="696.81" y="-274.471"/><StraightVertex x="696.99" y="-129.528"/>
+                            <CubicDetachedVertex x="697" y="-124.741" outRotation="2.57238" outDistance="17.6059"/><CubicDetachedVertex x="648.04" y="-95.4942" inRotation="-0.537604" inDistance="17.9523"/>
+                            <StraightVertex x="550.28" y="-37.1982"/><StraightVertex x="255.001" y="138.927"/><StraightVertex x="98.1981" y="232.476"/>
+                            <CubicDetachedVertex x="54.9081" y="258.297" outRotation="2.60385" outDistance="10.3241"/>
+                        </PointsPath>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFF8DE" name="Color"/></Fill>
+                    </Shape>
+                </Node>
             </Node>
             <Shape x="696.5" y="390.5" name="内衬" id="16:27">
                 <Rectangle originX="0.5" originY="0.5" width="1393" height="777" cornerRadiusTL="74" name="Path"/>
@@ -497,10 +651,13 @@
                 <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
                 <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="36" name="Peel" id="16:101">
             <KeyedObject objectId="16:10">
@@ -515,33 +672,44 @@
         <LinearAnimation loopValue="loop" duration="60" name="Peeled" id="16:102"><KeyedObject objectId="16:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject></LinearAnimation>
         <LinearAnimation duration="48" name="Open" id="16:103">
             <KeyedObject objectId="16:20">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1.5708" frame="24" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="26" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-1" frame="36" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="16:28">
-                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-1.5708" frame="24" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="48" interpolationType="hold"/></KeyedProperty>
-                <KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="26" interpolationType="hold"/></KeyedProperty>
-            </KeyedObject>
+            <KeyedObject objectId="16:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/><KeyFrameDouble value="0" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/><KeyFrameDouble value="1" frame="18" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="6" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="0" frame="34" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Opened" id="16:104">
-            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="1.5708" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="60" name="Pull" id="16:105">
-            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-648" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="402" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="-520" frame="60" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="0.6667" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble value="1" frame="60" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
         <LinearAnimation loopValue="loop" duration="60" name="Pulled" id="16:106">
-            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-648" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
-            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:25"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-520" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:20"><KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="17"><KeyFrameDouble value="-1" frame="0" interpolationType="hold"/></KeyedProperty><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:22"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:31"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:34"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="16:28"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:23"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="16:10"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
