@@ -463,80 +463,80 @@ class _ProfilePageState extends State<ProfilePage> {
           // 背景：与主页场景共用的夜色背景层。
           const HomeSceneBackground(),
           SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTextStyles.spacingM,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AppPageHeader(title: '个人信息'),
-                if (_isLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(AppTextStyles.spacingXL),
-                    child: AppStateView.loading(onDark: true),
-                  )
-                else if (_loadError != null)
-                  Padding(
-                    padding: const EdgeInsets.all(AppTextStyles.spacingXL),
-                    child: AppStateView.error(
-                      message: _loadError,
-                      onRetry: _load,
-                      onDark: true,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTextStyles.spacingM,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppPageHeader(title: '个人信息'),
+                  if (_isLoading)
+                    const Padding(
+                      padding: EdgeInsets.all(AppTextStyles.spacingXL),
+                      child: AppStateView.loading(onDark: true),
+                    )
+                  else if (_loadError != null)
+                    Padding(
+                      padding: const EdgeInsets.all(AppTextStyles.spacingXL),
+                      child: AppStateView.error(
+                        message: _loadError,
+                        onRetry: _load,
+                        onDark: true,
+                      ),
+                    )
+                  else
+                    Column(
+                      children: [
+                        _avatarBlock(),
+                        const SizedBox(height: AppTextStyles.spacingS),
+                        Text(
+                          _user?.nickname ?? '未命名',
+                          style: AppTextStyles.title.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: AppTextStyles.spacingS),
+                        _statusChip(),
+                        const SizedBox(height: AppTextStyles.spacingL),
+                        AppCard(
+                          color: AppColors.surfaceSheet,
+                          padding: const EdgeInsets.all(AppTextStyles.spacingS),
+                          child: Column(
+                            children: [
+                              _actionRow(
+                                title: '伴侣名称',
+                                value:
+                                    _isBound
+                                        ? (_user?.partnerNickname ?? '未知')
+                                        : '还没绑定',
+                                onTap: _isBound ? _showPartner : _goToBind,
+                              ),
+                              const SizedBox(height: AppTextStyles.spacingS),
+                              _infoRow(title: '绑定日期', value: _bindDateText),
+                              const SizedBox(height: AppTextStyles.spacingS),
+                              _actionRow(
+                                title: _isBound ? '解除绑定' : '前往绑定',
+                                onTap: _isBound ? _unbind : _goToBind,
+                                danger: _isBound,
+                                loading: _isUnbinding,
+                              ),
+                              const SizedBox(height: AppTextStyles.spacingS),
+                              _actionRow(
+                                title: '退出登录',
+                                onTap: _logout,
+                                danger: true,
+                                loading: _isLoggingOut,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  )
-                else
-                  Column(
-                    children: [
-                      _avatarBlock(),
-                      const SizedBox(height: AppTextStyles.spacingS),
-                      Text(
-                        _user?.nickname ?? '未命名',
-                        style: AppTextStyles.title.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: AppTextStyles.spacingS),
-                      _statusChip(),
-                      const SizedBox(height: AppTextStyles.spacingL),
-                      AppCard(
-                        color: AppColors.surfaceSheet,
-                        padding: const EdgeInsets.all(AppTextStyles.spacingS),
-                        child: Column(
-                          children: [
-                            _actionRow(
-                              title: '伴侣名称',
-                              value:
-                                  _isBound
-                                      ? (_user?.partnerNickname ?? '未知')
-                                      : '还没绑定',
-                              onTap: _isBound ? _showPartner : _goToBind,
-                            ),
-                            const SizedBox(height: AppTextStyles.spacingS),
-                            _infoRow(title: '绑定日期', value: _bindDateText),
-                            const SizedBox(height: AppTextStyles.spacingS),
-                            _actionRow(
-                              title: _isBound ? '解除绑定' : '前往绑定',
-                              onTap: _isBound ? _unbind : _goToBind,
-                              danger: _isBound,
-                              loading: _isUnbinding,
-                            ),
-                            const SizedBox(height: AppTextStyles.spacingS),
-                            _actionRow(
-                              title: '退出登录',
-                              onTap: _logout,
-                              danger: true,
-                              loading: _isLoggingOut,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: AppTextStyles.spacingL),
-              ],
+                  const SizedBox(height: AppTextStyles.spacingL),
+                ],
+              ),
             ),
-          ),
           ),
         ],
       ),

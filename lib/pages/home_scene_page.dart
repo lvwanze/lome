@@ -203,67 +203,69 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
         return Stack(
           clipBehavior: Clip.hardEdge,
           children: [
-        // 1–5. 背景层（深夜空底 / 三颗星 / 远景山体 / 小岛 / 前后两棵松树），
-        //      与所有功能页共用 `HomeSceneBackground`；画布同比例，FittedBox 缩放系数为 1。
-        const Positioned.fill(child: HomeSceneBackground()),
-        // 6. 左侧白云：Flutter 侧慢飘（SVG 单 path，flutter_svg 直接画，不占 Rive）。
-        const Positioned(
-          left: _cloudLeft,
-          top: _cloudTop,
-          width: _cloudWidth,
-          height: _cloudHeight,
-          child: _DriftingCloud(),
-        ),
-        // 7. 篝火（Rive，assets/rive/fire.riv）：常燃火苗摇曳；点按切换熄灭/点燃
-        //    （熄灭有烟团上升）；角色被 pet 时火苗 cheer 呼应（见 _character）。
-        Positioned(
-          left: _fireLeft + _dx,
-          top: _fireTop,
-          width: _fireSize,
-          height: _fireSize,
-          child: RiveCampfire(
-            key: _fireKey,
-            assetPath: 'assets/rive/fire.riv',
-            artboard: 'Artboard 1',
-            stateMachine: 'State Machine 1',
-            size: _fireSize,
-            // 组件方框局部坐标 + (left, top) 即画布坐标，与角色同一套热区收口。
-            hitTest: (local, _) =>
-                _fireHit.contains(local + const Offset(_fireLeft, _fireTop)),
-          ),
-        ),
-        // 8. 角色（命名以 Figma 为准，见 docs/home-scene-spec.md）：
-        //    user1 = 小海豹、user2 = 黄色小鸡、汤圆 = 智能体（白色圆团）。
-        //    接 Rive（assets/rive/*.riv）：点按 pet、按住 isHeld、拖动 drag。
-        _character(
-          assetPath: 'assets/rive/user2.riv',
-          label: 'user2 黄色小鸡',
-          left: _user2Left,
-          top: _user2Top,
-          size: _user2Size,
-          hit: _user2Hit,
-        ),
-        _character(
-          assetPath: 'assets/rive/avatar.riv',
-          label: 'user1 小海豹',
-          left: _user1Left,
-          top: _user1Top,
-          size: _user1Size,
-          hit: _user1Hit,
-        ),
-        _character(
-          assetPath: 'assets/rive/tangyuan.riv',
-          label: '汤圆 智能体',
-          left: _tangyuanLeft,
-          top: _tangyuanTop,
-          size: _tangyuanSize,
-          hit: _tangyuanHit,
-        ),
-        // 9. 底部玻璃 dock（背板 + 四个主功能入口）
-        _buildDock(),
-        // 10. 顶部栏：左上用户名胶囊 → 个人页，右上齿轮 → 设置页（复用旧主页入口）
-        _buildUserPill(),
-        _buildSettingsGear(),
+            // 1–5. 背景层（深夜空底 / 三颗星 / 远景山体 / 小岛 / 前后两棵松树），
+            //      与所有功能页共用 `HomeSceneBackground`；画布同比例，FittedBox 缩放系数为 1。
+            const Positioned.fill(child: HomeSceneBackground()),
+            // 6. 左侧白云：Flutter 侧慢飘（SVG 单 path，flutter_svg 直接画，不占 Rive）。
+            const Positioned(
+              left: _cloudLeft,
+              top: _cloudTop,
+              width: _cloudWidth,
+              height: _cloudHeight,
+              child: _DriftingCloud(),
+            ),
+            // 7. 篝火（Rive，assets/rive/fire.riv）：常燃火苗摇曳；点按切换熄灭/点燃
+            //    （熄灭有烟团上升）；角色被 pet 时火苗 cheer 呼应（见 _character）。
+            Positioned(
+              left: _fireLeft + _dx,
+              top: _fireTop,
+              width: _fireSize,
+              height: _fireSize,
+              child: RiveCampfire(
+                key: _fireKey,
+                assetPath: 'assets/rive/fire.riv',
+                artboard: 'Artboard 1',
+                stateMachine: 'State Machine 1',
+                size: _fireSize,
+                // 组件方框局部坐标 + (left, top) 即画布坐标，与角色同一套热区收口。
+                hitTest:
+                    (local, _) => _fireHit.contains(
+                      local + const Offset(_fireLeft, _fireTop),
+                    ),
+              ),
+            ),
+            // 8. 角色（命名以 Figma 为准，见 docs/home-scene-spec.md）：
+            //    user1 = 小海豹、user2 = 黄色小鸡、汤圆 = 智能体（白色圆团）。
+            //    接 Rive（assets/rive/*.riv）：点按 pet、按住 isHeld、拖动 drag。
+            _character(
+              assetPath: 'assets/rive/user2.riv',
+              label: 'user2 黄色小鸡',
+              left: _user2Left,
+              top: _user2Top,
+              size: _user2Size,
+              hit: _user2Hit,
+            ),
+            _character(
+              assetPath: 'assets/rive/avatar.riv',
+              label: 'user1 小海豹',
+              left: _user1Left,
+              top: _user1Top,
+              size: _user1Size,
+              hit: _user1Hit,
+            ),
+            _character(
+              assetPath: 'assets/rive/tangyuan.riv',
+              label: '汤圆 智能体',
+              left: _tangyuanLeft,
+              top: _tangyuanTop,
+              size: _tangyuanSize,
+              hit: _tangyuanHit,
+            ),
+            // 9. 底部玻璃 dock（背板 + 四个主功能入口）
+            _buildDock(),
+            // 10. 顶部栏：左上用户名胶囊 → 个人页，右上齿轮 → 设置页（复用旧主页入口）
+            _buildUserPill(),
+            _buildSettingsGear(),
           ],
         );
       },
@@ -476,11 +478,7 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
 
 /// 角色热区椭圆（画布坐标）：只罩住角色可见轮廓，避免透明留白抢走点击。
 class _HitEllipse {
-  const _HitEllipse({
-    required this.center,
-    required this.rx,
-    required this.ry,
-  });
+  const _HitEllipse({required this.center, required this.rx, required this.ry});
 
   final Offset center;
   final double rx;

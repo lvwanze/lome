@@ -304,213 +304,219 @@ class _AddPlanPageState extends State<AddPlanPage> {
           // 背景：与主页场景共用的夜色背景层。
           const HomeSceneBackground(),
           SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ===== 返回 + 标题栏 =====
-                SizedBox(
-                  height: 60,
-                  child: Stack(
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: GlassBackButton(
-                          iconColor: Colors.white,
-                          onTap: () => Navigator.pop(context, false),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 56),
-                        child: Center(
-                          child: Text(
-                            "规划",
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.pageTitle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // 旧版长条分隔移除，10px 并入留白（10 + 24 = 34），内容位置不变。
-                const SizedBox(height: 34),
-
-                // ===== 计划时间（显示选中日期） =====
-                _buildInputCard(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    title: const Text(
-                      "计划时间",
-                      style: TextStyle(fontSize: 18, color: Color(0xff887882)),
-                    ),
-                    subtitle: Text(
-                      _formatDate(widget.selectedDate),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        color: Color(0xff887882),
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.keyboard_arrow_right,
-                      color: Color(0xff948892),
-                      size: 24,
-                    ),
-                    onTap: () {
-                      // 时间选择逻辑后续写在这里
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ===== 计划标题 =====
-                _buildInputCard(
-                  child: TextField(
-                    controller: _titleController,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Color(0xff665862),
-                    ),
-                    decoration: const InputDecoration(
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      border: InputBorder.none,
-                      hintText: "和TA一起做什么（可留空）",
-                      hintStyle: TextStyle(
-                        fontSize: 17,
-                        color: Color(0xff948892),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ===== 计划备注 =====
-                _buildInputCard(
-                  child: Stack(
-                    children: [
-                      TextField(
-                        controller: _contentController,
-                        minLines: 12,
-                        maxLines: 15,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          color: Color(0xff665862),
-                        ),
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          border: InputBorder.none,
-                          hintText: "写下计划细节……（可留空）",
-                          hintStyle: TextStyle(
-                            fontSize: 17,
-                            color: Color(0xff948892),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 10,
-                        right: 14,
-                        child: ValueListenableBuilder(
-                          valueListenable: _contentController,
-                          builder: (context, value, child) {
-                            final length = value.text.length;
-                            if (length == 0) return const SizedBox.shrink();
-                            return Text(
-                              '$length/500',
-                              style: const TextStyle(
-                                color: Color(0xff998892),
-                                fontSize: 16,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ===== 添加图片 =====
-                _buildInputCard(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ===== 返回 + 标题栏 =====
+                  SizedBox(
+                    height: 60,
+                    child: Stack(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              "添加图片",
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: Color(0xff887882),
-                              ),
-                            ),
-                            Text(
-                              '$_totalImages/$_maxImages',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: Color(0xff998892),
-                              ),
-                            ),
-                          ],
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GlassBackButton(
+                            iconColor: Colors.white,
+                            onTap: () => Navigator.pop(context, false),
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        _buildImageList(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 56),
+                          child: Center(
+                            child: Text(
+                              "规划",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.pageTitle,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 32),
+                  // 旧版长条分隔移除，10px 并入留白（10 + 24 = 34），内容位置不变。
+                  const SizedBox(height: 34),
 
-                // ===== 保存规划按钮（统一 AppButton 液态玻璃） =====
-                AppButton(
-                  label: widget.existingPlan != null ? "保存修改" : "保存规划",
-                  expand: true,
-                  loading: _isSaving,
-                  onPressed: _isSaving ? null : _saveRecord,
-                ),
-
-                // ===== 取消规划按钮（仅编辑时显示） =====
-                if (widget.existingPlan != null) ...[
-                  const SizedBox(height: 14),
-                  AppButton(
-                    label: "取消规划",
-                    expand: true,
-                    size: AppButtonSize.medium,
-                    variant: AppButtonVariant.danger,
-                    onPressed: _isSaving ? null : _deletePlan,
-                  ),
-                ],
-
-                const SizedBox(height: 14),
-
-                // ===== 返回 =====
-                Center(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(context, false),
-                    child: const Text(
-                      "返回",
-                      style: TextStyle(fontSize: 18, color: Color(0xffB4C8BB)),
+                  // ===== 计划时间（显示选中日期） =====
+                  _buildInputCard(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      title: const Text(
+                        "计划时间",
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Color(0xff887882),
+                        ),
+                      ),
+                      subtitle: Text(
+                        _formatDate(widget.selectedDate),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          color: Color(0xff887882),
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.keyboard_arrow_right,
+                        color: Color(0xff948892),
+                        size: 24,
+                      ),
+                      onTap: () {
+                        // 时间选择逻辑后续写在这里
+                      },
                     ),
                   ),
-                ),
-                const SizedBox(height: 30),
-              ],
+                  const SizedBox(height: 16),
+
+                  // ===== 计划标题 =====
+                  _buildInputCard(
+                    child: TextField(
+                      controller: _titleController,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Color(0xff665862),
+                      ),
+                      decoration: const InputDecoration(
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        border: InputBorder.none,
+                        hintText: "和TA一起做什么（可留空）",
+                        hintStyle: TextStyle(
+                          fontSize: 17,
+                          color: Color(0xff948892),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ===== 计划备注 =====
+                  _buildInputCard(
+                    child: Stack(
+                      children: [
+                        TextField(
+                          controller: _contentController,
+                          minLines: 12,
+                          maxLines: 15,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            color: Color(0xff665862),
+                          ),
+                          decoration: const InputDecoration(
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            border: InputBorder.none,
+                            hintText: "写下计划细节……（可留空）",
+                            hintStyle: TextStyle(
+                              fontSize: 17,
+                              color: Color(0xff948892),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 10,
+                          right: 14,
+                          child: ValueListenableBuilder(
+                            valueListenable: _contentController,
+                            builder: (context, value, child) {
+                              final length = value.text.length;
+                              if (length == 0) return const SizedBox.shrink();
+                              return Text(
+                                '$length/500',
+                                style: const TextStyle(
+                                  color: Color(0xff998892),
+                                  fontSize: 16,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ===== 添加图片 =====
+                  _buildInputCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                "添加图片",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Color(0xff887882),
+                                ),
+                              ),
+                              Text(
+                                '$_totalImages/$_maxImages',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xff998892),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          _buildImageList(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // ===== 保存规划按钮（统一 AppButton 液态玻璃） =====
+                  AppButton(
+                    label: widget.existingPlan != null ? "保存修改" : "保存规划",
+                    expand: true,
+                    loading: _isSaving,
+                    onPressed: _isSaving ? null : _saveRecord,
+                  ),
+
+                  // ===== 取消规划按钮（仅编辑时显示） =====
+                  if (widget.existingPlan != null) ...[
+                    const SizedBox(height: 14),
+                    AppButton(
+                      label: "取消规划",
+                      expand: true,
+                      size: AppButtonSize.medium,
+                      variant: AppButtonVariant.danger,
+                      onPressed: _isSaving ? null : _deletePlan,
+                    ),
+                  ],
+
+                  const SizedBox(height: 14),
+
+                  // ===== 返回 =====
+                  Center(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context, false),
+                      child: const Text(
+                        "返回",
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Color(0xffB4C8BB),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                ],
+              ),
             ),
-          ),
           ),
         ],
       ),

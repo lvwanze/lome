@@ -25,7 +25,9 @@ class HomeSceneBackground extends StatelessWidget {
 
   /// 宽视口下按视口比例加宽画布（≥ [canvasWidth]），保证两侧不留空边。
   static double widthForAspect(double aspect) =>
-      aspect < 0.58 ? canvasWidth : math.max(canvasWidth, aspect * canvasHeight);
+      aspect < 0.58
+          ? canvasWidth
+          : math.max(canvasWidth, aspect * canvasHeight);
 
   @override
   Widget build(BuildContext context) {

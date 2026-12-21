@@ -22,9 +22,7 @@ class GalleryApp extends StatelessWidget {
         textTheme: GoogleFonts.notoSansScTextTheme(baseTheme.textTheme),
       ),
       home: const AppGalleryPage(),
-      routes: {
-        '/letter-demo': (context) => const LetterRiveDemoPage(),
-      },
+      routes: {'/letter-demo': (context) => const LetterRiveDemoPage()},
       debugShowCheckedModeBanner: false,
     );
   }

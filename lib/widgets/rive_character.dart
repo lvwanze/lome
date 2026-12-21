@@ -118,12 +118,14 @@ class _RiveCharacterState extends State<RiveCharacter>
       }
       final controller = rive.RiveWidgetController(
         file,
-        artboardSelector: widget.artboard != null
-            ? rive.ArtboardSelector.byName(widget.artboard!)
-            : rive.ArtboardSelector.byDefault(),
-        stateMachineSelector: widget.stateMachine != null
-            ? rive.StateMachineSelector.byName(widget.stateMachine!)
-            : rive.StateMachineSelector.byDefault(),
+        artboardSelector:
+            widget.artboard != null
+                ? rive.ArtboardSelector.byName(widget.artboard!)
+                : rive.ArtboardSelector.byDefault(),
+        stateMachineSelector:
+            widget.stateMachine != null
+                ? rive.StateMachineSelector.byName(widget.stateMachine!)
+                : rive.StateMachineSelector.byDefault(),
       );
       if (!mounted) {
         controller.dispose();
@@ -325,10 +327,11 @@ class _PlaceholderPainter extends CustomPainter {
     canvas.rotate(tilt * 0.08);
     canvas.translate(-center.dx, -center.dy);
 
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0x33FFFFFF);
+    final paint =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0x33FFFFFF);
 
     // 手绘虚线圆：不需要额外依赖。
     const dash = 4.0;
