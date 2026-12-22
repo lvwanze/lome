@@ -150,7 +150,9 @@ class _WelcomeGuidePageState extends State<WelcomeGuidePage> {
                     onPressed: () {
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(builder: (_) => const HomeScenePage()),
+                        MaterialPageRoute(
+                          builder: (_) => const HomeScenePage(),
+                        ),
                       );
                     },
                   ),

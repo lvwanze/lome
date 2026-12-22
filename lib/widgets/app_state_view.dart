@@ -51,9 +51,12 @@ class AppStateView extends StatelessWidget {
   /// 文案与重试按钮改用白色前景，避免灰字压深蓝底看不清。
   final bool onDark;
 
-  TextStyle get _messageStyle => onDark
-      ? AppTextStyles.body.copyWith(color: Colors.white.withValues(alpha: 0.92))
-      : AppTextStyles.body;
+  TextStyle get _messageStyle =>
+      onDark
+          ? AppTextStyles.body.copyWith(
+            color: Colors.white.withValues(alpha: 0.92),
+          )
+          : AppTextStyles.body;
 
   String get _effectiveMessage =>
       message ??

@@ -85,8 +85,9 @@ class RiveCampfireState extends State<RiveCampfire> {
       final controller = rive.RiveWidgetController(
         file,
         artboardSelector: rive.ArtboardSelector.byName(widget.artboard),
-        stateMachineSelector:
-            rive.StateMachineSelector.byName(widget.stateMachine),
+        stateMachineSelector: rive.StateMachineSelector.byName(
+          widget.stateMachine,
+        ),
       );
       if (!mounted) {
         controller.dispose();

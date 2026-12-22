@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lome/pages/dev/app_gallery_page.dart';
+import 'package:lome/pages/dev/letter_rive_demo_page.dart';
 
 /// 组件库独立入口：flutter run -t lib/gallery_main.dart
 void main() => runApp(const GalleryApp());
@@ -21,6 +22,7 @@ class GalleryApp extends StatelessWidget {
         textTheme: GoogleFonts.notoSansScTextTheme(baseTheme.textTheme),
       ),
       home: const AppGalleryPage(),
+      routes: {'/letter-demo': (context) => const LetterRiveDemoPage()},
       debugShowCheckedModeBanner: false,
     );
   }
