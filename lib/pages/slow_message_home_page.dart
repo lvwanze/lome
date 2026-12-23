@@ -15,6 +15,7 @@ import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/home_scene_background.dart';
+import 'package:lome/widgets/letter_envelope_art.dart';
 import 'package:lome/widgets/usage_guide_sheet.dart';
 
 class SlowMessageHomePage extends StatefulWidget {
@@ -167,6 +168,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                   letter.recipientLabel.isEmpty
                       ? _partnerName
                       : letter.recipientLabel,
+              appearance: letter.appearance,
             ),
       ),
     );
@@ -553,19 +555,12 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
             ),
           ),
           const SizedBox(width: 12),
-          Container(
-            width: 88,
-            height: 62,
-            decoration: BoxDecoration(
-              color: AppColors.sageSoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.mail_outline,
-                size: 34,
-                color: AppColors.textPrimary,
-              ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 88,
+              height: 62,
+              child: LetterEnvelopeArt(style: latest.style, borderRadius: 10),
             ),
           ),
         ],

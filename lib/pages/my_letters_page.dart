@@ -14,8 +14,8 @@ import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
-import 'package:lome/widgets/envelope_template.dart';
 import 'package:lome/widgets/home_scene_background.dart';
+import 'package:lome/widgets/letter_envelope_art.dart';
 
 class MyLettersPage extends StatefulWidget {
   const MyLettersPage({super.key, this.receivedOnly = false});
@@ -323,56 +323,30 @@ class _MyLettersPageState extends State<MyLettersPage> {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: EnvelopeTemplate(
-                  borderRadius: 18,
+                child: LetterEnvelopeArt(
+                  style: letter.style,
                   shadowColor: _inkGreen.withValues(alpha: 0.18),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-              Align(
-                alignment: const Alignment(0, -0.14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 112,
-                      height: 44,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Image.asset(
-                            'assets/images/封口贴图案.png',
-                            fit: BoxFit.contain,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'to $displayRecipient',
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF82766F),
-                                ),
-                              ),
+                  recipientLabel: displayRecipient,
+                  tipText: tipText,
+                  tipStyle: TextStyle(
+                    fontSize: 10.5,
+                    letterSpacing: 1,
+                    color: _inkGreen.withValues(alpha: 0.6),
+                  ),
+                  attachmentThumb:
+                      stage == LetterStage.opened && letter.images.isNotEmpty
+                          ? ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.network(
+                              letter.images.first,
+                              width: 48,
+                              height: 56,
+                              fit: BoxFit.cover,
+                              errorBuilder:
+                                  (_, __, ___) => const SizedBox.shrink(),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      tipText,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1,
-                        color: _inkGreen.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
+                          )
+                          : null,
                 ),
               ),
               Positioned(
@@ -383,36 +357,6 @@ class _MyLettersPageState extends State<MyLettersPage> {
                   style: GoogleFonts.notoSansSc(
                     fontSize: 13,
                     color: _inkGreen.withValues(alpha: 0.65),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 10,
-                top: 10,
-                child: SizedBox(
-                  width: 54,
-                  height: 72,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset('assets/images/1.png', fit: BoxFit.fill),
-                      if (stage == LetterStage.opened &&
-                          letter.images.isNotEmpty)
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(11, 14, 11, 16),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
-                              child: Image.network(
-                                letter.images.first,
-                                fit: BoxFit.cover,
-                                errorBuilder:
-                                    (_, __, ___) => const SizedBox.shrink(),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
                   ),
                 ),
               ),
@@ -572,6 +516,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
                     letter.recipientLabel.isEmpty
                         ? _recipient
                         : letter.recipientLabel,
+                appearance: letter.appearance,
               ),
         ),
       );

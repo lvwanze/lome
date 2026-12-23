@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +14,7 @@ import '../services/slow_letter_api.dart';
 import '../styles/app_colors.dart';
 import '../styles/app_text_styles.dart';
 import '../utils/app_constants.dart';
+import '../utils/letter_appearance.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_dialog.dart';
@@ -63,7 +65,8 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
   String? _pendingRequestId;
 
-  String _selectedStamp = 'stamp_default_v1';
+  /// 邮票不再提供 UI 选择，固定默认值仅用于满足后端 appearance 四字段契约。
+  static const String _selectedStamp = 'stamp_default_v1';
 
   String _selectedPaper = 'paper_default_v1';
 
@@ -173,8 +176,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         _recipientController.text = data['recipientLabel']?.toString() ?? '';
 
         _contentController.text = data['content']?.toString() ?? '';
-
-        _selectedStamp = data['stampId']?.toString() ?? 'stamp_default_v1';
 
         _selectedPaper = data['paperId']?.toString() ?? 'paper_default_v1';
 
@@ -468,36 +469,17 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   }
 
   List<_AppearanceOption> _appearanceOptions(String type) {
-    switch (type) {
-      case 'stamp':
-        return const [
-          _AppearanceOption('stamp_default_v1', '初春', Color(0xFFEABFC0)),
-          _AppearanceOption('stamp_sakura_v1', '山茶', Color(0xFFD98B91)),
-          _AppearanceOption('stamp_ginkgo_v1', '银杏', Color(0xFFD6B45D)),
-          _AppearanceOption('stamp_sunrise_v1', '晨光', Color(0xFFE6A27A)),
-        ];
-      case 'paper':
-        return const [
-          _AppearanceOption('paper_default_v1', '暖白', Color(0xFFF4EBDD)),
-          _AppearanceOption('paper_rose_v1', '玫瑰', Color(0xFFF0DADD)),
-          _AppearanceOption('paper_sky_v1', '晴空', Color(0xFFDCE9EE)),
-          _AppearanceOption('paper_mint_v1', '薄荷', Color(0xFFDCE9DE)),
-        ];
-      case 'seal':
-        return const [
-          _AppearanceOption('seal_default_v1', '初春', Color(0xFFEABFC0)),
-          _AppearanceOption('seal_sakura_v1', '山茶', Color(0xFFD98B91)),
-          _AppearanceOption('seal_ginkgo_v1', '银杏', Color(0xFFD6B45D)),
-          _AppearanceOption('seal_sunrise_v1', '晨光', Color(0xFFE6A27A)),
-        ];
-      default:
-        return const [
-          _AppearanceOption('envelope_default_v1', '雾白', Color(0xFFEAF0E9)),
-          _AppearanceOption('envelope_rose_v1', '玫瑰', Color(0xFFF0DADD)),
-          _AppearanceOption('envelope_sky_v1', '晴空', Color(0xFFDCE9EE)),
-          _AppearanceOption('envelope_mint_v1', '薄荷', Color(0xFFDCE9DE)),
-        ];
-    }
+    // ID 保持后端 APPEARANCE_OPTIONS 认可的 `*_v1` 取值，
+    // 名称 / 色标 / 预览素材统一由 LetterAppearance 映射到队友新素材。
+    final ids = LetterAppearance.optionIds[type] ?? const <String>[];
+    return <_AppearanceOption>[
+      for (final id in ids)
+        _AppearanceOption(
+          id,
+          LetterAppearance.labelOf(type, id),
+          LetterAppearance.colorOf(type, id),
+        ),
+    ];
   }
 
   Future<void> _selectAppearance(_AppearanceItem item) async {
@@ -568,7 +550,10 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                                     width: 54,
                                     height: 58,
                                     child: _buildAppearancePreview(
-                                      item.imagePath,
+                                      LetterAppearance.optionAsset(
+                                        item.type,
+                                        option.id,
+                                      ),
                                       item.icon,
                                       option,
                                     ),
@@ -625,9 +610,6 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     if (selectedId == null || !mounted) return;
     setState(() {
       switch (item.type) {
-        case 'stamp':
-          _selectedStamp = selectedId;
-          break;
         case 'paper':
           _selectedPaper = selectedId;
           break;
@@ -649,18 +631,20 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
     IconData icon,
     _AppearanceOption option,
   ) {
-    return ColorFiltered(
-      colorFilter: ColorFilter.mode(
-        option.color.withValues(alpha: 0.42),
-        BlendMode.srcATop,
-      ),
-      child: Image.asset(
+    // 队友新素材自带配色，直接原样展示；色标由选项卡片下方的小色条承载。
+    if (imagePath.endsWith('.svg')) {
+      return SvgPicture.asset(
         imagePath,
         fit: BoxFit.contain,
-        errorBuilder:
-            (context, error, stackTrace) =>
-                Icon(icon, size: 36, color: option.color),
-      ),
+        placeholderBuilder: (_) => Icon(icon, size: 36, color: option.color),
+      );
+    }
+    return Image.asset(
+      imagePath,
+      fit: BoxFit.contain,
+      errorBuilder:
+          (context, error, stackTrace) =>
+              Icon(icon, size: 36, color: option.color),
     );
   }
 
@@ -1112,34 +1096,30 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   }
 
   // ============================================================
-  // 21. 邮票、信纸、封口贴、信封
+  // 21. 信纸、封口贴、信封
   // ============================================================
 
   Widget _buildAppearanceSelector() {
+    // 队友新素材只提供信封 / 信纸 / 封口贴三类，移除邮票占位选择；
+    // 发信 body 仍带默认 stampId，以满足后端 appearance 四字段契约。
     final items = <_AppearanceItem>[
-      _AppearanceItem(
-        title: '邮票',
-        icon: Icons.local_post_office_outlined,
-        type: 'stamp',
-        imagePath: 'assets/images/1.png',
-      ),
       _AppearanceItem(
         title: '信纸',
         icon: Icons.description_outlined,
         type: 'paper',
-        imagePath: 'assets/images/2.png',
+        imagePath: LetterAppearance.previewAsset('paper'),
       ),
       _AppearanceItem(
         title: '封口贴',
         icon: Icons.label_outline_rounded,
         type: 'seal',
-        imagePath: 'assets/images/3.png',
+        imagePath: LetterAppearance.previewAsset('seal'),
       ),
       _AppearanceItem(
         title: '信封',
         icon: Icons.mail_outline_rounded,
         type: 'envelope',
-        imagePath: 'assets/images/4.png',
+        imagePath: LetterAppearance.previewAsset('envelope'),
       ),
     ];
 
@@ -1185,7 +1165,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
               width: 58,
               height: 70,
               child: _buildAppearancePreview(
-                item.imagePath,
+                LetterAppearance.optionAsset(item.type, selected.id),
                 item.icon,
                 selected,
               ),

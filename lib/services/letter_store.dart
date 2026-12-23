@@ -1,3 +1,4 @@
+import '../utils/letter_appearance.dart';
 import 'slow_letter_api.dart';
 
 enum LetterStage { inTransit, delivered, opened }
@@ -15,6 +16,7 @@ class Letter {
     this.openedAt,
     this.fromMe = true,
     this.serverStage,
+    this.appearance,
   });
 
   final String id;
@@ -28,6 +30,11 @@ class Letter {
   final DateTime? openedAt;
   final bool fromMe;
   final LetterStage? serverStage;
+
+  /// 后端 appearance 原样保留；未取到时由 [style] 回退到默认外观。
+  final Map<String, dynamic>? appearance;
+
+  LetterStyle get style => LetterStyle.parse(appearance);
 
   LetterStage get stage {
     if (serverStage == LetterStage.inTransit) return LetterStage.inTransit;
@@ -53,6 +60,7 @@ class Letter {
     DateTime? deliverAt,
     DateTime? openedAt,
     bool? fromMe,
+    Map<String, dynamic>? appearance,
   }) {
     return Letter(
       id: id ?? this.id,
@@ -66,6 +74,7 @@ class Letter {
       openedAt: openedAt ?? this.openedAt,
       fromMe: fromMe ?? this.fromMe,
       serverStage: serverStage,
+      appearance: appearance ?? this.appearance,
     );
   }
 
@@ -81,6 +90,7 @@ class Letter {
       'deliverAt': deliverAt.millisecondsSinceEpoch,
       'openedAt': openedAt?.millisecondsSinceEpoch,
       'fromMe': fromMe,
+      if (appearance != null) 'appearance': appearance,
     };
   }
 
@@ -107,6 +117,10 @@ class Letter {
                 (json['openedAt'] as num).toInt(),
               ),
       fromMe: json['fromMe'] as bool? ?? true,
+      appearance:
+          json['appearance'] is Map
+              ? Map<String, dynamic>.from(json['appearance'] as Map)
+              : null,
     );
   }
 
@@ -133,6 +147,10 @@ class Letter {
           json['stage'] == 'in_transit'
               ? LetterStage.inTransit
               : LetterStage.delivered,
+      appearance:
+          json['appearance'] is Map
+              ? Map<String, dynamic>.from(json['appearance'] as Map)
+              : null,
     );
   }
 }

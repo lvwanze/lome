@@ -51,7 +51,7 @@
             <Node x="697" y="402" name="信纸轴" id="9:25">
                 <Shape x="0" y="0" name="信纸" id="9:26">
                     <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="00FFFDF5" name="Color"/></Fill>
                 </Shape>
             </Node>
             <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="9:34">
@@ -230,7 +230,7 @@
             <Node x="697" y="402" name="信纸轴" id="10:25">
                 <Shape x="0" y="0" name="信纸" id="10:26">
                     <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="00FFFDF5" name="Color"/></Fill>
                 </Shape>
             </Node>
             <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="10:34">
@@ -409,7 +409,7 @@
             <Node x="697" y="402" name="信纸轴" id="11:25">
                 <Shape x="0" y="0" name="信纸" id="11:26">
                     <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="00FFFDF5" name="Color"/></Fill>
                 </Shape>
             </Node>
             <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="11:34">
@@ -588,7 +588,7 @@
             <Node x="697" y="402" name="信纸轴" id="12:25">
                 <Shape x="0" y="0" name="信纸" id="12:26">
                     <Rectangle originX="0.5" originY="0.5" width="950" height="1050" cornerRadiusTL="40" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FFFFFDF5" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="00FFFDF5" name="Color"/></Fill>
                 </Shape>
             </Node>
             <Node x="697" y="2" scaleY="-1" opacity="0" name="翻盖背轴" id="12:34">
