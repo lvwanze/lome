@@ -17,6 +17,7 @@ import 'package:lome/widgets/home_scene_background.dart';
 import 'package:lome/widgets/pressable_scale.dart';
 import 'package:lome/widgets/rive_campfire.dart';
 import 'package:lome/widgets/rive_character.dart';
+import 'package:lome/widgets/rive_snow_trail.dart';
 
 /// 主页新场景（Figma「主页面 9」）—— 舞台：背景层 + 三个 Rive 角色
 /// + 顶部入口（用户名胶囊 / 设置齿轮，复用旧主页功能）+ 底部玻璃 dock 四入口。
@@ -175,6 +176,15 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
   /// 篝火状态句柄：角色被 pet 时调 `cheer()` 让火苗呼应。
   final GlobalKey<RiveCampfireState> _fireKey = GlobalKey<RiveCampfireState>();
 
+  /// 跟手走动留在雪坡上的浅蓝足迹。
+  final SnowTrailController _snowTrail = SnowTrailController();
+
+  @override
+  void dispose() {
+    _snowTrail.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -234,7 +244,15 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
                     ),
               ),
             ),
-            // 8. 角色（命名以 Figma 为准，见 docs/home-scene-spec.md）：
+            // 8. 雪地浅蓝足迹：跟手走动的角色把脚印留在雪坡上、慢慢融化，垫在角色脚下。
+            Positioned(
+              left: _dx,
+              top: 0,
+              width: HomeScenePage.canvasW,
+              height: HomeScenePage.canvasH,
+              child: IgnorePointer(child: SnowTrail(controller: _snowTrail)),
+            ),
+            // 9. 角色（命名以 Figma 为准，见 docs/home-scene-spec.md）：
             //    user1 = 小海豹、user2 = 黄色小鸡、汤圆 = 智能体（白色圆团）。
             //    接 Rive（assets/rive/*.riv）：点按 pet、按住 isHeld、拖动 drag。
             _character(
@@ -244,6 +262,15 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
               top: _user2Top,
               size: _user2Size,
               hit: _user2Hit,
+              onWalkOffsetChanged:
+                  (off) => _snowTrail.step(
+                    Offset(
+                          _user2Left + _user2Size * 0.505,
+                          _user2Top + _user2Size * 0.896,
+                        ) +
+                        off,
+                    trackId: 'user2',
+                  ),
             ),
             _character(
               assetPath: 'assets/rive/avatar.riv',
@@ -252,6 +279,15 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
               top: _user1Top,
               size: _user1Size,
               hit: _user1Hit,
+              onWalkOffsetChanged:
+                  (off) => _snowTrail.step(
+                    Offset(
+                          _user1Left + _user1Size * 0.575,
+                          _user1Top + _user1Size * 0.962,
+                        ) +
+                        off,
+                    trackId: 'user1',
+                  ),
             ),
             _character(
               assetPath: 'assets/rive/tangyuan.riv',
@@ -279,6 +315,7 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
     required double top,
     required double size,
     required _HitEllipse hit,
+    void Function(Offset walkOffset)? onWalkOffsetChanged,
   }) {
     return Positioned(
       left: left + _dx,
@@ -293,6 +330,7 @@ class _HomeSceneCanvasState extends State<_HomeSceneCanvas> {
           artboard: 'Artboard 1',
           stateMachine: 'State Machine 1',
           size: size,
+          onWalkOffsetChanged: onWalkOffsetChanged,
           // RiveCharacter 方框是画布里的画板外接正方形，局部坐标 + (left, top)
           // 即画布坐标，直接拿去和画布坐标下的热区椭圆比对。
           hitTest: (local, _) => hit.contains(local + Offset(left, top)),
