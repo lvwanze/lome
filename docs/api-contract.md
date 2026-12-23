@@ -88,18 +88,29 @@
 | 12008 | 慢信 | 送达时间无效（须带时区、至少延后 24 小时、不超过 5 年） |
 | 12009 | 慢信 | 信封样式参数无效 |
 | 12010 | 慢信 | 对方称呼不合法（1～20 字单行） |
-
-### 汤圆与共读业务错误码（v2.1 评审稿）
-
-| 模块 | 号段 | 含义（按编号升序） |
-| --- | --- | --- |
-| Agent（已占用） | 13001–13006 | 无效模式、参数不合法、关系不可用、素材不足或未授权、模型失败且无兜底、输出校验失败 |
-| 猜题（建议） | 13101–13105 | 今日无题、题目过期、重复修改答案、未揭晓、建议不可用 |
-| 共读（建议） | 13201–13206 | 书目不可用、无效锚点、正文无效或超限、幂等冲突、游标失效、内容无效 |
-| 画像（建议） | 13301–13303 | 条目不可用、纠正动作无效、条目已被替代 |
-| 授权（建议） | 13401–13403 | 授权目标无效、开关值无效、授权阶段失效 |
-
-沿用 4001 鉴权失败。除 13001–13006 外均待队长拍板，未分配给线上函数。
+| 13001 | Agent | 不支持的调用模式 |
+| 13002 | Agent 与共读通用 | 参数缺失或不合法 |
+| 13003 | Agent 与共读通用 | 未绑定伴侣或当前关系不可用 |
+| 13004 | Agent | 素材不足或缺少必要授权 |
+| 13005 | Agent | 模型调用失败且无可用兜底结果 |
+| 13006 | Agent | 输出未通过校验 |
+| 13101 | 猜题 | 今日无题 |
+| 13102 | 猜题 | 题目已过期 |
+| 13103 | 猜题 | 已提交答案，不能改答 |
+| 13104 | 猜题 | 双方尚未答完，结果未揭晓 |
+| 13105 | 猜题 | 画像建议不可用 |
+| 13201 | 共读 | 书目不存在或不属于当前关系 |
+| 13202 | 共读 | 锚点无效或不属于当前书目 |
+| 13203 | 共读 | 书目正文无效或超限 |
+| 13204 | 共读 | 同一幂等键对应不同请求内容 |
+| 13205 | 共读 | 同步游标失效 |
+| 13206 | 共读 | 批注、笔记或提问内容无效 |
+| 13301 | 画像 | 画像条目不存在或不属于本人 |
+| 13302 | 画像 | 纠正动作无效 |
+| 13303 | 画像 | 画像条目已被替代 |
+| 13401 | 授权 | 授权目标无效 |
+| 13402 | 授权 | 开关值无效 |
+| 13403 | 授权 | 授权阶段已失效 |
 
 ## 3. 现有接口清单
 
@@ -159,13 +170,13 @@
 | POST | `/api/v1/letters/attachment/upload` | 原始图片字节，`Content-Type` 为真实 MIME | 上传附件，返回 `{attachmentId}` |
 | GET | `/api/v1/letters/attachment/content` | query `letterId, attachmentId` | 取附件原图 |
 
-### 3.5 汤圆 Agent 与共读（v2.1 评审稿，尚未部署）
+### 3.5 汤圆 Agent 与共读（v2.1，尚未部署）
 
-沿用 §1。GET 走 query，POST 走 JSON。身份、关系、记录归属均由服务端依据 JWT 校验。书目、来源、游标及请求键必须限定当前关系和允许访问的用户。所有错误均返回非零 code，失败 data 为 null，即使 HTTP 200 也需判 code。以下每条 Mock 都是完整成功响应。问号表示可选，日期按北京时间，时间戳带时区。
+沿用 §1。GET 走 query，POST 走 JSON。身份、关系、记录归属均由服务端依据 JWT 校验。书目、来源、游标及请求键必须限定当前关系和允许访问的用户。所有错误均返回非零 code，失败 data 为 null，即使 HTTP 200 也需判 code。未单列的参数错误统一返回 `13002`。以下每条 Mock 都是完整成功响应。问号表示可选，日期按北京时间，时间戳带时区。
 
-四种模式中 weekly、coread、insight 共用 agent/invoke，daily 只走下列三个专用接口。模型调用前查授权，fallback 为 true 表示模板结果。不得在共享输出中复述私有笔记、信件、画像或给出人格与意图判断。新增号段和第三个猜题接口均待队长确认。
+四种模式中 weekly、coread、insight 共用 agent/invoke，daily 只走下列三个专用接口。模型调用前查授权，fallback 为 true 表示模板结果。不得在共享输出中复述私有笔记、信件、画像或给出人格与意图判断。
 
-共读书目保存关系级不可变章节快照。anchorId = bookId:chapterIdx:paraIdx，章段均从零计数。clientRequestId 为 UUID v4，丢失响应时重用原键，同键不同内容拒绝。书架与问答只使用下列六个共读接口及已有的 agent/invoke。进度、相遇和跳转由前端比较锚点，禁止增加在线判断接口。
+共读书目保存关系级不可变章节快照。anchorId = bookId:chapterIdx:paraIdx，章段均从零计数。clientRequestId 为 UUID v4，丢失响应时重用原键，同键不同内容拒绝。书架与问答只使用下列六个共读接口及已有的 agent/invoke。前端比较本人阅读锚点与对方最近的共享批注锚点来提示相遇或跳转，禁止据此推断对方在线或增加在线判断接口。
 
 #### 3.5.1 周报
 
@@ -176,7 +187,7 @@
 | 请求 | {mode:"weekly", range:{start:日期,end:日期}}，首尾日期均包含 |
 | 成功 data | {summary:string,mood:string,highlight:string,fallback:bool} |
 | 业务错误码 | 4001、13001–13006 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"summary":"这周留下了三条留言。","mood":"平静","highlight":"周六一起散步","fallback":false}}` |
 
@@ -187,9 +198,9 @@
 | 方法 / 路径 | `POST /api/v1/agent/invoke` |
 | 鉴权 | JWT（必须） |
 | 请求 | {mode:"coread",bookId:string,anchorId:string,passage:string,question?:string,trigger:"inline" 或 "finish"}。inline 必填原问题，finish 由读完流程触发 |
-| 成功 data | {question:string,answer:string,anchorId:string,fallback:bool}。写一条共享 agent_question，客户端不重复写批注 |
+| 成功 data | {question:string,answer:string,anchorId:string,fallback:bool}。服务端在返回的 anchorId 下写入一条共享 `agent_question` 批注，`authorId` 取触发提问或读完的用户。`content` 为 `{q, a}` 的 JSON 字符串，q 取 question，a 取 answer。客户端不重复写入 |
 | 业务错误码 | 4001、13001–13006、13201、13202、13206 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"question":"读到哪一段想停下来？","answer":"一起读读灯塔亮起来的那一段吧。","anchorId":"b7:1:0","fallback":false}}` |
 
@@ -202,7 +213,7 @@
 | 请求 | {mode:"insight",source:"weekly" 或 "letter_review"}。回顾需双方各满五封并分别同意 |
 | 成功 data | {observation:string,question:string,fallback:bool}，仅陈述行为或主题频次 |
 | 业务错误码 | 4001、13001–13006 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"observation":"近期三次提到旅行。","question":"下一次想去哪儿？","fallback":false}}` |
 
@@ -213,9 +224,9 @@
 | 方法 / 路径 | `GET /api/v1/daily/today` |
 | 鉴权 | JWT（必须） |
 | 请求 | 无。每天每关系一题，主角按日轮换，题目按本人视角返回 |
-| 成功 data | {date,subjectId,question,answered:bool,revealed:bool,partnerPending:bool,items?:string[],guess?,answer?,profileSuggestions?}。未揭晓省略双方答案和建议 |
-| 业务错误码 | 4001、13003、13004、13101 |
-| 新增/修改 | 新增（待评审） |
+| 成功 data | {date,subjectId,question,answered:bool,revealed:bool,partnerPending:bool,guess?,answer?,profileSuggestions?}。未揭晓省略双方答案和建议 |
+| 业务错误码 | 4001、13003、13101 |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"date":"2026-12-22","subjectId":"a","question":"最想去哪里散步？","answered":false,"revealed":false,"partnerPending":true}}` |
 
@@ -228,11 +239,11 @@
 | 请求 | {date:日期,answer:string}。同日同答重试返回现状，次日未完成作废 |
 | 成功 data | {revealed:bool,guess?:string,answer?:string,profileSuggestions?:[{id,text}]}。仅双方答完才返回答案及本人建议 |
 | 业务错误码 | 4001、13002、13003、13101–13103 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"revealed":true,"guess":"海边","answer":"海边","profileSuggestions":[{"id":"s1","text":"喜欢海边散步"}]}}` |
 
-#### 3.5.6 确认猜题建议（第三接口提议，M4.3）
+#### 3.5.6 确认猜题建议
 
 | 项 | 内容 |
 | --- | --- |
@@ -241,7 +252,7 @@
 | 请求 | {date:日期,suggestionIds:string[]}。只接受本人已揭晓的建议，按建议去重 |
 | 成功 data | {profileIds:string[]}。sourceRef 指向当日题，未确认不入库 |
 | 业务错误码 | 4001、13002、13003、13102、13104、13105 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"profileIds":["p1"]}}` |
 
@@ -252,9 +263,9 @@
 | 方法 / 路径 | `GET /api/v1/agent/profiles` |
 | 鉴权 | JWT（必须） |
 | 请求 | 无，仅本人私有层 |
-| 成功 data | {profiles:[{profileId,level,text,status,sourceRef:{type,id}}]}。不包含来源正文 |
-| 业务错误码 | 4001、13003、13004 |
-| 新增/修改 | 新增（待评审） |
+| 成功 data | {profiles:[{profileId,level,text,status,sourceRef:{type,id}}]}。`level` 取 `L1`（事实）或 `L2`（反应模式）。`status` 取 `active`（生效）、`rejected`（已否认）或 `superseded`（已替代）。不返回来源正文，无画像时返回空数组 |
+| 业务错误码 | 4001、13003 |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"profiles":[{"profileId":"p1","level":"L1","text":"喜欢海边散步","status":"active","sourceRef":{"type":"daily","id":"2026-12-22"}}]}}` |
 
@@ -264,10 +275,10 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/agent/profile/correct` |
 | 鉴权 | JWT（必须） |
-| 请求 | {profileId:string,action:"reject" 或 "supersede",note?:string}。替换时必填新文本，保留历史版本 |
+| 请求 | {profileId:string,action:"reject" 或 "supersede",text?:string}。`action="supersede"` 时必填 `text`，缺失或去除首尾空白后为空返回 `13002`。`action="reject"` 时无需传 `text`。两种操作均保留历史版本 |
 | 成功 data | {profileId:string,supersededBy:string 或 null}，拒绝时后者为空 |
-| 业务错误码 | 4001、13003、13301–13303 |
-| 新增/修改 | 新增（待评审） |
+| 业务错误码 | 4001、13002、13003、13301–13303 |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"profileId":"p1","supersededBy":"p2"}}` |
 
@@ -277,10 +288,10 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/agent/consent` |
 | 鉴权 | JWT（必须） |
-| 请求 | {target:"mirror" 或 "letter_review" 或 "noticeRead",on:bool}，仅本人。首次知情标记为 B1.5 提案 |
+| 请求 | {target:"mirror" 或 "letter_review" 或 "notice_read",on:bool}。仅允许本人操作，`notice_read` 表示已阅读首次知情提示 |
 | 成功 data | {target:string,on:bool}。镜子默认开，阶段回顾按双方分别授权，撤回立即生效 |
 | 业务错误码 | 4001、13003、13401–13403 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"target":"letter_review","on":true}}` |
 
@@ -293,7 +304,7 @@
 | 请求 | 无，返回当前关系的书目，lastAnchor 仅取本人 |
 | 成功 data | {books:[{bookId,title,author,cover?,status,source,chapters:[{title,paragraphs:string[]}],lastAnchor?}]}。status 为 reading、finished 或 archived |
 | 业务错误码 | 4001、13003 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"books":[{"bookId":"b7","title":"等潮水来","author":"林岚","status":"reading","source":"txt","chapters":[{"title":"第一章","paragraphs":["列车停靠。"]},{"title":"第二章","paragraphs":["灯亮了。"]}],"lastAnchor":"b7:1:0"}]}}` |
 
@@ -305,8 +316,8 @@
 | 鉴权 | JWT（必须） |
 | 请求 | {title:string,author:string,cover?:string,chapters:[{title,paragraphs:string[]}],source:"manual" 或 "txt",clientRequestId:string}，建议 UTF-8 正文上限 1 MiB |
 | 成功 data | {bookId:string}，两端使用相同快照，修订另建书目 |
-| 业务错误码 | 4001、13003、13203、13204、13206 |
-| 新增/修改 | 新增（待评审） |
+| 业务错误码 | 4001、13003、13203、13204 |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"bookId":"b7"}}` |
 
@@ -319,7 +330,7 @@
 | 请求 | {bookId,anchorId,content:string,clientRequestId}。只允许普通批注，不允许伪造作者或问答 |
 | 成功 data | {annotationId:string} |
 | 业务错误码 | 4001、13003、13201、13202、13204、13206 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"annotationId":"c1"}}` |
 
@@ -329,12 +340,15 @@
 | --- | --- |
 | 方法 / 路径 | `GET /api/v1/coread/sync` |
 | 鉴权 | JWT（必须） |
-| 请求 | {bookId,since?:string}。首屏省略 since，此后原样传 nextCursor。前台每 3～5 秒拉取，hasMore 为真立即续页，游标失效从头去重 |
-| 成功 data | {items:[{annotationId,bookId,anchorId,authorId,authorName,kind,content,createdAt}],nextCursor:string,partnerLastAnchor:string 或 null,hasMore:bool,myNotes?:[{noteId,anchorId?,content,tags}]}。comment 为文本，agent_question 的 content 是含 q、a 的 JSON 字符串。myNotes 为仅本人回读提案，严禁笔记混入 items。进度来源待 C6.3 确认 |
+| 请求 | {bookId,since?:string}。首屏省略 since，此后原样传 nextCursor。前台每 3～5 秒拉取，hasMore 为真立即续页。收到 `13205` 时清除游标重新拉取，按 `annotationId` 去重 |
+| 成功 data | {items:[{annotationId,bookId,anchorId,authorId,authorName,kind,content,createdAt}],nextCursor:string,partnerLastAnchor:string 或 null,hasMore:bool,myNotes?:[{noteId,anchorId?,content,tags,createdAt}]} |
+| 共享批注 items | 只返回当前关系在本书的共享批注。先按 `createdAt` 升序，时间相同时按 `annotationId` 升序。游标记录这两个排序键，续页从上一页最后一条之后开始。首次无批注时返回空数组和可用于轮询的起始游标。轮询无新增时返回空数组并保留原游标。普通批注（`comment`）的 content 为文本，`agent_question` 的 content 为 `{q, a}` 的 JSON 字符串 |
+| 对方最近批注位置 partnerLastAnchor | 在当前关系、本书的全部共享批注中，按 `authorId` 筛选对方写入的记录（含对方触发的 `agent_question`），取上述排序中最后一条的 `anchorId`。每次同步均返回，不受 `since` 或当前页限制。无记录返回 `null`。该字段不表示实时阅读位置，不读取私有笔记 |
+| 私有笔记 myNotes | 未传 `since` 时（首次加载或重置游标后），全量返回本人在本书的笔记，无笔记返回 `[]`。携带 `since` 的续页和轮询省略该字段，客户端保留已有笔记。笔记不进入 `items`，不影响 `nextCursor` 和 `hasMore` |
 | 业务错误码 | 4001、13003、13201、13205 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"annotationId":"q1","bookId":"b7","anchorId":"b7:1:0","authorId":"a","authorName":"阿澄","kind":"agent_question","content":"{\"q\":\"读到哪一段想停下来？\",\"a\":\"一起读读灯塔亮起来的那一段吧。\"}","createdAt":"2026-12-22T18:00:00+08:00"}],"nextCursor":"c2","partnerLastAnchor":"b7:1:0","hasMore":false,"myNotes":[]}}` |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"annotationId":"q1","bookId":"b7","anchorId":"b7:1:0","authorId":"a","authorName":"阿澄","kind":"agent_question","content":"{\"q\":\"读到哪一段想停下来？\",\"a\":\"一起读读灯塔亮起来的那一段吧。\"}","createdAt":"2026-12-22T18:00:00+08:00"}],"nextCursor":"c2","partnerLastAnchor":"b7:1:0","hasMore":false,"myNotes":[{"noteId":"n1","anchorId":"b7:1:0","content":"重读灯塔这一段。","tags":["重读"],"createdAt":"2026-12-22T18:02:00+08:00"}]}}` |
 
 #### 3.5.14 写私有笔记
 
@@ -345,7 +359,7 @@
 | 请求 | {bookId,anchorId?,content:string,tags:string[],clientRequestId:string}。仅本人可读，授权后 agent 仅用于选题 |
 | 成功 data | {noteId:string} |
 | 业务错误码 | 4001、13003、13201、13202、13204、13206 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"noteId":"n1"}}` |
 
@@ -355,12 +369,13 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/coread/finish` |
 | 鉴权 | JWT（必须） |
-| 请求 | {bookId}，幂等，服务端触发一次 finish 引导，不重复请求 invoke |
-| 成功 data | {status,anchorId,question?,fallback:bool}。生成失败保留已读完状态 |
+| 请求 | {bookId}。服务端首次标记读完时触发一次 `agent/invoke`（`mode="coread"`，`trigger="finish"`）。客户端无需另调 invoke，重试不重复生成问答或写入批注 |
+| 成功 data | {status:"finished",anchorId:string,question?:string,answer?:string,fallback:bool}。正常生成或使用模板兜底时，`question` 和 `answer` 成对返回。若模型与模板均未能提供完整问答，仍保留读完状态，省略问答字段，不写入批注，`fallback` 为 `false` |
+| 问答写入 | 读完流程只通过 §3.5.2 在该锚点写入一条共享 `agent_question` 批注。`content` 为 `{q, a}` 的 JSON 字符串，q 取 question，a 取 answer |
 | 业务错误码 | 4001、13003、13201 |
-| 新增/修改 | 新增（待评审） |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"status":"finished","anchorId":"b7:1:0","question":"读到哪一段想停下来？","fallback":true}}` |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"status":"finished","anchorId":"b7:1:0","question":"读到哪一段想停下来？","answer":"一起读读灯塔亮起来的那一段吧。","fallback":true}}` |
 
 #### 3.5.16 汤圆的记录
 
@@ -370,8 +385,8 @@
 | 鉴权 | JWT（必须） |
 | 请求 | {cursor?:string,limit?:int}，默认 10，范围 1～50，按 createdAt、recordId 倒序。仅当前关系已授权内容 |
 | 成功 data | {items:[{recordId,type,layer,createdAt,summary,detail}],nextCursor:string 或 null,hasMore:bool}。weekly 复用周报，letter_review 提供 topics 与 question，coread 提供 bookId、anchorId、q、a。禁止包含私有笔记、画像或镜子结果 |
-| 业务错误码 | 4001、13002、13003、13004 |
-| 新增/修改 | 新增（待评审） |
+| 业务错误码 | 4001、13002、13003 |
+| 新增/修改 | 新增 |
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"recordId":"r1","type":"letter_review","layer":"deep","createdAt":"2026-12-22T18:00:00+08:00","summary":"这一阶段的慢信","detail":{"topics":[{"name":"旅行","count":3}],"question":"下一次想去哪儿？"}}],"nextCursor":null,"hasMore":false}}` |
 
