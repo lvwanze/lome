@@ -7,6 +7,8 @@
     "test": "node --test test/*.test.js",
     "sync:letters": "node tools/sync-slow-letters.js",
     "check:letters": "node tools/sync-slow-letters.js --check",
+    "sync:agent": "node tools/sync-agent.js",
+    "check:agent": "node tools/sync-agent.js --check",
     "check:common": "node tools/sync-common.js --check"
   },
   "devDependencies": {

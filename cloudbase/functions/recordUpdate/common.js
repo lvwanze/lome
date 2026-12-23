@@ -1,19 +1,16 @@
 // 公共工具：参数解析 + JWT 鉴权（与现有 login/interaction 云函数保持一致）
 //
 // ⚠️ 本文件是各云函数目录下 common.js 的唯一真源，位于 functions 根目录、不会被当成
-//    函数打包。改完执行 `node cloudbase/tools/sync-common.js` 下发到 21 个函数目录。
+//    函数打包。改完执行 `node cloudbase/tools/sync-common.js` 下发到 24 个函数目录。
 const cloudbase = require('@cloudbase/node-sdk');
 
 // Web 云函数（HTTP 云函数）不会自动注入腾讯云凭据，必须显式指定鉴权方式：
 //   优先 API Key（控制台「API Key 设置」注入的 CLOUDBASE_APIKEY，参数名 accessKey）
-//   其次腾讯云密钥对 TENCENTCLOUD_SECRETID / TENCENTCLOUD_SECRETKEY
+// 事件云函数由平台注入 TENCENTCLOUD_SECRETID / SECRETKEY / SESSIONTOKEN，三者必须交给 SDK 自己读取；
+//   手工覆盖 secretId/secretKey 会丢掉 sessionToken，数据库请求签名失败（SIGN_PARAM_INVALID: secret id error）。
 const _initOptions = { env: process.env.ENV_ID || process.env.TCB_ENV || process.env.SCF_NAMESPACE };
 if (process.env.CLOUDBASE_APIKEY) {
   _initOptions.accessKey = process.env.CLOUDBASE_APIKEY;
-}
-if (process.env.TENCENTCLOUD_SECRETID && process.env.TENCENTCLOUD_SECRETKEY) {
-  _initOptions.secretId = process.env.TENCENTCLOUD_SECRETID;
-  _initOptions.secretKey = process.env.TENCENTCLOUD_SECRETKEY;
 }
 
 const app = cloudbase.init(_initOptions);

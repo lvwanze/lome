@@ -45,6 +45,7 @@ const ROUTES = {
   letterRead: '/api/v1/letters/read',
   letterAttachmentUpload: '/api/v1/letters/attachment/upload',
   letterAttachmentContent: '/api/v1/letters/attachment/content',
+  agentInvoke: '/api/v1/agent/invoke',
 };
 
 const COLLECTIONS = {
@@ -62,7 +63,55 @@ const COLLECTIONS = {
     ['pair_unread', false, [['relationshipId', '1'], ['senderId', '1'], ['receiverId', '1'], ['openedAt', '1'], ['arriveTime', '-1'], ['createTime', '-1'], ['_id', '-1']]],
   ],
   slow_letter_attachments: [['pending_expiry', false, [['state', '1'], ['expiresAt', '1']]]],
+  // ---- 汤圆 Agent v2.1 七集合（T0.3，字段与隔离口径见 docs/agent-data-model.md）----
+  // 全部 relationshipId 打头，保证双人数据隔离下推到查询；私有表一律再带 ownerId。
+  agent_profiles: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_owner', false, [['relationshipId', '1'], ['ownerId', '1'], ['updatedAt', '-1']]],
+    ['relationship_layer', false, [['relationshipId', '1'], ['layer', '1']]],
+  ],
+  agent_signals: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_type_created', false, [['relationshipId', '1'], ['type', '1'], ['createdAt', '-1']]],
+  ],
+  agent_consents: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_owner_target', true, [['relationshipId', '1'], ['ownerId', '1'], ['target', '1']]],
+  ],
+  daily_questions: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_date', true, [['relationshipId', '1'], ['date', '1']]],
+  ],
+  books: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_status', false, [['relationshipId', '1'], ['status', '1'], ['createdAt', '-1']]],
+    ['relationship_request', true, [['relationshipId', '1'], ['clientRequestId', '1']]],
+  ],
+  annotations: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['book_sync', false, [['relationshipId', '1'], ['bookId', '1'], ['createdAt', '1'], ['_id', '1']]],
+    ['book_author', false, [['relationshipId', '1'], ['bookId', '1'], ['authorId', '1'], ['createdAt', '1'], ['_id', '1']]],
+    ['relationship_request', true, [['relationshipId', '1'], ['clientRequestId', '1']]],
+  ],
+  reading_notes: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['owner_book', false, [['relationshipId', '1'], ['ownerId', '1'], ['bookId', '1'], ['createdAt', '1']]],
+    ['relationship_request', true, [['relationshipId', '1'], ['clientRequestId', '1']]],
+  ],
 };
+
+// 汤圆 Agent 模型服务：部署 agentInvoke 时从当前进程环境透传，只在进程内写入云函数配置，不打印明文。
+// 进程未传的键由 variablesOf(current) 沿用云函数现有值；未配置时模型不可用，各模式走 agent_guard.js 模板兜底。
+const AGENT_ENV_KEYS = [
+  'AGENT_MODEL_BASE_URL', 'AGENT_MODEL_API_KEY', 'AGENT_MODEL_ENDPOINT',
+  'AGENT_MODEL_DEFAULT', 'AGENT_MODEL_WEEKLY', 'AGENT_MODEL_COREAD', 'AGENT_MODEL_INSIGHT', 'AGENT_MODEL_DAILY',
+  'AGENT_MODEL_TIMEOUT_MS',
+];
+const AGENT_FUNCTIONS = new Set(['agentInvoke']);
+
+function agentEnvFromProcess(env = process.env) {
+  return Object.fromEntries(AGENT_ENV_KEYS.filter((key) => typeof env[key] === 'string' && env[key].trim()).map((key) => [key, env[key].trim()]));
+}
 
 function detailOf(result) { return result.data?.functionDetail; }
 function variablesOf(detail) { return Object.fromEntries((detail?.Environment?.Variables || []).map((item) => [item.Key, item.Value])); }
@@ -89,7 +138,9 @@ function deployableFunctions() {
 
 function collectDomains(value, found = new Set()) {
   if (typeof value === 'string') {
-    for (const match of value.match(/[a-z0-9-]+\.app\.tcloudbase\.com/gi) || []) found.add(match.toLowerCase());
+    // 必须连同域名前缀整体匹配（如 love-app1-xxx-1418513210.ap-shanghai.app.tcloudbase.com）；
+    // 旧正则 [a-z0-9-]+\.app\.tcloudbase\.com 会从中间截断，只匹配到 ap-shanghai.app.tcloudbase.com。
+    for (const match of value.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.app\.tcloudbase\.com/gi) || []) found.add(match.toLowerCase());
   } else if (value && typeof value === 'object') {
     for (const item of Object.values(value)) collectDomains(item, found);
   }
@@ -192,12 +243,15 @@ async function deploy(client, envId, domain) {
   for (const name of ordered.slice(from ? ordered.indexOf(from) : 0)) {
     console.log(`开始部署：${name}`);
     const current = existing.has(name) ? detailOf(await client.call('queryFunctions', { action: 'getFunctionDetail', functionName: name, revealEnvValues: true })) : null;
+    const agentEnv = AGENT_FUNCTIONS.has(name) ? agentEnvFromProcess() : {};
     const envVariables = {
       ...variablesOf(current),
       ENV_ID: envId,
       JWT_SECRET: secrets.JWT_SECRET,
       ...(name.startsWith('letter') ? { LETTER_MASTER_KEYS: secrets.LETTER_MASTER_KEYS, LETTER_ACTIVE_KEY_VERSION: secrets.LETTER_ACTIVE_KEY_VERSION } : {}),
+      ...agentEnv,
     };
+    if (AGENT_FUNCTIONS.has(name)) console.log(`Agent 模型环境变量：${Object.keys(agentEnv).length ? `当前进程已传入 ${Object.keys(agentEnv).join(', ')}` : '当前进程未传入（沿用云函数现有值）'}`);
     if (!current) await client.call('manageFunctions', { action: 'createFunction', func: { name, type: 'Event', runtime: 'Nodejs18.15', handler: 'index.main', timeout: 30, envVariables, isWaitInstall: true, ignore: ['node_modules', '.git'] }, functionRootPath: path.resolve(__dirname, '../functions') });
     else {
       await client.call('manageFunctions', { action: 'updateFunctionConfig', functionName: name, timeout: 30, envVariables });
@@ -277,7 +331,7 @@ async function main() {
   } finally { client.close(); }
 }
 
-module.exports = { connect, detailOf, variablesOf, resolveDomain, ROUTES, DEMO_ENV_ID };
+module.exports = { connect, detailOf, variablesOf, resolveDomain, agentEnvFromProcess, ROUTES, COLLECTIONS, DEMO_ENV_ID };
 
 if (require.main === module) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });

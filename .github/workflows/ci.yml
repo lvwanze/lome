@@ -36,6 +36,7 @@ jobs:
         run: |
           npm run check:common
           npm run check:letters
+          npm run check:agent
 
   analyze:
     name: Flutter Analyze
