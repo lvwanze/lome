@@ -84,8 +84,9 @@ class RiveCharacter extends StatefulWidget {
 }
 
 class _RiveCharacterState extends State<RiveCharacter>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   AnimationController? _breathe;
+  AnimationController? _walkTicker;
 
   rive.File? _riveFile;
   rive.RiveWidgetController? _controller;
@@ -94,15 +95,39 @@ class _RiveCharacterState extends State<RiveCharacter>
   double _dragProgress = 0;
   bool _held = false;
 
+  Offset _walkOffset = Offset.zero;
+  Offset _walkTarget = Offset.zero;
+  Offset _fingerLocal = Offset.zero;
+  Offset _panDelta = Offset.zero;
+
   @override
   void initState() {
     super.initState();
     _loadRive();
+    _walkTicker = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 16),
+    )..repeat();
+    _walkTicker?.addListener(_stepWalk);
     if (widget.breatheInFlutter) {
       _breathe = AnimationController(
         vsync: this,
         duration: const Duration(milliseconds: 3200),
       )..repeat(reverse: true);
+    }
+  }
+
+  /// 跟手位移缓动：起步快、到位软，不带来回振荡。
+  void _stepWalk() {
+    final diff = _walkTarget - _walkOffset;
+    if (diff.distance < 0.05) {
+      if (_walkOffset != _walkTarget && mounted) {
+        setState(() => _walkOffset = _walkTarget);
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() => _walkOffset = _walkOffset + diff * 0.16);
     }
   }
 
@@ -144,6 +169,7 @@ class _RiveCharacterState extends State<RiveCharacter>
 
   @override
   void dispose() {
+    _walkTicker?.dispose();
     _controller?.dispose();
     _riveFile?.dispose();
     _breathe?.dispose();
@@ -177,15 +203,42 @@ class _RiveCharacterState extends State<RiveCharacter>
     _emit(CharacterInput.pet);
   }
 
-  void _onHoldStart() {
+  void _writeLook(double lookX, double lookY) {
+    final sm = _controller?.stateMachine;
+    // ignore: deprecated_member_use
+    sm?.number('lookX')?.value = lookX;
+    // ignore: deprecated_member_use
+    sm?.number('lookY')?.value = lookY;
+  }
+
+  void _syncLookToFinger() {
+    final half = widget.size / 2;
+    if (half <= 0) return;
+    final dx = ((_fingerLocal.dx - half) / half).clamp(-1.0, 1.0);
+    final dy = ((_fingerLocal.dy - half) / half).clamp(-1.0, 1.0);
+    _writeLook(50 + 50 * dx, 50 + 50 * dy);
+  }
+
+  void _onHoldStart(Offset local) {
+    if (_held) {
+      _fingerLocal = local;
+      _syncLookToFinger();
+      return;
+    }
     _held = true;
+    _fingerLocal = local;
+    _panDelta = Offset.zero;
+    _walkTarget = Offset.zero;
     _emit(CharacterInput.isHeld, true);
+    _syncLookToFinger();
   }
 
   void _onHoldEnd() {
     if (!_held) return;
     _held = false;
+    _walkTarget = Offset.zero;
     _emit(CharacterInput.isHeld, false);
+    _writeLook(50, 50);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -194,6 +247,16 @@ class _RiveCharacterState extends State<RiveCharacter>
     final progress = (next / widget.maxDragOffset).clamp(-1.0, 1.0);
     setState(() => _dragProgress = progress.toDouble());
     _emit(CharacterInput.drag, progress.abs());
+
+    _panDelta += details.delta;
+    _fingerLocal += details.delta;
+    final dx = (_panDelta.dx.abs() > 8
+            ? (_panDelta.dx - 8 * _panDelta.dx.sign) * 0.85
+            : 0.0)
+        .clamp(-130.0, 130.0);
+    final dy = (_panDelta.dy * 0.5).clamp(-48.0, 48.0);
+    _walkTarget = Offset(dx, dy);
+    _syncLookToFinger();
   }
 
   void _onDragEnd() {
@@ -205,11 +268,11 @@ class _RiveCharacterState extends State<RiveCharacter>
   Widget build(BuildContext context) {
     Widget interactive = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _onHoldStart(),
+      onTapDown: (d) => _onHoldStart(d.localPosition),
       onTapUp: (_) => _onHoldEnd(),
       onTapCancel: _onHoldEnd,
       onTap: _onTap,
-      onPanStart: (_) => _onHoldStart(),
+      onPanStart: (d) => _onHoldStart(d.localPosition),
       onPanUpdate: _onDragUpdate,
       onPanEnd: (_) {
         _onDragEnd();
@@ -222,7 +285,7 @@ class _RiveCharacterState extends State<RiveCharacter>
       child: SizedBox(
         width: widget.size,
         height: widget.size,
-        child: _buildVisual(),
+        child: Transform.translate(offset: _walkOffset, child: _buildVisual()),
       ),
     );
     final hitTest = widget.hitTest;
