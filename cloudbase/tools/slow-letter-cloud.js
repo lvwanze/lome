@@ -138,7 +138,9 @@ function deployableFunctions() {
 
 function collectDomains(value, found = new Set()) {
   if (typeof value === 'string') {
-    for (const match of value.match(/[a-z0-9-]+\.app\.tcloudbase\.com/gi) || []) found.add(match.toLowerCase());
+    // 必须连同域名前缀整体匹配（如 love-app1-xxx-1418513210.ap-shanghai.app.tcloudbase.com）；
+    // 旧正则 [a-z0-9-]+\.app\.tcloudbase\.com 会从中间截断，只匹配到 ap-shanghai.app.tcloudbase.com。
+    for (const match of value.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.app\.tcloudbase\.com/gi) || []) found.add(match.toLowerCase());
   } else if (value && typeof value === 'object') {
     for (const item of Object.values(value)) collectDomains(item, found);
   }
