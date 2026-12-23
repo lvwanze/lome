@@ -50,6 +50,7 @@ class RiveCharacter extends StatefulWidget {
     this.breatheInFlutter = false,
     this.onInput,
     this.hitTest,
+    this.onWalkOffsetChanged,
   });
 
   /// `.riv` 资源路径，例如 `assets/rive/rabbit.riv`。
@@ -78,6 +79,9 @@ class RiveCharacter extends StatefulWidget {
   /// 尺寸；返回 false 时该点命中穿透到下层（不触发按压 / 点按 / 拖动）。
   /// 不传时整个方框都是热区（[HitTestBehavior.opaque]）。
   final bool Function(Offset localPosition, Size size)? hitTest;
+
+  /// 跟手位移 [_walkOffset] 变化时回调（供外层在角色脚下铺雪地足迹等效果）。
+  final void Function(Offset walkOffset)? onWalkOffsetChanged;
 
   @override
   State<RiveCharacter> createState() => _RiveCharacterState();
@@ -123,11 +127,14 @@ class _RiveCharacterState extends State<RiveCharacter>
     if (diff.distance < 0.05) {
       if (_walkOffset != _walkTarget && mounted) {
         setState(() => _walkOffset = _walkTarget);
+        widget.onWalkOffsetChanged?.call(_walkOffset);
       }
       return;
     }
     if (mounted) {
-      setState(() => _walkOffset = _walkOffset + diff * 0.16);
+      final next = _walkOffset + diff * 0.16;
+      setState(() => _walkOffset = next);
+      widget.onWalkOffsetChanged?.call(next);
     }
   }
 
