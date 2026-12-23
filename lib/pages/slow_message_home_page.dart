@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lome/pages/envelope_preview_page.dart';
 import 'package:lome/pages/my_letters_page.dart';
 import 'package:lome/pages/slow_letter_editor_page.dart';
 import 'package:lome/pages/slow_letter_open_page.dart';
+import 'package:lome/pages/slow_letter_review_page.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/services/letter_store.dart';
 import 'package:lome/services/slow_letter_api.dart';
@@ -19,7 +21,10 @@ import 'package:lome/widgets/letter_envelope_art.dart';
 import 'package:lome/widgets/usage_guide_sheet.dart';
 
 class SlowMessageHomePage extends StatefulWidget {
-  const SlowMessageHomePage({super.key});
+  const SlowMessageHomePage({super.key, this.reviewBuilder});
+
+  /// F2.2 接入时跳到记录中的阶段回顾，慢信首页不持有归档。
+  final WidgetBuilder? reviewBuilder;
 
   @override
   State<SlowMessageHomePage> createState() => _SlowMessageHomePageState();
@@ -33,6 +38,27 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   int _loadRequest = 0;
   bool _hasLoadedLetters = false;
   bool _loadFailed = false;
+  bool _openingReview = false;
+
+  Future<void> _openReview() async {
+    if (_openingReview) return;
+    _openingReview = true;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder:
+              widget.reviewBuilder ??
+              (_) =>
+                  kDebugMode
+                      ? const SlowLetterReviewPage.demo()
+                      : const SlowLetterReviewPage.unavailable(),
+        ),
+      );
+    } finally {
+      _openingReview = false;
+    }
+  }
 
   @override
   void initState() {
@@ -192,14 +218,10 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
     final myHistory = LetterStore.historyOf(_letters, fromMe: true);
     final latest = LetterStore.latestReceived(_letters);
 
-    return Scaffold(
-      backgroundColor: AppColors.homeNight,
-      body: Stack(
-        fit: StackFit.expand,
+    return _withBackground(
+      Column(
         children: [
-          // 背景：与主页场景共用的夜色背景层。
-          const HomeSceneBackground(),
-          SafeArea(
+          Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 return SingleChildScrollView(
@@ -307,7 +329,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                               ],
                             ),
                           ],
-                          const SizedBox(height: 120),
+                          const SizedBox(height: AppTextStyles.spacingL),
                         ],
                       ),
                     ),
@@ -316,20 +338,31 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
               },
             ),
           ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.only(bottom: AppTextStyles.spacingL),
-              child: Center(
-                child: AppButton(
-                  label: '写一封信',
-                  icon: Icons.edit_outlined,
-                  size: AppButtonSize.medium,
-                  onPressed: () => _onTapWithHaptic(_navigateToEditor),
-                ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(
+              top: AppTextStyles.spacingM,
+              bottom: AppTextStyles.spacingL,
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppButton(
+                    label: '写一封信',
+                    icon: Icons.edit_outlined,
+                    size: AppButtonSize.medium,
+                    onPressed: () => _onTapWithHaptic(_navigateToEditor),
+                  ),
+                  const SizedBox(height: AppTextStyles.spacingM),
+                  AppButton(
+                    label: '汤圆的记录 · 慢信回顾',
+                    icon: Icons.history,
+                    size: AppButtonSize.small,
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => _onTapWithHaptic(_openReview),
+                  ),
+                ],
               ),
             ),
           ),
@@ -337,6 +370,17 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
       ),
     );
   }
+
+  Widget _withBackground(Widget content) => Scaffold(
+    backgroundColor: AppColors.homeNight,
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        const HomeSceneBackground(),
+        SafeArea(bottom: false, child: content),
+      ],
+    ),
+  );
 
   String _remaining(DateTime target) {
     var diff = target.difference(DateTime.now());

@@ -21,6 +21,8 @@ dependencies:
   # 当前项目使用 Flutter 3.29，升级 Flutter 前不要放开此版本。
   rive: 0.14.1
   flutter_svg: ^2.2.2
+  uuid: 4.5.1
+  file_selector: 1.0.3
 
 dev_dependencies:
   flutter_test:

@@ -41,6 +41,11 @@
 | `cloudbase/test/agent_v21.test.js` | 吕宛泽 | B1.1–B1.4 | 已落盘（W1） |
 | `cloudbase/test/agent_redline.test.js` | 吕宛泽 | E7.1 | 已落盘（W1），17 项红线用例起笔 |
 | `docs/agent-data-model.md` | 吕宛泽 | T0.3 | 已落盘（W1） |
+| `lib/services/coread_api.dart`、`lib/services/coread_book.dart`、`lib/services/coread_service.dart`、`lib/services/coread_session.dart` | 岳英昊 | F6.1 / F6.3 / F6.5 | 共读六接口、章节快照、服务接口与双端模拟、增量同步 |
+| `lib/pages/coread_shelf_page.dart`、`lib/pages/coread_create_page.dart`、`lib/coread_demo_main.dart` | 岳英昊 | F6.1 | 书架、建书和独立联调入口 |
+| `lib/pages/coread_annotation_page.dart`、`lib/widgets/coread_annotation_panel.dart`、`lib/widgets/coread_widgets.dart` | 岳英昊 | F6.3 / F6.5 | 批注定位、面板、角标与相遇。F6.2 阅读器仍归申金玄 |
+| `lib/widgets/slow_letter_sent.dart`、`lib/pages/slow_letter_review_page.dart` | 岳英昊 | F4.3 / F5.1 | 送信收尾与回执、慢信回顾详情 |
+| `test/coread_api_test.dart`、`test/coread_test.dart`、`test/slow_letter_v21_test.dart` | 岳英昊 | F6.1 / F6.3 / F6.5 / F4.3 / F5.1 | 共读契约、双端交互与慢信回归 |
 
 > 后续 PR 新建文件时在此表最下方追加一行；不单独开登记文档。
 

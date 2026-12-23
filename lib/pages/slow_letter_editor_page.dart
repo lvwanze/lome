@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -22,6 +23,7 @@ import '../widgets/app_page_header.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/home_scene_background.dart';
+import '../widgets/slow_letter_sent.dart';
 
 class SlowLetterEditorPage extends StatefulWidget {
   const SlowLetterEditorPage({super.key});
@@ -79,6 +81,8 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
   bool _confirmingSend = false;
 
   bool _sending = false;
+  bool _sent = false;
+  bool _receiptShown = false;
 
   bool _restoringDraft = true;
 
@@ -795,7 +799,9 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
       late final User user;
       try {
-        user = await AuthService().getUserInfo();
+        user = await AuthService().getUserInfo().timeout(
+          const Duration(seconds: 10),
+        );
       } catch (_) {
         _showMessage('无法确认绑定对象，请检查网络后重试', type: AppToastType.error);
         return;
@@ -833,11 +839,11 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
         body['attachmentId'] = _attachmentId;
       }
 
-      final data = await SlowLetterApi.instance.send(body);
+      final data = await SlowLetterApi.instance
+          .send(body)
+          .timeout(const Duration(seconds: 30));
 
       final letterId = data['letterId']?.toString();
-
-      final letterNo = data['letterNo']?.toString();
 
       if (letterId == null || letterId.isEmpty) {
         throw Exception('服务器没有返回信件编号');
@@ -848,50 +854,30 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
       await _deleteDraft();
 
       if (!mounted) return;
-
-      await AppDialog.alert(
-        context,
-        title: '信件已经寄出',
-        content: '${_formatLetterNo(letterNo)}\n\n愿这份心意，在约定的时间抵达。',
-        confirmText: '完成',
-      );
-
+      FocusScope.of(context).unfocus();
+      setState(() => _sent = true);
+    } on TimeoutException {
       if (mounted) {
-        Navigator.of(context).maybePop();
+        _showMessage('未能确认寄出结果，请保留原稿重试', type: AppToastType.warning);
       }
     } catch (e) {
       if (mounted) {
         _showMessage('寄出失败：$e', type: AppToastType.error);
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _sending = false;
-        });
-      }
+      if (mounted && !_sent) setState(() => _sending = false);
     }
   }
 
-  String _formatLetterNo(String? letterNo) {
-    if (letterNo == null || letterNo.trim().isEmpty) {
-      return 'MX · 暂无编号';
+  void _finishSend() {
+    if (!mounted ||
+        _receiptShown ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
     }
-
-    final value = letterNo.trim();
-
-    // 服务端已经返回完整编号时直接展示。
-    if (value.startsWith('MX')) {
-      return value.replaceFirst('MX', 'MX ·').replaceAll('MX · ·', 'MX ·');
-    }
-
-    // 兼容服务端仅返回数字序号的情况。
-    final number = int.tryParse(value);
-
-    if (number != null) {
-      return 'MX · ${number.toString().padLeft(4, '0')}';
-    }
-
-    return 'MX · $value';
+    _receiptShown = true;
+    showSlowLetterReceipt(context);
+    Navigator.of(context).pop();
   }
 
   // ============================================================
@@ -912,6 +898,23 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_sent) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _finishSend();
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.homeNight,
+          body: SizedBox.expand(child: SlowLetterSent(onDone: _finishSend)),
+        ),
+      );
+    }
+    // 等待寄出结果时禁止返回，避免丢失回执或再次提交同一封信。
+    return PopScope(canPop: !_sending, child: _editor(context));
+  }
+
+  Widget _editor(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     final pageHorizontalPadding = screenWidth < 400 ? 20.0 : 32.0;
@@ -937,6 +940,7 @@ class _SlowLetterEditorPageState extends State<SlowLetterEditorPage> {
                       title: '写慢信',
                       bottomGap: 0,
                       onBack: () async {
+                        if (_sending) return;
                         if (_draftChanged) await _saveDraft();
                         if (context.mounted) Navigator.of(context).maybePop();
                       },
