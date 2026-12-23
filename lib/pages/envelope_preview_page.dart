@@ -13,8 +13,8 @@ import 'package:lome/widgets/app_card.dart';
 import 'package:lome/widgets/app_network_image.dart';
 import 'package:lome/widgets/app_page_header.dart';
 import 'package:lome/widgets/app_toast.dart';
-import 'package:lome/widgets/envelope_template.dart';
 import 'package:lome/widgets/home_scene_background.dart';
+import 'package:lome/widgets/letter_envelope_art.dart';
 
 class EnvelopePreviewPage extends StatefulWidget {
   const EnvelopePreviewPage({
@@ -226,73 +226,28 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fill(
-                    child: EnvelopeTemplate(
-                      borderRadius: 18,
+                    child: LetterEnvelopeArt(
+                      style: _letter.style,
                       shadowColor: AppColors.shadow.withValues(alpha: 0.06),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: SizedBox(
-                      width: 54,
-                      height: 72,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset('assets/images/1.png', fit: BoxFit.fill),
-                          if (stage != LetterStage.inTransit &&
-                              _letter.images.isNotEmpty)
-                            Positioned.fill(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  11,
-                                  14,
-                                  11,
-                                  16,
+                      recipientLabel:
+                          _currentRecipient.trim().isEmpty
+                              ? '你'
+                              : _currentRecipient.trim(),
+                      attachmentThumb:
+                          stage != LetterStage.inTransit &&
+                                  _letter.images.isNotEmpty
+                              ? ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: AppNetworkImage(
+                                  _letter.images.first,
+                                  width: 48,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder:
+                                      (_, __, ___) => const SizedBox.shrink(),
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: AppNetworkImage(
-                                    _letter.images.first,
-                                    fit: BoxFit.cover,
-                                    errorBuilder:
-                                        (_, __, ___) => const SizedBox.shrink(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: const Alignment(0, -0.20),
-                    child: SizedBox(
-                      width: 112,
-                      height: 44,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Image.asset(
-                            'assets/images/封口贴图案.png',
-                            fit: BoxFit.contain,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'to (${_currentRecipient.trim().isEmpty ? '你' : _currentRecipient.trim()})',
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.navLabel,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                              )
+                              : null,
                     ),
                   ),
                   Positioned(
@@ -492,6 +447,7 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
                 letterId: letter.id,
                 letterNo: letter.code,
                 recipientLabel: _currentRecipient,
+                appearance: letter.appearance,
               ),
         ),
       );
