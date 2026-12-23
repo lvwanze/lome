@@ -2,6 +2,8 @@
     <Artboard defaultStateMachineId="1:7" viewModelId="1:14" viewModelInstanceId="1:15" includeInExport="true" width="500" height="500" styleId="1:5" name="Artboard 1" id="1:2">
         <Node x="32.5" y="11" name="user2" id="1:17">
             <Node x="255.00235" y="270.42999" id="1:19">
+                <Node x="-4.5" y="-95.5" name="视线轴X" id="1:300">
+                    <Node x="4.5" y="95.5" name="视线轴Y" id="1:301">
                 <Shape x="36.33215" y="-92.183998" name="笑眼右" opacity="0" id="1:260">
                     <PointsPath id="1:261">
                         <CubicDetachedVertex x="-10.5" y="4" outRotation="-1.5707963" outDistance="13.3333" id="1:262"/>
@@ -20,6 +22,8 @@
                         <SolidColor colorValue="FF352D48" id="1:271"/>
                     </Stroke>
                 </Shape>
+                    </Node>
+                </Node>
                 <Shape x="21.966156" y="16.150513" name="领" id="1:20">
                     <PointsPath isClosed="true" id="1:21">
                         <StraightVertex x="-18.3545" y="4.5075002" id="1:22"/>
@@ -123,6 +127,8 @@
                         <SolidColor colorValue="FFF3F3F3" id="1:84"/>
                     </Fill>
                 </Shape>
+                <Node x="-4.5" y="-95.5" name="视线轴X2" id="1:310">
+                    <Node x="4.5" y="95.5" name="视线轴Y2" id="1:311">
                 <Shape x="29.49765" y="-99.43" name="右眼高光" id="1:85">
                     <Ellipse width="11" height="10" id="1:86"/>
                     <Fill id="1:187">
@@ -164,6 +170,8 @@
                         <SolidColor colorValue="FF352D48" id="1:108"/>
                     </Fill>
                 </Shape>
+                    </Node>
+                </Node>
                 <Shape x="-4.80235" y="-91.43" name="鼻子" id="1:109">
                     <PointsPath isClosed="true" id="1:110">
                         <CubicDetachedVertex inRotation="3.1415927" inDistance="24.135" outDistance="24.135" y="-91" id="1:111"/>
@@ -268,6 +276,8 @@
             <StateMachineNumber name="drag" id="1:200"/>
             <StateMachineBool name="isHeld" id="1:201"/>
             <StateMachineTrigger name="pet" id="1:202"/>
+            <StateMachineNumber name="lookX" value="50" id="1:410"/>
+            <StateMachineNumber name="lookY" value="50" id="1:411"/>
 
             <StateMachineListenerSingle targetId="1:19" listenerTypeValue="down" name="按住" id="1:203">
                 <ListenerBoolChange inputId="1:201" value="1" id="1:204"/>
@@ -326,6 +336,32 @@
                     <StateTransition stateToId="1:239" id="1:238"/>
                 </EntryState>
                 <AnimationState animationId="1:253" x="160" y="0" id="1:239"/>
+            </StateMachineLayer>
+
+            <StateMachineLayer name="LookX" id="1:420">
+                <AnyState x="640" y="-120" id="1:421"/>
+                <ExitState x="760" y="-120" id="1:422"/>
+                <EntryState x="0" y="0" id="1:423">
+                    <StateTransition stateToId="1:424" id="1:425"/>
+                </EntryState>
+                <BlendState1DInput inputId="1:410" x="160" y="0" id="1:424">
+                    <BlendAnimation1D animationId="1:440" value="0"/>
+                    <BlendAnimation1D animationId="1:441" value="50"/>
+                    <BlendAnimation1D animationId="1:442" value="100"/>
+                </BlendState1DInput>
+            </StateMachineLayer>
+
+            <StateMachineLayer name="LookY" id="1:426">
+                <AnyState x="640" y="-120" id="1:427"/>
+                <ExitState x="760" y="-120" id="1:428"/>
+                <EntryState x="0" y="0" id="1:429">
+                    <StateTransition stateToId="1:430" id="1:431"/>
+                </EntryState>
+                <BlendState1DInput inputId="1:411" x="160" y="0" id="1:430">
+                    <BlendAnimation1D animationId="1:443" value="0"/>
+                    <BlendAnimation1D animationId="1:444" value="50"/>
+                    <BlendAnimation1D animationId="1:445" value="100"/>
+                </BlendState1DInput>
             </StateMachineLayer>
         </StateMachine>
         <LinearAnimation loopValue="pingPong" duration="150" name="Breathe" id="1:248">
@@ -675,6 +711,96 @@
                         <CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/>
                     </KeyFrameDouble>
                     <KeyFrameDouble value="1" frame="135" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookLeft" id="1:440">
+            <KeyedObject objectId="1:300">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-8.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:310">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-8.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.05" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookMidX" id="1:441">
+            <KeyedObject objectId="1:300">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-4.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:310">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-4.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookRight" id="1:442">
+            <KeyedObject objectId="1:300">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-0.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.05" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:310">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-0.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.05" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookUp" id="1:443">
+            <KeyedObject objectId="1:301">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="92" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:311">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="92" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookMidY" id="1:444">
+            <KeyedObject objectId="1:301">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="95.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:311">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="95.5" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="LookDown" id="1:445">
+            <KeyedObject objectId="1:301">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="99" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="1:311">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="99" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
