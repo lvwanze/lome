@@ -1,57 +1,59 @@
 # LOME 协作与文件归属（OWNERS）
 
 > 上手流程、prompt 模板、PR 标准和文件树说明见 [ONBOARDING.md](ONBOARDING.md)。
-> 本文件是 5 人并行开发期间的唯一归属依据：改文件前先查这里；不在名单里的文件默认不动。
+> 本文件是 4 人并行开发（v2.1 汤圆与共读）期间的唯一归属依据：改文件前先查这里；不在名单里的文件默认不动。
+> 最近补登：2026-12-24，按 v2.1 §8.9 / §8.10 / §10 实名对号定稿改写；旧版 WP1–WP7 五人分工表（含范嘉博）已退役，存量文件归属沿用 §1.4。
 
+## 1. v2.1 分工与文件归属
 
-## 1. 节点总任务拆解 / 角色与负责模块
+### 1.1 分工总表（4 人 45 项）
 
-### 目前的情况是共读还没有实现，主要应该我负责推进，现阶段主要是把已有的交互细节做好。需要你们参与的（详情条如下）：
-
-**统一原则：视觉与交互的唯一基准是组件库，不是任何一个页面。**组件库 = `lib/widgets/app_*.dart`（AppButton / AppToast / AppDialog / AppStateView）+ `lib/styles/*` 令牌 + `/gallery` 预览页。
-
-- 页面要做到「顶层统一」：把旧按钮、裸 SnackBar、自制弹窗替换成组件库基础件；页面之间不互相抄样式，也不写「照某个页面改」。
-- 缺组件时：先在 `/gallery` 加样例，由 WP1（李卓）定稿，再进业务页面。
-- 组件库本体只有李卓改（队长 review）；其他人只引用、不修改。
-
-1. 慢信模块所有页面、留言板、个人信息、设置、留言详情：顶层效果统一——全部替换为组件库基础件与令牌，观感以 `/gallery` 定稿为准。
-2. 设置页面的几个按钮真实可操作，内容按照常规的去做。
-3. 首页聊天入口开发出聊天功能。
-4. 给每个模块加上使用说明入口。
-5. 绑定成功后页面双方均显示「绑定成功」，而不是「绑定为情侣」（app 定位已调整）；去掉现有的彩条符号，做一个动画优化，让显示页面更美观。
-6. 慢信多个信（超出 10 封后的边界情况测试，再判断怎么优化）。
-7. 留言板：编辑页面样式优化；情绪标签选择去重；留言板详情图片大图查看；已读状态异常（自动显示已读）；留言条显示两个（用户xx，需要去重）；基于留言一周状态生成功能（基于文字 + 情绪标签）。
-8. 重要日：选择去重（根本不需要重要日日历弹窗）；点击重要日后进入的弹窗去重（现在有「去记录」「去规划」，是不需要的）；已有记录/规划进入无法查看图片；对于不同天有不同的属性（用户添加过记录/规划/标过重要日）怎么优化。
-9. 解除绑定功能异常：已有解除绑定提示弹窗，操作没有设思考门槛。
-10. 个人信息绑定日期显示异常。
-11. 个人信息退出登录弹窗、留言板删除留言弹窗统一用 AppDialog（destructive）；慢信提示条、记录/规划提示条统一用 AppToast；色彩选择不要高饱和。
-12. 个人信息页面头像选择功能。
-
-### 拆分合并后如下（不理解可以看详情条对应内容）：
-
-| WP | 内容 | 类型 | 涉及文件 |
+| 成员 | 承担任务（v2.1 §8.9） | 负责文件 / 目录 | 说明 |
 | --- | --- | --- | --- |
-| WP1 组件与弹窗体系 | 组件库维护与 `/gallery` 定稿；11（弹窗/提示条统一）；全页面顶层统一到组件库；低饱和配色 | 基建 | `lib/widgets/app_*.dart`、`lib/gallery_main.dart`、`lib/pages/dev/app_gallery_page.dart`、`lib/styles/*`（共享文件走 review） |
-| WP2 留言板修复包 | 7 全部（编辑页样式、标签去重、大图、已读、重复条、周报） | 缺陷 + 小功能 | message_board / detail / editor、message_service |
-| WP3 绑定链路 | 5（双端成功页/文案/去彩条/动画）、9（解绑门槛）、10（绑定日期） | 缺陷 + 跨端 | bind_success、welcome_guide、Profile、auth_service + 后端 |
-| WP4 日历/重要日 | 8（去重、去掉「去记录/去规划」、图片查看、日详情模型） | 设计重构 | calendar_home_page（1360 行） |
-| WP5 个人信息与设置 | 2、12（头像）、11 的退出登录弹窗 | 功能补全 | Profile_Page、settings_page、uploadImage + 后端 |
-| WP6 慢信收口 | 1（所有页面替换为组件库基础件）、6（>10 封边界） | 一致性 + 边界 | slow_letter_*、my_letters、envelope_preview |
-| WP7 新功能 | 3（聊天）、4（使用说明）、共读 | 新模块 | 新建 |
+| 吕宛泽（队长） | T0.3；B1.1–B1.5；W2.1–W2.3；Q3.1–Q3.3；M4.1–M4.3；R5.1；E7.1（17 项） | 后端默认 `cloudbase/` 全部（见 §1.2）；本轮新增 `cloudbase/functions/agent_core.js`、`agent_prompts.js`、`agent_guard.js`、`cloudbase/functions/agentInvoke/`、`cloudbase/tools/sync-agent.js`、`cloudbase/tools/slow-letter-cloud.js`、`cloudbase/test/agent_v21.test.js`、`cloudbase/test/agent_redline.test.js`、`docs/agent-data-model.md`、`docs/api-contract.md`（拍板）；存量前端：`lib/pages/calendar_home_page.dart`、`add_plan_page.dart`、`add_record_page.dart`（v2.1 无改动计划，暂归队长） | 后端全量（除 §1.2 C6 破例）；另：T0.1/T0.2 评审拍板、猜题与共读错误码号段拍板、OWNERS 补登、rive README 重发、C6 PR review、合并与演示环境部署；禁词表（`agent_guard.js`）由队长维护 |
+| 岳英昊 | T0.1、T0.2；F6.1、F6.3、F6.5；F4.3、F5.1（7 项） | T0.1/T0.2 交付：`docs/api-contract.md`（已合入，后续归队长拍板）、`docs/coread-anchors.docx`；共读前端（新建，暂定名）：`lib/pages/coread_bookshelf_page.dart`、`lib/pages/coread_book_create_page.dart`（F6.1）、`lib/widgets/coread_annotation_panel.dart`（F6.3）、F6.5 角标与相遇组件 `lib/widgets/coread_*.dart`（新建，暂定名）；服务层：`lib/services/coread_api.dart`（新建，暂定名）；慢信侧：`lib/pages/slow_letter_editor_page.dart`（F4.3 轻回执）、`lib/pages/slow_message_home_page.dart`（F5.1 回链）、F5.1 回顾详情页（新建，暂定 `lib/pages/letter_review_page.dart`；若并入记录详情页则容器归李卓、回顾内容归岳英昊，先对齐）；存量慢信文件见 §1.4 | T0.1/T0.2 为全员硬前置；其后共读前端收口（书架 / 批注面板 / 角标与相遇）+ 慢信侧轻回执与回链（慢信文件归口） |
+| 申金玄 | R9.1–R9.5；F6.4、F6.2；F2.3（8 项） | 动效：`rive/avatar/`、`rive/tangyuan/`、`rive/user2/`（R9.1、R9.2 状态机改动）、`rive/letter/`（R9.5 新增 `send` 画板）、**新建** `rive/snow/`（R9.3）、**新建** `rive/duo/`（R9.4）、对应导出 `assets/rive/*.riv`、Rive 包装组件 `lib/widgets/rive_*.dart`；共读阅读：`lib/widgets/coread_paragraph_view.dart`、`coread_anchor_highlight.dart`、`coread_question_slot.dart`、`coread_question_bubble.dart`（F6.4 阅读组件库件，新建，暂定名）、`lib/pages/coread_reader_page.dart`（F6.2 阅读器页，新建，暂定名）；F2.3 周报报喜接线：`lib/pages/home_page.dart`、`lib/pages/home_scene_page.dart` | 动效五卡 + 阅读组件库件→阅读器页（同一修复链同人推进）+ 周报报喜接入 R9.2；F6.4 的 `/gallery` 样例由李卓定稿合入（`lib/pages/dev/app_gallery_page.dart` 归李卓）；组件库本体 `lib/widgets/app_*.dart` 只有李卓可改 |
+| 李卓 | C6.1–C6.4；C1；F2.1、F2.2；F3.1、F3.2；F4.1、F4.2；E7.2、E7.3（13 项） | C6 共读后端（破例，见 §1.2）：`cloudbase/functions/coread*/`（新建，暂定目录名以 C6.1 PR 为准，PR 交队长 review）；C1 气泡：`lib/widgets/tangyuan_bubble.dart`（新建，暂定名）+ `/gallery` 样例；记录与周报：`lib/pages/tangyuan_records_page.dart`（F2.2 记录列表，新建，暂定名）、`lib/pages/tangyuan_record_detail_page.dart`（F2.2 记录详情，新建，暂定名）、`lib/pages/weekly_report_page.dart`（F2.1 周报详情，由队长移交，可改造或重做）；猜题：`lib/pages/daily_quiz_page.dart`（F3.1，新建，暂定名）、`lib/widgets/daily_quiz_card.dart`（F3.2 猜题卡，新建，暂定名）；设置页新文件：`lib/pages/tangyuan_mirror_page.dart`（F4.1「汤圆对我的理解」，新建，暂定名）、`lib/widgets/self_tags_section.dart`（F4.2 自填标签区，新建，暂定名）；服务层：`lib/services/agent_service.dart`、`lib/services/daily_quiz_service.dart`（新建，暂定名）；E7.2/E7.3：`cloudbase/test/agent_isolation.test.js`（新建，暂定名）、离线演示脚本 `tool/demo-agent.sh`（新建，暂定名）、`docs/engineering.md` 数字更新（队长 review，可交队长兜底）；存量：`lib/gallery_main.dart`、`lib/widgets/app_*.dart`、`lib/pages/dev/app_gallery_page.dart`、`lib/pages/chat_page.dart`、`lib/services/chat_*.dart` | 共读后端（原预案「C6 系可换给 P4」的落地）；cloudbase 破例：仅共读四函数，PR 交队长 review，合并与演示环境部署仍只有队长执行；C1 气泡定稿（F2.3/F3.2 前置）+ 记录/猜题前端链 + 设置页新文件（接入前与申金玄对齐 `settings_page.dart`，该文件仍归申金玄）+ 质量演示 |
+| 合计（4 人） | 45 项（17 + 7 + 8 + 13） | — | 契约拍板 / 评审 / 合并 / 演示环境部署 / OWNERS 补登仍归队长 |
 
-> 优先级与排期见 [ONBOARDING.md](ONBOARDING.md) 第 3.1 节（P0 → P1 → P2）。
+**新建文件登记规则**：上表「新建」文件名是开工前的暂定名；落盘时若另起名，在**同一个 PR** 里到 §1.3 补登一行（文件路径 + 归属人 + 对应任务）。不在本表且未登记的 `lib/`、`cloudbase/functions/` 新文件默认不动。页面文件在 `lib/pages/` 平铺目录下按文件名认领，不按目录。
 
-### 每个人具体哪块工作：
+**服务层归口**：Agent 调用统一归口 `lib/services/agent_service.dart`（李卓）；共读调用统一归口 `lib/services/coread_api.dart`（岳英昊）。其他任务如需增补方法，在 PR 描述标注并 @归口人 review，不另起重复文件。
 
-| 成员 | 负责内容 | 负责文件 |
-| --- | --- | --- |
-| 队长（吕宛泽） | 共读（新建）+ WP4 日历/重要日 | `lib/pages/calendar_home_page.dart`、`add_plan_page.dart`、`add_record_page.dart`、`weekly_report_page.dart`、`lib/main.dart`、`lib/utils/app_constants.dart`、`lib/services/api_service.dart`、`cloudbase/` 全部 |
-| 李卓 | WP1 组件库维护 + 顶层统一落地；WP7 聊天 | `lib/gallery_main.dart`、`lib/widgets/app_*.dart`、`lib/pages/dev/app_gallery_page.dart`、新建 `lib/pages/chat_page.dart`、`lib/services/chat_*.dart` |
-| 范嘉博 | WP2 留言板修复与优化 | `message_board_page.dart`、`message_detail_page.dart`、`message_editor_page.dart`、`lib/services/message_service.dart` |
-| 岳英昊 | WP6 慢信全模块 + 使用说明组件 | `slow_letter_*.dart`、`letter_*.dart`、`envelope_*.dart`、`my_letters_page.dart`、`slow_message_home_page.dart`、`lib/services/slow_letter_api.dart`、`lib/services/letter_store.dart`、新建 `lib/widgets/usage_guide_sheet.dart` |
-| 申金玄 | WP5 设置 / 个人信息 / 头像 / 引导页 | `settings_page.dart`、`Profile_Page.dart`、`welcome_guide_page.dart`、`bind_success_page.dart`（动画改造） |
+### 1.2 cloudbase/ 权限与 C6 破例口径（v2.1 §8.10 / §10 已裁决）
 
-说明：页面文件都在 `lib/pages/` 平铺目录下，按文件名认领，不按目录。
+- **默认只有队长可改 `cloudbase/` 全部**：`cloudbase/functions/` 根目录共享模块（`common.js`、`slow_letter_*.js`、`relationship_core.js`、`agent_core.js`、`agent_prompts.js`、`agent_guard.js` 等）、各函数目录、`cloudbase/tools/`（`slow-letter-cloud.js`、`sync-*.js`）、`cloudbase/test/` 的 `agent_*.test.js`、`docs/agent-data-model.md`、`docs/api-contract.md`（队长拍板后更新）。
+- **唯一破例：C6.1–C6.4 共读后端由李卓执笔**，范围仅限共读函数目录 `cloudbase/functions/coread*/`（暂定名，以 C6.1 PR 为准）。PR 交队长 review；**合并与演示环境部署仍只有队长执行**。
+  - C6 新增函数目录必须自带 `common.js` 副本（`node cloudbase/tools/sync-common.js` 只校验已登记目标，绝不新建目录）。
+  - `cloudbase/tools/slow-letter-cloud.js`（`ROUTES` / `COLLECTIONS`）、`sync-*.js` 与共享模块仍只有队长可改；C6 所需的路由 / 集合 / 同步脚本改动在 PR 描述里列清，由队长合入。
+- 改完共享模块后按顺序跑：`npm run check:common`、`npm run check:letters`、`npm run check:agent`（或 `bash tool/check.sh`）。
+- 合作规矩（v2.1 §8.9）：接口先行，改字段群里同步并改 `docs/api-contract.md`；prompt 独立成文件；禁词表由队长维护（`agent_guard.js`）；测试脚本队友可协助写但文件归属先补进本文件。
+
+### 1.3 新建文件登记（落盘时补登）
+
+| 文件路径 | 归属人 | 任务 | 备注 |
+| --- | --- | --- | --- |
+| `cloudbase/functions/agent_core.js` | 吕宛泽 | B1.1–B1.4 | 已落盘（W1） |
+| `cloudbase/functions/agent_prompts.js` | 吕宛泽 | B1.1–B1.4 | 已落盘（W1） |
+| `cloudbase/functions/agent_guard.js` | 吕宛泽 | B1.2 / E7.1 | 已落盘（W1），禁词表由队长维护 |
+| `cloudbase/functions/agentInvoke/` | 吕宛泽 | B1.1 | 已落盘（W1），含 `common.js` 副本与同步副本 |
+| `cloudbase/tools/sync-agent.js` | 吕宛泽 | B1.1 | 已落盘（W1） |
+| `cloudbase/test/agent_v21.test.js` | 吕宛泽 | B1.1–B1.4 | 已落盘（W1） |
+| `cloudbase/test/agent_redline.test.js` | 吕宛泽 | E7.1 | 已落盘（W1），17 项红线用例起笔 |
+| `docs/agent-data-model.md` | 吕宛泽 | T0.3 | 已落盘（W1） |
+
+> 后续 PR 新建文件时在此表最下方追加一行；不单独开登记文档。
+
+### 1.4 存量文件归口（沿用，v2.1 未调整的部分）
+
+| 成员 | 存量文件 |
+| --- | --- |
+| 吕宛泽（队长） | `lib/pages/calendar_home_page.dart`、`lib/pages/add_plan_page.dart`、`lib/pages/add_record_page.dart`；`lib/main.dart`、`lib/utils/app_constants.dart`、`lib/services/api_service.dart`（共享文件，见 §2）；`lib/pages/weekly_report_page.dart` 自 2026-12-24 起移交李卓（F2.1） |
+| 李卓 | `lib/gallery_main.dart`、`lib/widgets/app_*.dart`、`lib/pages/dev/app_gallery_page.dart`、`lib/pages/chat_page.dart`、`lib/services/chat_*.dart` |
+| 岳英昊 | `lib/pages/slow_letter_*.dart`、`letter_*.dart`、`envelope_*.dart`、`my_letters_page.dart`、`slow_message_home_page.dart`、`lib/services/slow_letter_api.dart`、`lib/services/letter_store.dart`、`lib/widgets/usage_guide_sheet.dart` |
+| 申金玄 | `lib/pages/settings_page.dart`、`lib/pages/profile_page.dart`、`lib/pages/welcome_guide_page.dart`、`lib/pages/bind_success_page.dart` |
+
+注：旧 WP1–WP7（五人分工，含范嘉博的留言板修复包）已随 v2.1 对号定稿退役；未列入本表的存量文件（如 `message_*`、日历辅助组件等）默认保持现状，确需改动先在本文登记。`settings_page.dart` 仍归申金玄：李卓的 F4.1/F4.2 走设置页新文件，接入前先与申金玄对齐。
 
 ## 2. 共享文件：单人通道
 
@@ -61,12 +63,17 @@
 - `lib/utils/app_constants.dart`（接口地址、常量）
 - `lib/services/api_service.dart`（请求封装）
 - `lib/styles/*`（颜色、字体、主题、动效令牌）
-- `lib/widgets/app_button.dart`、`app_toast.dart`、`app_dialog.dart`、`app_state_view.dart`（基础件本体，只有大三-B 可改，队长 review）
+- `lib/widgets/app_*.dart`（组件库基础件本体，只有李卓可改，队长 review）
 - `lib/models/*`（数据模型：改字段会影响所有调用方）
-- `cloudbase/functions/common.js`、`slow_letter_*.js`、`relationship_core.js`（后端共享模块，只有队长可改，改完 `npm run sync:letters`）
+- `lib/pages/dev/app_gallery_page.dart`、`lib/gallery_main.dart`（`/gallery` 样例定稿归李卓）
+- `cloudbase/functions/common.js`、`slow_letter_*.js`、`relationship_core.js`、`agent_core.js`、`agent_prompts.js`、`agent_guard.js`（后端共享模块，只有队长可改，改完 `npm run sync:letters` / `npm run sync:agent`）
+- `cloudbase/tools/slow-letter-cloud.js`、`sync-common.js`、`sync-slow-letters.js`、`sync-agent.js`（部署与同步脚本，只有队长可改）
+- `cloudbase/functions/coread*/`（C6 破例：李卓执笔，PR 交队长 review；见 §1.2）
+- `docs/api-contract.md`（接口契约：队长拍板后更新）
 
 ## 3. 接口与样式规则（写代码前必读）
 
+0. **组件库统一原则**：视觉与交互的唯一基准是组件库，不是任何一个页面。组件库 = `lib/widgets/app_*.dart`（AppButton / AppToast / AppDialog / AppStateView 等）+ `lib/styles/*` 令牌 + `/gallery` 预览页。页面之间不互相抄样式，也不写「照某个页面改」；缺组件时先在 `/gallery` 加样例，由李卓定稿后再进业务页面。
 1. **接口契约先行**：新增或修改接口，先改 `docs/api-contract.md`，队长确认后才写调用代码。接口路径只允许出现在 `app_constants.dart` 和 `lib/services/*.dart`，页面里禁止内联 `/api/v1/...`（存量 11 处逐步迁移，新代码零容忍）。
 2. **样式只用令牌**：颜色一律 `AppColors.*`，字号/字重走 `AppTextStyles.*`，动效时长/曲线走 `AppMotion.*`。禁止 `Colors.pink`、`Color(0xFF...)`（在页面里）、裸 `Duration(milliseconds:...)`、裸 `fontSize:`。
 3. **组件只用基础件**：按钮用 `AppButton`（样式/尺寸/加载/禁用已内置），提示用 `AppToast`，弹窗用 `AppDialog`（删除、解绑用 `destructive: true`），加载/空/失败用 `AppStateView`。新组件先在 `/gallery` 里加样例自测，通过后再进业务页面。
@@ -97,10 +104,10 @@
 
 ## 5. 云开发控制台权限
 
-主环境（演示环境）控制台：只有队长 李卓岳英昊有账号；其他人不发放 SecretId/SecretKey。演示环境只读不写。
+主环境（演示环境）控制台：只有队长、李卓、岳英昊有账号；其他人不发放 SecretId/SecretKey。队友对演示环境只读不写，**演示环境部署只有队长执行**。
 队友本地联调默认打演示环境（`AppConstants.baseUrl` 已是演示地址）。
 **个人开发环境**：**每个队友都可以用自己的腾讯云账号建独立环境**（建议命名 `lome-dev-<姓名>`），数据、实验随便造；谁建谁部署、密钥归本人，队长不持有；前端用 `--dart-define=CLOUD_BASE_URL=...` 连过去。操作见 [ONBOARDING.md](ONBOARDING.md) 第 2.3 节。
-- 云函数部署：演示环境只有队长执行；个人开发环境由环境主人执行（`node tools/slow-letter-cloud.js deploy <envId>`）。代码改动照样走 PR，不因有部署权限跳过评审。
+- 云函数部署：演示环境只有队长执行；个人开发环境由环境主人执行（`node tools/slow-letter-cloud.js deploy <envId>`）。代码改动照样走 PR，不因有部署权限跳过评审；C6 共读四函数的破例口径见 §1.2。
 
 ## 6. 完成定义（DoD）
 
