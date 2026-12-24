@@ -510,6 +510,7 @@ class _MyLettersPageState extends State<MyLettersPage> {
         MaterialPageRoute(
           builder:
               (_) => SlowLetterOpenPage(
+                received: !letter.fromMe,
                 letterId: letter.id,
                 letterNo: letter.code,
                 recipientLabel:

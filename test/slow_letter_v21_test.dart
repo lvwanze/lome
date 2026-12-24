@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lome/pages/slow_letter_editor_page.dart';
-import 'package:lome/pages/slow_letter_review_page.dart';
+import 'package:lome/pages/slow_letter_chat_page.dart';
+import 'package:lome/pages/slow_letter_open_page.dart';
+import 'package:lome/services/auth_service.dart';
 import 'package:lome/pages/slow_message_home_page.dart';
 import 'package:lome/utils/app_constants.dart';
 import 'package:lome/widgets/slow_letter_sent.dart';
@@ -40,6 +42,16 @@ void main() {
         return reply({'items': [], 'hasMore': false});
       case '/api/v1/letters/overview':
         return reply({'counts': <String, int>{}});
+      case '/api/v1/letters/content':
+        return reply({
+          'letterId': 'letter1',
+          'relationshipId': 'pair',
+          'title': '海边',
+          'content': '海风很轻。',
+          'viewToken': 'receipt',
+        });
+      case '/api/v1/letters/read':
+        return reply({});
       case '/api/v1/letters/send':
         keys.add(jsonDecode(request.body)['clientRequestId']);
         requests++;
@@ -173,95 +185,100 @@ void main() {
     }, () => client);
   });
 
-  testWidgets('慢信首页只展示一行回链，回顾默认收起，可展开后返回', (tester) async {
+  Future<void> login(String uid) async {
+    SharedPreferences.setMockInitialValues({
+      AppConstants.tokenKey: 'session-$uid',
+      AppConstants.userKey: jsonEncode({
+        'userId': uid,
+        'partnerId': uid == 'a' ? 'b' : 'a',
+        'isBound': true,
+      }),
+    });
+    await AuthService.init();
+  }
+
+  testWidgets('慢信首页不再显示回顾或深聊入口', (tester) async {
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: SlowMessageHomePage()));
       await tester.pumpAndSettle();
-      expect(find.text('这一阶段的慢信'), findsNothing);
-      await tester.tap(find.text('汤圆的记录 · 慢信回顾'));
-      await tester.pumpAndSettle();
-      expect(find.text('汤圆的记录'), findsOneWidget);
-      expect(find.text('旅行 · 3 次'), findsNothing);
-      await tester.tap(find.text('这一阶段的慢信'));
-      await tester.pumpAndSettle();
-      expect(find.text('旅行 · 3 次'), findsOneWidget);
-      expect(find.text('下一次想去哪儿？'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('汤圆的记录 · 慢信回顾'), findsOneWidget);
-    }, () => client);
-  });
-
-  testWidgets('回链优先使用记录模块授权数据，三连点只开一次，详情不渲染信件原文', (tester) async {
-    var loads = 0;
-    await http.runWithClient(() async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SlowMessageHomePage(
-            reviewBuilder:
-                (_) => SlowLetterReviewPage.fromRecords(
-                  loadRecord: () async {
-                    loads++;
-                    return {
-                      'type': 'letter_review',
-                      'summary': '共同的晚餐',
-                      'detail': {
-                        'topics': [
-                          {'name': '晚餐', 'count': 2},
-                        ],
-                        'question': '下一餐做什么？',
-                        'content': '不应展示的正文',
-                      },
-                    };
-                  },
-                ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final link = tester.getCenter(find.text('汤圆的记录 · 慢信回顾'));
-      for (var i = 0; i < 3; i++) {
-        await tester.tapAt(link);
-      }
-      await tester.pumpAndSettle();
-      expect(loads, 1);
-      expect(find.text('晚餐 · 2 次'), findsNothing);
-      await tester.tap(find.text('共同的晚餐'));
-      await tester.pumpAndSettle();
-      expect(find.text('晚餐 · 2 次'), findsOneWidget);
-      expect(find.text('不应展示的正文'), findsNothing);
-      expect(find.textContaining('示例回顾'), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      expect(find.text('汤圆的记录 · 慢信回顾'), findsNothing);
+      expect(find.text(LetterChatInvite.prompt), findsNothing);
       expect(find.text('写一封信'), findsOneWidget);
     }, () => client);
   });
 
-  testWidgets('未接入记录模块时正式入口不展示示例', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: SlowLetterReviewPage.unavailable()),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('示例回顾'), findsNothing);
-    expect(find.text('暂时没有可查看的慢信回顾'), findsOneWidget);
-  });
+  for (final received in [false, true]) {
+    testWidgets('读完后只在来信展示邀请，收到来信为 $received', (tester) async {
+      await login('a');
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SlowLetterOpenPage(
+              letterId: 'letter1',
+              letterNo: 'MX 01',
+              received: received,
+            ),
+          ),
+        );
+        expect(find.text(LetterChatInvite.prompt), findsNothing);
+        await tester.tap(find.bySemanticsLabel('拆开信封'));
+        await tester.pumpAndSettle();
+        expect(find.text('海风很轻。'), findsOneWidget);
+        expect(
+          find.text(LetterChatInvite.prompt),
+          received ? findsOneWidget : findsNothing,
+        );
+        if (!received) return;
+        final point = tester.getCenter(find.text(LetterChatInvite.prompt));
+        for (var i = 0; i < 3; i++) {
+          await tester.tapAt(point);
+        }
+        await tester.pumpAndSettle();
+        for (final text in ['我想去看海', '想和他一起去']) {
+          await tester.enterText(find.byType(TextField), text);
+          for (var i = 0; i < 3; i++) {
+            await tester.tap(find.text('发送'));
+          }
+          await tester.pumpAndSettle();
+          expect(find.text(text), findsOneWidget);
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(LetterChatInvite), findsOneWidget);
+        await tester.tap(find.text(LetterChatInvite.prompt));
+        await tester.pumpAndSettle();
+        expect(find.text('我想去看海'), findsOneWidget);
+        expect(find.text('想和他一起去'), findsOneWidget);
+        expect(
+          (await (await LetterConversation.open('pair', 'letter1'))!.history())!
+              .length,
+          2,
+        );
+      }, () => client);
+    });
+  }
 
-  testWidgets('回顾加载失败可重试，未授权时空态不泄露内容', (tester) async {
-    var retry = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SlowLetterReviewPage(
-          load: () async {
-            if (!retry) throw Exception('失败');
-            return null;
-          },
-        ),
-      ),
+  test('深聊仅同一登录、关系和信件可见，换号后旧会话也不能继续读写', () async {
+    await login('a');
+    final thread = (await LetterConversation.open('pair', 'private'))!;
+    await thread.send('只留在这封信');
+    expect(
+      await (await LetterConversation.open('pair', 'other'))!.history(),
+      isEmpty,
     );
-    await tester.pumpAndSettle();
-    retry = true;
-    await tester.tap(find.text('重试'));
-    await tester.pumpAndSettle();
-    expect(find.text('暂时没有可查看的慢信回顾'), findsOneWidget);
+    expect(
+      await (await LetterConversation.open('another', 'private'))!.history(),
+      isEmpty,
+    );
+    expect(await LetterConversation.open('', 'private'), isNull);
+    await login('b');
+    expect(await thread.history(), isNull);
+    expect(await thread.send('不能写入'), isNull);
+    expect(
+      await (await LetterConversation.open('pair', 'private'))!.history(),
+      isEmpty,
+    );
+    await login('a');
+    expect(await thread.history(), isNull);
   });
 }
