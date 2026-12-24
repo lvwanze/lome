@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lome/styles/app_colors.dart';
+import 'package:lome/styles/app_motion.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
 import 'package:lome/widgets/app_card.dart';
@@ -9,6 +10,7 @@ import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/glass_back_button.dart';
 import 'package:lome/widgets/rive_character.dart';
+import 'package:lome/widgets/tangyuan_bubble.dart';
 
 /// 组件预览页（/gallery）。新组件先在这里自测，再进业务页面。
 class AppGalleryPage extends StatelessWidget {
@@ -28,6 +30,9 @@ class AppGalleryPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppTextStyles.spacingL),
         children: [
+          _section('汤圆气泡 · TangyuanBubble', [
+            const _GlassStage(child: _TangyuanExamples()),
+          ]),
           _section('慢信拆信 · Rive 演示（16 画板可切换）', [
             Text(
               '真按钮驱动 peel / open / pull / reset：揭下封口贴 → 打开信封 → 拉出信纸。'
@@ -476,6 +481,103 @@ class AppGalleryPage extends StatelessWidget {
 
   String _hex(Color color) =>
       '#${color.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0').substring(2)}';
+}
+
+class _TangyuanExamples extends StatefulWidget {
+  const _TangyuanExamples();
+
+  @override
+  State<_TangyuanExamples> createState() => _TangyuanExamplesState();
+}
+
+class _TangyuanExamplesState extends State<_TangyuanExamples> {
+  int _taps = 0;
+  bool _thinking = false;
+  bool _showReply = false;
+
+  Future<void> _previewReply() async {
+    setState(() {
+      _taps++;
+      _thinking = true;
+    });
+    await Future<void>.delayed(AppMotion.slow * 3);
+    if (!mounted) return;
+    setState(() {
+      _thinking = false;
+      _showReply = !_showReply;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppTextStyles.caption.copyWith(color: AppColors.textPrimary);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppTextStyles.spacingM;
+        final width = constraints.maxWidth;
+        final itemWidth = width >= 900 ? (width - 2 * gap) / 3 : width;
+        Widget example(String title, TangyuanBubble bubble) => SizedBox(
+          width: itemWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: label),
+              const SizedBox(height: AppTextStyles.spacingS),
+              bubble,
+            ],
+          ),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: gap,
+              runSpacing: AppTextStyles.spacingXS,
+              children: [
+                Text('试着连点三次气泡', style: AppTextStyles.navLabel),
+                Text('点击次数：$_taps', style: AppTextStyles.navLabel),
+              ],
+            ),
+            const SizedBox(height: gap),
+            Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                example(
+                  '默认',
+                  TangyuanBubble(
+                    text: _showReply ? '哪句话让你停了下来？' : '一起读读这一段吧',
+                    state:
+                        _thinking
+                            ? TangyuanBubbleState.loading
+                            : TangyuanBubbleState.idle,
+                    onTap: _previewReply,
+                  ),
+                ),
+                example(
+                  '加载中',
+                  const TangyuanBubble(
+                    text: '',
+                    state: TangyuanBubbleState.loading,
+                  ),
+                ),
+                example(
+                  '失败',
+                  TangyuanBubble(
+                    text: '',
+                    state: TangyuanBubbleState.failed,
+                    onTap: () => setState(() => _taps++),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// 试装舞台：液态玻璃要有彩色背板才看得出模糊与高光，
