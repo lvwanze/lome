@@ -26,7 +26,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
   final _input = TextEditingController();
   final _items = <String, CircleMessage>{};
   late final Timer _timer;
-  String? _cursor, _request;
+  String? _date, _cursor, _request;
   bool _busy = false, _failed = false, _active = true;
   Future<void>? _pulling;
   @override
@@ -64,7 +64,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
         late CircleDelta page;
         try {
           page = await widget.service
-              .circleSync(widget.bookId, _cursor)
+              .circleSync(widget.bookId, _cursor, date: _date)
               .timeout(const Duration(seconds: 10));
         } on CoreadException catch (e) {
           if (e.code != 13205 || restarted || _cursor == null) rethrow;
@@ -74,8 +74,12 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
           continue;
         }
         if (!mounted) return;
+        if (!page.finish.bothFinished || page.date == null) {
+          throw const CoreadException(13208, '等待双方读完');
+        }
+        _date = page.date;
         if (page.hasMore &&
-            (_cursor == page.nextCursor || !seen.add(page.nextCursor))) {
+            (_cursor == page.nextCursor || !seen.add(page.nextCursor!))) {
           throw StateError('游标未前进');
         }
         for (final m in page.items) {
@@ -89,6 +93,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
       if (e is CoreadException &&
           const [4001, 13003, 13201, 13208].contains(e.code)) {
         _items.clear();
+        _date = null;
         _cursor = null;
         _request = null;
         if (mounted) _input.clear();
@@ -100,11 +105,17 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
 
   Future<void> _send() async {
     final text = _input.text.trim();
-    if (_busy || text.isEmpty) return;
+    final date = _date;
+    if (_busy || text.isEmpty || date == null) return;
     setState(() => _busy = true);
     try {
       await widget.service
-          .sendCircle(widget.bookId, text, _request ??= const Uuid().v4())
+          .sendCircle(
+            widget.bookId,
+            text,
+            _request ??= const Uuid().v4(),
+            date: date,
+          )
           .timeout(const Duration(seconds: 10));
       if (!mounted) return;
       _request = null;
@@ -138,6 +149,13 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
       body: SafeArea(
         child: Column(
           children: [
+            if (_date != null)
+              Text(
+                '读书会日期 · $_date',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             if (_failed && rows.isNotEmpty)
               AppButton(
                 label: '同步失败，点此重试',
@@ -163,7 +181,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
                         itemCount: rows.length,
                         itemBuilder: (_, i) {
                           final m = rows[i];
-                          final bot = m.replyTo != null;
+                          final bot = m.agent;
                           return Align(
                             alignment:
                                 bot
@@ -187,7 +205,11 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      bot ? '汤圆 · AI 生成，仅供参考' : m.author,
+                                      bot
+                                          ? (m.fallback
+                                              ? '汤圆 · 模板回应'
+                                              : '汤圆 · AI 生成，仅供参考')
+                                          : m.author,
                                       style: AppTextStyles.caption.copyWith(
                                         color: AppColors.textSecondary,
                                       ),
@@ -215,7 +237,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
                     child: TextField(
                       style: AppTextStyles.body,
                       controller: _input,
-                      enabled: !_busy,
+                      enabled: !_busy && _date != null,
                       maxLines: 3,
                       minLines: 1,
                       onChanged: (_) => _request = null,
@@ -225,7 +247,7 @@ class _CoreadCirclePageState extends State<CoreadCirclePage>
                   const SizedBox(width: 12),
                   AppButton(
                     label: '发送',
-                    onPressed: _send,
+                    onPressed: _date == null ? null : _send,
                     loading: _busy,
                     size: AppButtonSize.small,
                   ),

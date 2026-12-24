@@ -333,21 +333,28 @@ void main() {
     expect(page.partnerLastAnchor, isNull);
     expect(page.items, isEmpty);
     expect(done.bothFinished, isFalse);
-    expect(page.finish.myFinished, isFalse);
-    await expectLater(a.circleSync(id, null), throwsA(isA<CoreadException>()));
+    final waiting = await a.circleSync(id, null);
+    expect(waiting.finish, (myFinished: true, bothFinished: false));
+    expect(waiting.items, isEmpty);
+    expect(waiting.date, isNull);
+    expect((await b.circleSync(id, null)).finish.myFinished, isFalse);
     await expectLater(
-      a.sendCircle(id, '提前', 'm'),
+      a.sendCircle(id, '提前', 'm', date: '2026-12-24'),
       throwsA(isA<CoreadException>()),
     );
     expect((await b.finish(id)).bothFinished, isTrue);
-    expect((await a.sync(id, null, there)).finish.bothFinished, isTrue);
+    final ready = await a.circleSync(id, null);
+    expect(ready.finish.bothFinished, isTrue);
+    final day = ready.date!;
+    expect(ready.items.single.agent, isTrue);
+    expect(ready.items.single.replyTo, isNull);
     for (var i = 0; i < 3; i++) {
-      await a.sendCircle(id, '书里的灯', 'm');
+      await a.sendCircle(id, '书里的灯', 'm', date: day);
     }
-    await expectLater(a.sendCircle(id, '变更', 'm'), throwsStateError);
+    await expectLater(a.sendCircle(id, '变更', 'm', date: day), throwsStateError);
     final messages = await b.circleSync(id, null);
-    expect(messages.items.length, 2);
-    expect(messages.items.last.replyTo, messages.items.first.id);
+    expect(messages.items.length, 3);
+    expect(messages.items.last.replyTo, messages.items[1].id);
     expect((await b.circleSync(id, messages.nextCursor)).items, isEmpty);
     expect((await b.sync(id, null, here)).items, isEmpty);
     expect(page.myNotes, isEmpty);
@@ -487,13 +494,47 @@ void main() {
       await tester.tap(find.text('发送'));
     }
     await tester.pumpAndSettle();
-    expect((await b.circleSync('shore', null)).items.length, 2);
-    await b.sendCircle('shore', '好，周末就去。', 'another');
+    final circle = await b.circleSync('shore', null);
+    expect(circle.items.length, 3);
+    expect(find.text('读完这本书，你最想和对方分享哪一段？'), findsOneWidget);
+    await b.sendCircle('shore', '好，周末就去。', 'another', date: circle.date!);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.text('好，周末就去。'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('共读书架'), findsOneWidget);
+  });
+  test('第二人确认的北京时间定日，重试和隔日续聊不重开、不跨节点', () async {
+    var now = DateTime.utc(2026, 12, 23, 15, 59);
+    final room = DemoReadingRoom(clock: () => now);
+    final a = room.client(), b = room.client(second: true);
+    await a.finish('shore');
+    now = DateTime.utc(2026, 12, 23, 16, 1);
+    await b.finish('shore');
+    final first = await a.circleSync('shore', null);
+    expect(first.date, '2026-12-24');
+    expect(first.items.single.fallback, isTrue);
+    now = DateTime.utc(2026, 12, 25);
+    await b.finish('shore');
+    final replay = await b.circleSync('shore', null);
+    expect(replay.items.single.id, first.items.single.id);
+    expect(replay.date, first.date);
+    await expectLater(
+      a.sendCircle('shore', '串日', 'k', date: '2026-12-25'),
+      throwsA(isA<CoreadException>()),
+    );
+    await a.sendCircle('shore', '次日继续', 'k', date: first.date!);
+    final delta = await b.circleSync(
+      'shore',
+      first.nextCursor,
+      date: first.date,
+    );
+    expect(delta.items.map((m) => m.agent), [false, true]);
+    expect(delta.items.last.replyTo, delta.items.first.id);
+    await expectLater(
+      a.circleSync('rain', delta.nextCursor),
+      throwsA(isA<CoreadException>()),
+    );
   });
 }

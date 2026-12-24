@@ -248,7 +248,6 @@ class CoreadApi implements CoreadService {
       }
     }
     return (
-      finish: _finishState(data),
       items: items,
       myNotes: notes,
       nextCursor: data['nextCursor'] as String,
@@ -312,33 +311,73 @@ class CoreadApi implements CoreadService {
   Future<String> sendCircle(
     String bookId,
     String text,
-    String requestId,
-  ) async {
+    String requestId, {
+    required String date,
+  }) async {
     final data = await _request(
       'circle/message',
-      body: {'bookId': bookId, 'content': text, 'clientRequestId': requestId},
+      body: {
+        'bookId': bookId,
+        'date': date,
+        'content': text,
+        'clientRequestId': requestId,
+      },
     );
     return data['messageId'] as String;
   }
 
   @override
-  Future<CircleDelta> circleSync(String bookId, String? since) async {
+  Future<CircleDelta> circleSync(
+    String bookId,
+    String? since, {
+    String? date,
+  }) async {
     final data = await _request(
       'circle/sync',
-      query: {'bookId': bookId, if (since != null) 'since': since},
+      query: {
+        'bookId': bookId,
+        if (date != null) 'date': date,
+        if (since != null) 'since': since,
+      },
     );
+    final finish = _finishState(data);
+    final day = data['date'] as String?;
+    final cursor = data['nextCursor'] as String?;
+    final more = data['hasMore'] as bool;
+    final rows = data['items'] as List;
+    if (!finish.bothFinished) {
+      if (day != null ||
+          date != null ||
+          rows.isNotEmpty ||
+          more ||
+          cursor != null) {
+        throw const FormatException('未读齐时不能返回读书会数据');
+      }
+    } else if (day == null ||
+        day.length != 10 ||
+        DateTime.tryParse(day)?.toIso8601String().split('T').first != day ||
+        (date != null && date != day) ||
+        cursor == null ||
+        cursor.isEmpty) {
+      throw const FormatException('读书会节点或游标不匹配');
+    }
     final items = <CircleMessage>[];
-    for (final row in data['items'] as List) {
+    for (final row in rows) {
+      final opening = since == null && items.isEmpty;
       final agent = row['role'] == 'agent';
       if ((row['bookId'] != null && row['bookId'] != bookId) ||
+          (row['date'] != null && row['date'] != day) ||
+          (opening && !agent) ||
           (agent
-              ? row['replyTo'] is! String
+              ? (opening ? row['replyTo'] != null : row['replyTo'] is! String)
               : row['role'] != 'user' ||
                   ![viewerId, _partnerId].contains(row['authorId']) ||
                   row['replyTo'] != null)) {
         throw const FormatException('读书会消息无效');
       }
       items.add((
+        agent: agent,
+        fallback: row['fallback'] == true,
         id: row['messageId'] as String,
         author: row['authorName'] as String,
         text: row['content'] as String,
@@ -347,9 +386,11 @@ class CoreadApi implements CoreadService {
       ));
     }
     return (
+      finish: finish,
+      date: day,
       items: items,
-      nextCursor: data['nextCursor'] as String,
-      hasMore: data['hasMore'] as bool,
+      nextCursor: cursor,
+      hasMore: more,
     );
   }
 }

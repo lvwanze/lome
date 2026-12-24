@@ -31,9 +31,23 @@ List<ReadingTurn> parseTurns(Object? data) {
 }
 
 typedef CircleMessage =
-    ({String id, String author, String text, DateTime time, String? replyTo});
+    ({
+      String id,
+      String author,
+      String text,
+      DateTime time,
+      String? replyTo,
+      bool agent,
+      bool fallback,
+    });
 typedef CircleDelta =
-    ({List<CircleMessage> items, String nextCursor, bool hasMore});
+    ({
+      ReadingFinish finish,
+      String? date,
+      List<CircleMessage> items,
+      String? nextCursor,
+      bool hasMore,
+    });
 
 enum EntryKind { comment, note, question }
 
@@ -94,7 +108,6 @@ class ReadingEntry {
 
 typedef ReadingDelta =
     ({
-      ReadingFinish finish,
       List<ReadingEntry> items,
       List<ReadingEntry> myNotes,
       String nextCursor,
@@ -132,14 +145,22 @@ abstract interface class CoreadService {
     String requestId, {
     String? summonId,
   });
-  Future<String> sendCircle(String bookId, String text, String requestId);
-  Future<CircleDelta> circleSync(String bookId, String? since);
+  Future<String> sendCircle(
+    String bookId,
+    String text,
+    String requestId, {
+    required String date,
+  });
+  Future<CircleDelta> circleSync(String bookId, String? since, {String? date});
 }
 
 /// 一次演示只用一个房间。两个客户端共享书与批注，私有区按身份分别保存。
 class DemoReadingRoom {
-  DemoReadingRoom({bool seed = true}) {
+  DemoReadingRoom({bool seed = true, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now {
     if (!seed) return;
+    _finished['rain'] = {'a', 'b'};
+    _openCircle('rain');
     final book = ReadingBook(
       'shore',
       '等潮水来',
@@ -202,10 +223,35 @@ class DemoReadingRoom {
   final _shared = <String, List<ReadingEntry>>{};
   final _notes = <(String, String), List<ReadingEntry>>{};
   final _progress = <(String, String), String>{};
-  final _finished = <String, Set<String>>{
-    'rain': {'a', 'b'},
-  };
-  final _messages = <String, List<CircleMessage>>{};
+  final _finished = <String, Set<String>>{};
+  final DateTime Function() _clock;
+  final _dates = <String, String>{};
+  final _messages = <(String, String), List<CircleMessage>>{};
+
+  // 以第二人确认时的北京时间归档，跨日续聊不重新计算日期。
+  void _openCircle(String bookId) {
+    final now = _clock().toUtc();
+    final date = _dates.putIfAbsent(
+      bookId,
+      () =>
+          now.add(const Duration(hours: 8)).toIso8601String().substring(0, 10),
+    );
+    _messages.putIfAbsent(
+      (bookId, date),
+      () => [
+        (
+          id: const Uuid().v4(),
+          author: '汤圆',
+          agent: true,
+          fallback: true,
+          text: '读完这本书，你最想和对方分享哪一段？',
+          time: now,
+          replyTo: null,
+        ),
+      ],
+    );
+  }
+
   final _answers = <String, SummonResult>{};
   final _requests = <String, Record>{};
 
@@ -296,7 +342,6 @@ class DemoCoreadService implements CoreadService {
     final items = all.skip(start).take(10).toList();
     final end = start + items.length;
     return (
-      finish: _status(bookId),
       items: items,
       myNotes: List<ReadingEntry>.unmodifiable(
         since == null ? _room._notes[(viewerId, bookId)] ?? const [] : const [],
@@ -410,6 +455,7 @@ class DemoCoreadService implements CoreadService {
     _room._finished.putIfAbsent(bookId, () => {}).add(viewerId);
     final state = _status(bookId);
     if (state.bothFinished && b.status != BookStatus.finished) {
+      _room._openCircle(bookId);
       _room._books[index] = ReadingBook(
         b.id,
         b.title,
@@ -423,23 +469,34 @@ class DemoCoreadService implements CoreadService {
     return state;
   }
 
-  List<CircleMessage> _circle(String bookId) {
-    if (!_status(bookId).bothFinished) {
-      throw const CoreadException(13208, '等待对方读完');
+  List<CircleMessage> _circle(String bookId, String date) {
+    final items = _room._messages[(bookId, date)];
+    if (!_status(bookId).bothFinished || items == null) {
+      throw const CoreadException(13208, '读书会节点不可用');
     }
-    return _room._messages.putIfAbsent(bookId, () => []);
+    return items;
   }
 
   @override
   Future<String> sendCircle(
     String bookId,
     String text,
-    String requestId,
-  ) async {
-    final items = _circle(bookId);
-    if (!_duplicate(requestId, ('circle', bookId, text))) {
-      final now = DateTime.now().toUtc();
+    String requestId, {
+    required String date,
+  }) async {
+    final items = _circle(bookId, date);
+    if (text.trim().isEmpty) {
+      throw const CoreadException(13209, '请输入发言');
+    }
+    if (!_duplicate(requestId, ('circle', bookId, date, text))) {
+      final time = _room._clock().toUtc();
+      final now =
+          time.isAfter(items.last.time)
+              ? time
+              : items.last.time.add(const Duration(microseconds: 1));
       items.add((
+        agent: false,
+        fallback: false,
         id: requestId,
         author: _second ? '小屿' : '阿澄',
         text: text,
@@ -449,7 +506,9 @@ class DemoCoreadService implements CoreadService {
       items.add((
         id: const Uuid().v4(),
         author: '汤圆',
-        text: '读完这本书，你最想和对方分享哪一段？',
+        agent: true,
+        fallback: true,
+        text: '读到那里时，什么细节让你停了下来？',
         time: now.add(const Duration(microseconds: 1)),
         replyTo: requestId,
       ));
@@ -458,14 +517,41 @@ class DemoCoreadService implements CoreadService {
   }
 
   @override
-  Future<CircleDelta> circleSync(String bookId, String? since) async {
-    final items = _circle(bookId);
-    final start = since == null ? 0 : int.tryParse(since);
+  Future<CircleDelta> circleSync(
+    String bookId,
+    String? since, {
+    String? date,
+  }) async {
+    final finish = _status(bookId);
+    final day = date ?? _room._dates[bookId];
+    if (day == null) {
+      return (
+        finish: finish,
+        date: null,
+        items: <CircleMessage>[],
+        nextCursor: null,
+        hasMore: false,
+      );
+    }
+    final items = _circle(bookId, day);
+    final prefix = '$bookId/$day/';
+    final start =
+        since == null
+            ? 0
+            : since.startsWith(prefix)
+            ? int.tryParse(since.substring(prefix.length))
+            : null;
     if (start == null || start < 0 || start > items.length) {
       throw const CoreadException(13205, '游标失效');
     }
     final page = items.skip(start).take(10).toList();
     final end = start + page.length;
-    return (items: page, nextCursor: '$end', hasMore: end < items.length);
+    return (
+      finish: finish,
+      date: day,
+      items: page,
+      nextCursor: '$prefix$end',
+      hasMore: end < items.length,
+    );
   }
 }

@@ -175,11 +175,18 @@ class ReadingSession extends ChangeNotifier {
             if (note.kind == EntryKind.note) _add(note);
           }
         }
-        if (page.finish.myFinished || !finish.myFinished) finish = page.finish;
         partner = book.locate(page.partnerLastAnchor);
         _cursor = page.nextCursor;
         failed = false;
         if (page.hasMore) _again = true;
+        // 等待期间从读书会接口取状态，不依赖批注页是否有新消息。
+        if (!page.hasMore && finish.myFinished && !finish.bothFinished) {
+          final circle = await service
+              .circleSync(book.id, null)
+              .timeout(const Duration(seconds: 10));
+          if (_closed) return;
+          if (circle.finish.bothFinished) finish = circle.finish;
+        }
       } while (_again);
     } on CoreadException catch (e) {
       if (e.code == 4001 || e.code == 13003 || e.code == 13201) {

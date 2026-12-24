@@ -53,8 +53,6 @@ void main() {
             'items': [],
             'nextCursor': 'c1',
             'hasMore': false,
-            'myFinished': false,
-            'bothFinished': false,
             'partnerLastAnchor': null,
             if (!req.url.queryParameters.containsKey('since')) 'myNotes': [],
           });
@@ -66,7 +64,23 @@ void main() {
           book!['status'] = 'finished';
           return reply({'myFinished': true, 'bothFinished': true});
         case '/api/v1/coread/circle/sync':
-          return reply({'items': [], 'nextCursor': '0', 'hasMore': false});
+          return reply({
+            'myFinished': true,
+            'bothFinished': true,
+            'date': '2026-12-24',
+            'items': [
+              {
+                'role': 'agent',
+                'authorName': '汤圆',
+                'messageId': 'opening',
+                'content': '最喜欢哪一段？',
+                'fallback': true,
+                'createdAt': '2026-12-24T10:00:00+08:00',
+              },
+            ],
+            'nextCursor': '1',
+            'hasMore': false,
+          });
         default:
           fail('未预期的请求 ${req.url.path}');
       }
@@ -97,6 +111,7 @@ void main() {
       await open('读完了');
       await open('确认读完');
       expect(finishes, 1);
+      expect(find.text('最喜欢哪一段？'), findsOneWidget);
       expect(find.text('读书会 · 云上的信'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -195,8 +210,6 @@ void main() {
             ],
             'nextCursor': first ? 'a+/= &?' : 'next',
             'hasMore': first,
-            'myFinished': false,
-            'bothFinished': false,
             'partnerLastAnchor': 'b7:0:0',
             if (first)
               'myNotes': [
@@ -235,13 +248,21 @@ void main() {
         case 'circle/message':
           expect(payload, {
             'bookId': 'b7',
+            'date': '2026-12-24',
             'content': '看海',
             'clientRequestId': 'm',
           });
           return reply({'messageId': 'msg'});
         case 'circle/sync':
-          expect(payload, {'bookId': 'b7', 'since': 'b +/='});
+          expect(payload, {
+            'bookId': 'b7',
+            'date': '2026-12-24',
+            'since': 'b +/=',
+          });
           return reply({
+            'myFinished': true,
+            'bothFinished': true,
+            'date': '2026-12-24',
             'items': [
               {
                 'role': 'agent',
@@ -296,8 +317,15 @@ void main() {
       '这里',
     );
     expect((await api.finish('b7')).bothFinished, isTrue);
-    expect(await api.sendCircle('b7', '看海', 'm'), 'msg');
-    expect((await api.circleSync('b7', 'b +/=')).items.single.replyTo, 'msg');
+    expect(await api.sendCircle('b7', '看海', 'm', date: '2026-12-24'), 'msg');
+    expect(
+      (await api.circleSync(
+        'b7',
+        'b +/=',
+        date: '2026-12-24',
+      )).items.single.replyTo,
+      'msg',
+    );
     expect(seen, [
       'books',
       'book/create',
@@ -332,6 +360,43 @@ void main() {
     await expectLater(
       CoreadApi.current(),
       throwsA(isA<CoreadException>().having((e) => e.code, 'code', 4001)),
+    );
+  });
+  test('同步等待可返回空游标，拒绝串日与伪造的开场', () async {
+    var waiting = true;
+    final api = await CoreadApi.current(
+      client: MockClient(
+        (req) async => reply({
+          'myFinished': true,
+          'bothFinished': !waiting,
+          'date': waiting ? null : '2026-12-24',
+          'nextCursor': waiting ? null : 'c',
+          'hasMore': false,
+          'items': [
+            if (!waiting)
+              {
+                'messageId': '1',
+                'role': 'user',
+                'authorName': '甲',
+                'authorId': 'a',
+                'content': '假开场',
+                'createdAt': '2026-12-24T10:00:00+08:00',
+              },
+          ],
+        }),
+      ),
+    );
+    final page = await api.circleSync('b7', null);
+    expect(page.finish, (myFinished: true, bothFinished: false));
+    expect(page.nextCursor, isNull);
+    waiting = false;
+    await expectLater(
+      api.circleSync('b7', null, date: '2026-12-25'),
+      throwsFormatException,
+    );
+    await expectLater(
+      api.circleSync('b7', null, date: '2026-12-24'),
+      throwsFormatException,
     );
   });
 }
