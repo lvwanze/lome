@@ -12,8 +12,9 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../functions');
 const CHECK = process.argv.includes('--check');
 // 后续新增的 agent 函数目录（dailyToday / dailyAnswer / dailyConfirm / coread* / agentProfiles…）登记到这里
-const targets = ['agentInvoke'];
-const sources = ['agent_core.js', 'agent_prompts.js', 'agent_guard.js', 'relationship_core.js', 'slow_letter_store.js'];
+// letterChat*（M4.4 慢信读后深聊）同时需要慢信密文模块 slow_letter_crypto.js 与 agent_letter_chat.js
+const targets = ['agentInvoke', 'letterChatSend', 'letterChatSync'];
+const sources = ['agent_core.js', 'agent_prompts.js', 'agent_guard.js', 'agent_letter_chat.js', 'relationship_core.js', 'slow_letter_store.js', 'slow_letter_crypto.js'];
 const normalize = (s) => s.replace(/\r\n/g, '\n');
 
 let mismatches = 0;

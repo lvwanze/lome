@@ -46,6 +46,8 @@ const ROUTES = {
   letterAttachmentUpload: '/api/v1/letters/attachment/upload',
   letterAttachmentContent: '/api/v1/letters/attachment/content',
   agentInvoke: '/api/v1/agent/invoke',
+  letterChatSend: '/api/v1/agent/letter_chat/send',
+  letterChatSync: '/api/v1/agent/letter_chat/sync',
 };
 
 const COLLECTIONS = {
@@ -98,16 +100,27 @@ const COLLECTIONS = {
     ['owner_book', false, [['relationshipId', '1'], ['ownerId', '1'], ['bookId', '1'], ['createdAt', '1']]],
     ['relationship_request', true, [['relationshipId', '1'], ['clientRequestId', '1']]],
   ],
+  // ---- 汤圆 Agent v2.2 新集合（契约 §3.5.17–§3.5.19，字段见 docs/agent-data-model.md §8–§9）----
+  coread_circles: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['relationship_book_date', true, [['relationshipId', '1'], ['bookId', '1'], ['date', '1']]],
+  ],
+  letter_chats: [
+    ['relationship', false, [['relationshipId', '1']]],
+    ['owner_letter', false, [['relationshipId', '1'], ['ownerId', '1'], ['letterId', '1'], ['createdAt', '1'], ['_id', '1']]],
+    ['owner_letter_request', true, [['relationshipId', '1'], ['ownerId', '1'], ['letterId', '1'], ['clientRequestId', '1']]],
+  ],
 };
 
-// 汤圆 Agent 模型服务：部署 agentInvoke 时从当前进程环境透传，只在进程内写入云函数配置，不打印明文。
+// 汤圆 Agent 模型服务：部署 agent 函数（agentInvoke 及 letterChat* 等）时从当前进程环境透传，只在进程内写入云函数配置，不打印明文。
 // 进程未传的键由 variablesOf(current) 沿用云函数现有值；未配置时模型不可用，各模式走 agent_guard.js 模板兜底。
 const AGENT_ENV_KEYS = [
   'AGENT_MODEL_BASE_URL', 'AGENT_MODEL_API_KEY', 'AGENT_MODEL_ENDPOINT',
   'AGENT_MODEL_DEFAULT', 'AGENT_MODEL_WEEKLY', 'AGENT_MODEL_COREAD', 'AGENT_MODEL_INSIGHT', 'AGENT_MODEL_DAILY',
+  'AGENT_MODEL_LETTER_CHAT',
   'AGENT_MODEL_TIMEOUT_MS',
 ];
-const AGENT_FUNCTIONS = new Set(['agentInvoke']);
+const AGENT_FUNCTIONS = new Set(['agentInvoke', 'letterChatSend', 'letterChatSync']);
 
 function agentEnvFromProcess(env = process.env) {
   return Object.fromEntries(AGENT_ENV_KEYS.filter((key) => typeof env[key] === 'string' && env[key].trim()).map((key) => [key, env[key].trim()]));

@@ -12,7 +12,7 @@ const INVOKE_MODES = ['weekly', 'coread', 'insight'];
 const CORE_MODES = ['weekly', 'coread', 'insight', 'daily'];
 
 // mode → model 配置表：换模型只改云函数环境变量，不改代码
-//   AGENT_MODEL_WEEKLY / AGENT_MODEL_COREAD / AGENT_MODEL_INSIGHT / AGENT_MODEL_DAILY
+//   AGENT_MODEL_WEEKLY / AGENT_MODEL_COREAD / AGENT_MODEL_INSIGHT / AGENT_MODEL_DAILY / AGENT_MODEL_LETTER_CHAT
 //   未单设的模式回落到 AGENT_MODEL_DEFAULT，再回落到表里的默认模型名
 //   地址与密钥：AGENT_MODEL_BASE_URL（拼 /chat/completions）或 AGENT_MODEL_ENDPOINT、AGENT_MODEL_API_KEY
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -21,6 +21,7 @@ const MODEL_ROUTES = {
   coread: { envKey: 'AGENT_MODEL_COREAD', defaultModel: 'deepseek-chat' },
   insight: { envKey: 'AGENT_MODEL_INSIGHT', defaultModel: 'deepseek-chat' },
   daily: { envKey: 'AGENT_MODEL_DAILY', defaultModel: 'deepseek-chat' },
+  letter_chat: { envKey: 'AGENT_MODEL_LETTER_CHAT', defaultModel: 'deepseek-chat' },
 };
 
 class ModelError extends Error {
