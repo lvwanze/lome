@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:lome/pages/slow_letter_chat_page.dart';
+import 'package:lome/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:rive/rive.dart' as rive;
@@ -26,6 +28,7 @@ import '../utils/letter_appearance.dart';
 /// 每个 trigger 必须等上一段动画播完再发，否则会被状态机丢弃。
 class SlowLetterOpenPage extends StatefulWidget {
   final String letterId;
+  final bool received;
   final String letterNo;
   final String recipientLabel;
 
@@ -36,6 +39,7 @@ class SlowLetterOpenPage extends StatefulWidget {
     super.key,
     required this.letterId,
     required this.letterNo,
+    this.received = false,
     this.recipientLabel = '你',
     this.appearance,
   });
@@ -64,6 +68,7 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
   String _title = '';
   String _content = '';
   String? _viewToken;
+  LetterConversation? _thread;
   Uint8List? _attachmentBytes;
 
   @override
@@ -183,6 +188,7 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
     });
 
     try {
+      final login = AuthService().token;
       final data = await SlowLetterApi.instance.content(widget.letterId);
       final attachment = data['attachment'];
       Uint8List? attachmentBytes;
@@ -207,6 +213,21 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
         _contentLoading = false;
       });
       await _acknowledgeRead();
+      // M4.4 上线前只在调试版展示模拟对话，正式包不可进入。
+      if (kDebugMode &&
+          mounted &&
+          widget.received &&
+          data['letterId'] == widget.letterId &&
+          login != null &&
+          AuthService().token == login) {
+        final thread = await LetterConversation.open(
+          data['relationshipId']?.toString() ?? '',
+          widget.letterId,
+        );
+        if (mounted && AuthService().token == login) {
+          setState(() => _thread = thread);
+        }
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -385,6 +406,23 @@ class _SlowLetterOpenPageState extends State<SlowLetterOpenPage>
                 ),
               ),
               Expanded(child: _buildLetterScene()),
+              if (_thread != null &&
+                  _paperStarted &&
+                  _readError == null &&
+                  !_readInProgress &&
+                  (_viewToken == null || _readCompleted))
+                AnimatedBuilder(
+                  animation: _paperController,
+                  builder:
+                      (_, child) =>
+                          _paperController.isCompleted
+                              ? child!
+                              : const SizedBox.shrink(),
+                  child: LetterChatInvite(
+                    thread: _thread!,
+                    letterNo: widget.letterNo,
+                  ),
+                ),
             ],
           ),
         ],

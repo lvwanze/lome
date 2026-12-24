@@ -1,11 +1,9 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lome/pages/envelope_preview_page.dart';
 import 'package:lome/pages/my_letters_page.dart';
 import 'package:lome/pages/slow_letter_editor_page.dart';
 import 'package:lome/pages/slow_letter_open_page.dart';
-import 'package:lome/pages/slow_letter_review_page.dart';
 import 'package:lome/services/auth_service.dart';
 import 'package:lome/services/letter_store.dart';
 import 'package:lome/services/slow_letter_api.dart';
@@ -21,10 +19,7 @@ import 'package:lome/widgets/letter_envelope_art.dart';
 import 'package:lome/widgets/usage_guide_sheet.dart';
 
 class SlowMessageHomePage extends StatefulWidget {
-  const SlowMessageHomePage({super.key, this.reviewBuilder});
-
-  /// F2.2 接入时跳到记录中的阶段回顾，慢信首页不持有归档。
-  final WidgetBuilder? reviewBuilder;
+  const SlowMessageHomePage({super.key});
 
   @override
   State<SlowMessageHomePage> createState() => _SlowMessageHomePageState();
@@ -38,28 +33,6 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
   int _loadRequest = 0;
   bool _hasLoadedLetters = false;
   bool _loadFailed = false;
-  bool _openingReview = false;
-
-  Future<void> _openReview() async {
-    if (_openingReview) return;
-    _openingReview = true;
-    try {
-      await Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder:
-              widget.reviewBuilder ??
-              (_) =>
-                  kDebugMode
-                      ? const SlowLetterReviewPage.demo()
-                      : const SlowLetterReviewPage.unavailable(),
-        ),
-      );
-    } finally {
-      _openingReview = false;
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -188,6 +161,7 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
       MaterialPageRoute(
         builder:
             (_) => SlowLetterOpenPage(
+              received: !letter.fromMe,
               letterId: letter.id,
               letterNo: letter.code,
               recipientLabel:
@@ -353,14 +327,6 @@ class _SlowMessageHomePageState extends State<SlowMessageHomePage> {
                     icon: Icons.edit_outlined,
                     size: AppButtonSize.medium,
                     onPressed: () => _onTapWithHaptic(_navigateToEditor),
-                  ),
-                  const SizedBox(height: AppTextStyles.spacingM),
-                  AppButton(
-                    label: '汤圆的记录 · 慢信回顾',
-                    icon: Icons.history,
-                    size: AppButtonSize.small,
-                    variant: AppButtonVariant.ghost,
-                    onPressed: () => _onTapWithHaptic(_openReview),
                   ),
                 ],
               ),

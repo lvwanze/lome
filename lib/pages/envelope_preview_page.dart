@@ -444,6 +444,7 @@ class _EnvelopePreviewPageState extends State<EnvelopePreviewPage> {
         MaterialPageRoute<void>(
           builder:
               (_) => SlowLetterOpenPage(
+                received: !letter.fromMe,
                 letterId: letter.id,
                 letterNo: letter.code,
                 recipientLabel: _currentRecipient,
