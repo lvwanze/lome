@@ -6,6 +6,10 @@ import 'coread_service.dart';
 /// 单本书的增量视图。翻页只改变本端位置，远端进度永不驱动翻页。
 class ReadingSession extends ChangeNotifier {
   ReadingSession(this.book, this.service) {
+    finish = (
+      myFinished: book.myFinished || book.status == BookStatus.finished,
+      bothFinished: book.status == BookStatus.finished,
+    );
     position =
         book.locate(service.lastAnchor(book.id)) ?? (chapter: 0, paragraph: 0);
   }
@@ -16,6 +20,8 @@ class ReadingSession extends ChangeNotifier {
   String? _cursor;
   ReadingPosition? partner;
   bool failed = false;
+  ReadingFinish finish = (myFinished: false, bothFinished: false);
+  final _threads = <(String, String, String), ReadingEntry>{};
   bool _closed = false;
   Future<void>? _pending;
   bool _again = false;
@@ -29,6 +35,17 @@ class ReadingSession extends ChangeNotifier {
     if (isNote && entry.authorId != service.viewerId) return;
     final key = (isNote, entry.id);
     if (book.locate(entry.anchor) == null || _entries.containsKey(key)) return;
+    if (entry.kind == EntryKind.question) {
+      final thread = (entry.anchor, entry.authorId, entry.summonId!);
+      final old = _threads[thread];
+      if (old != null) {
+        if (old.turns.length >= entry.turns.length) return;
+        _entries.remove((false, old.id));
+        _at[old.anchor]!.remove(old);
+        _visited.remove(old.id);
+      }
+      _threads[thread] = entry;
+    }
     _entries[key] = entry;
     _at.putIfAbsent(entry.anchor, () => []).add(entry);
     if (entry.anchor == anchor && entry.kind == EntryKind.question) {
@@ -41,10 +58,26 @@ class ReadingSession extends ChangeNotifier {
     String atAnchor,
     EntryKind kind,
     String text,
-    String requestId,
-  ) async {
-    if (book.locate(atAnchor) == null || kind == EntryKind.question) {
+    String requestId, {
+    String? summonId,
+  }) async {
+    final pos = book.locate(atAnchor);
+    if (pos == null) {
       throw const FormatException('无效批注');
+    }
+    if (kind == EntryKind.question) {
+      await service
+          .ask(
+            book.id,
+            atAnchor,
+            book.chapters[pos.chapter].paragraphs[pos.paragraph],
+            text,
+            requestId,
+            summonId: summonId,
+          )
+          .timeout(const Duration(seconds: 12));
+      await refresh();
+      return;
     }
     final id = await service
         .write(book.id, atAnchor, kind, text, requestId)
@@ -146,12 +179,22 @@ class ReadingSession extends ChangeNotifier {
         _cursor = page.nextCursor;
         failed = false;
         if (page.hasMore) _again = true;
+        // 等待期间从读书会接口取状态，不依赖批注页是否有新消息。
+        if (!page.hasMore && finish.myFinished && !finish.bothFinished) {
+          final circle = await service
+              .circleSync(book.id, null)
+              .timeout(const Duration(seconds: 10));
+          if (_closed) return;
+          if (circle.finish.bothFinished) finish = circle.finish;
+        }
       } while (_again);
     } on CoreadException catch (e) {
       if (e.code == 4001 || e.code == 13003 || e.code == 13201) {
         _entries.clear();
         _at.clear();
         _visited.clear();
+        _threads.clear();
+        finish = (myFinished: false, bothFinished: false);
         partner = null;
         _cursor = null;
       }

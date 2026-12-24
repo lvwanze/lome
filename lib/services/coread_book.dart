@@ -67,6 +67,7 @@ class ReadingBook {
     Iterable<ReadingChapter> chapters, {
     this.status = BookStatus.reading,
     this.cover,
+    this.myFinished = false,
     this.source = 'manual',
   }) : chapters = List.unmodifiable(chapters) {
     if (id.isEmpty || id.contains(':') || this.chapters.isEmpty) {
@@ -79,6 +80,7 @@ class ReadingBook {
   final String author;
   final List<ReadingChapter> chapters;
   final BookStatus status;
+  final bool myFinished;
   final String? cover;
   final String source;
 

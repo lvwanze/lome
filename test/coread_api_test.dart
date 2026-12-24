@@ -62,10 +62,24 @@ void main() {
         case '/api/v1/coread/finish':
           finishes++;
           book!['status'] = 'finished';
+          return reply({'myFinished': true, 'bothFinished': true});
+        case '/api/v1/coread/circle/sync':
           return reply({
-            'status': 'finished',
-            'anchorId': 'b7:0:0',
-            'fallback': false,
+            'myFinished': true,
+            'bothFinished': true,
+            'date': '2026-12-24',
+            'items': [
+              {
+                'role': 'agent',
+                'authorName': '汤圆',
+                'messageId': 'opening',
+                'content': '最喜欢哪一段？',
+                'fallback': true,
+                'createdAt': '2026-12-24T10:00:00+08:00',
+              },
+            ],
+            'nextCursor': '1',
+            'hasMore': false,
           });
         default:
           fail('未预期的请求 ${req.url.path}');
@@ -97,18 +111,25 @@ void main() {
       await open('读完了');
       await open('确认读完');
       expect(finishes, 1);
+      expect(find.text('最喜欢哪一段？'), findsOneWidget);
+      expect(find.text('读书会 · 云上的信'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.text('云上的信'), findsOneWidget);
       await open('在读');
       expect(find.text('这里还没有书'), findsOneWidget);
     }, () => client);
   });
-  test('六个共读请求按契约传参、解析中文和可选字段，拒绝伪造问答', () async {
+  test('八个共读请求与召唤按契约传参、解析中文和可选字段，拒绝伪造问答', () async {
     final seen = <String>[];
     final client = MockClient((req) async {
       expect(req.headers['Authorization'], 'Bearer test-token');
-      final path = req.url.path.split('/api/v1/coread/').last;
+      final path = req.url.path.replaceFirst(
+        RegExp(r'^/api/v1/(coread/)?'),
+        '',
+      );
       seen.add(path);
-      final get = path == 'books' || path == 'sync';
+      final get = path == 'books' || path == 'sync' || path == 'circle/sync';
       expect(req.method, get ? 'GET' : 'POST');
       final payload = get ? req.url.queryParameters : jsonDecode(req.body);
       for (final k in ['userId', 'partnerId', 'authorId', 'ownerId']) {
@@ -178,7 +199,12 @@ void main() {
                   'authorName': '小屿',
                   'anchorId': 'b7:0:0',
                   'kind': 'agent_question',
-                  'content': jsonEncode({'q': '哪里', 'a': '这里'}),
+                  'summonId': 's',
+                  'content': jsonEncode({
+                    'turns': [
+                      {'q': '哪里', 'a': '这里'},
+                    ],
+                  }),
                   'createdAt': '2026-12-22T18:00:00+08:00',
                 },
             ],
@@ -200,12 +226,55 @@ void main() {
           });
         case 'finish':
           expect(payload, {'bookId': 'b7'});
-          return reply({
-            'status': 'finished',
+          return reply({'myFinished': true, 'bothFinished': true});
+        case 'agent/invoke':
+          expect(payload, {
+            'bookId': 'b7',
+            'mode': 'coread',
+            'anchorId': 'b7:0:1',
+            'passage': '乙',
             'question': '哪里',
-            'answer': '这里',
-            'anchorId': 'b7:0:0',
+            'trigger': 'inline',
+            'clientRequestId': 'key2',
+            'summonId': 's2',
+          });
+          return reply({
+            'summonId': 's2',
+            'turns': [
+              {'q': '哪里', 'a': '这里'},
+            ],
             'fallback': false,
+          });
+        case 'circle/message':
+          expect(payload, {
+            'bookId': 'b7',
+            'date': '2026-12-24',
+            'content': '看海',
+            'clientRequestId': 'm',
+          });
+          return reply({'messageId': 'msg'});
+        case 'circle/sync':
+          expect(payload, {
+            'bookId': 'b7',
+            'date': '2026-12-24',
+            'since': 'b +/=',
+          });
+          return reply({
+            'myFinished': true,
+            'bothFinished': true,
+            'date': '2026-12-24',
+            'items': [
+              {
+                'role': 'agent',
+                'authorName': '汤圆',
+                'messageId': 'reply',
+                'content': '好',
+                'replyTo': 'msg',
+                'createdAt': '2026-12-24T10:00:00+08:00',
+              },
+            ],
+            'hasMore': false,
+            'nextCursor': 'c2',
           });
         default:
           fail('未声明的共读请求');
@@ -232,11 +301,31 @@ void main() {
       throwsArgumentError,
     );
     final page = await api.sync('b7', null, 'b7:0:1');
-    expect(page.items.single.answer, '这里');
+    expect(page.items.single.turns.single.a, '这里');
     expect(page.myNotes.single.tags, ['书']);
     expect(page.myNotes.single.createdAt, isNotNull);
     expect((await api.sync('b7', page.nextCursor, 'b7:0:1')).myNotes, isEmpty);
-    expect((await api.finish('b7')).answer, '这里');
+    expect(
+      (await api.ask(
+        'b7',
+        'b7:0:1',
+        '乙',
+        '哪里',
+        'key2',
+        summonId: 's2',
+      )).turns.single.a,
+      '这里',
+    );
+    expect((await api.finish('b7')).bothFinished, isTrue);
+    expect(await api.sendCircle('b7', '看海', 'm', date: '2026-12-24'), 'msg');
+    expect(
+      (await api.circleSync(
+        'b7',
+        'b +/=',
+        date: '2026-12-24',
+      )).items.single.replyTo,
+      'msg',
+    );
     expect(seen, [
       'books',
       'book/create',
@@ -244,7 +333,10 @@ void main() {
       'note/create',
       'sync',
       'sync',
+      'agent/invoke',
       'finish',
+      'circle/message',
+      'circle/sync',
     ]);
   });
   test('HTTP 200 也检查业务码，换号后旧实例拒绝请求，双方配色稳定', () async {
@@ -268,6 +360,43 @@ void main() {
     await expectLater(
       CoreadApi.current(),
       throwsA(isA<CoreadException>().having((e) => e.code, 'code', 4001)),
+    );
+  });
+  test('同步等待可返回空游标，拒绝串日与伪造的开场', () async {
+    var waiting = true;
+    final api = await CoreadApi.current(
+      client: MockClient(
+        (req) async => reply({
+          'myFinished': true,
+          'bothFinished': !waiting,
+          'date': waiting ? null : '2026-12-24',
+          'nextCursor': waiting ? null : 'c',
+          'hasMore': false,
+          'items': [
+            if (!waiting)
+              {
+                'messageId': '1',
+                'role': 'user',
+                'authorName': '甲',
+                'authorId': 'a',
+                'content': '假开场',
+                'createdAt': '2026-12-24T10:00:00+08:00',
+              },
+          ],
+        }),
+      ),
+    );
+    final page = await api.circleSync('b7', null);
+    expect(page.finish, (myFinished: true, bothFinished: false));
+    expect(page.nextCursor, isNull);
+    waiting = false;
+    await expectLater(
+      api.circleSync('b7', null, date: '2026-12-25'),
+      throwsFormatException,
+    );
+    await expectLater(
+      api.circleSync('b7', null, date: '2026-12-24'),
+      throwsFormatException,
     );
   });
 }

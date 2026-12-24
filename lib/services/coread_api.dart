@@ -57,7 +57,7 @@ class CoreadApi implements CoreadService {
   }) async {
     await _checkSession();
     final uri = Uri.parse(
-      '${AppConstants.baseUrl}/api/v1/coread/$path',
+      '${AppConstants.baseUrl}/api/v1/${path == 'agent/invoke' ? path : 'coread/$path'}',
     ).replace(queryParameters: query);
     final headers = {
       'Authorization': 'Bearer $_token',
@@ -114,6 +114,7 @@ class CoreadApi implements CoreadService {
         ],
         status: BookStatus.values.byName(row['status']),
         cover: row['cover'],
+        myFinished: row['myFinished'] == true,
         source: row['source'],
       );
       final anchor = row['lastAnchor'] as String?;
@@ -258,15 +259,138 @@ class CoreadApi implements CoreadService {
   @override
   Future<ReadingFinish> finish(String bookId) async {
     final data = await _request('finish', body: {'bookId': bookId});
-    if (data['status'] != 'finished' ||
-        (data['question'] == null) != (data['answer'] == null)) {
-      throw const FormatException('读完响应缺少状态或完整问答');
+    final state = _finishState(data);
+    if (!state.myFinished) throw const FormatException('未确认读完');
+    return state;
+  }
+
+  ReadingFinish _finishState(Map<String, dynamic> data) {
+    if (data case {
+      'myFinished': bool mine,
+      'bothFinished': bool both,
+    } when mine || !both) {
+      return (myFinished: mine, bothFinished: both);
+    }
+    throw const FormatException('读完状态无效');
+  }
+
+  @override
+  Future<SummonResult> ask(
+    String bookId,
+    String anchor,
+    String passage,
+    String text,
+    String requestId, {
+    String? summonId,
+  }) async {
+    final data = await _request(
+      'agent/invoke',
+      body: {
+        'mode': 'coread',
+        'bookId': bookId,
+        'anchorId': anchor,
+        'passage': passage,
+        'question': text,
+        'trigger': 'inline',
+        'clientRequestId': requestId,
+        if (summonId != null) 'summonId': summonId,
+      },
+    );
+    final id = data['summonId'] as String;
+    if (id.isEmpty || (summonId != null && summonId != id)) {
+      throw const FormatException('召唤编号不匹配');
     }
     return (
-      anchor: data['anchorId'] as String,
-      question: data['question'] as String?,
-      answer: data['answer'] as String?,
+      summonId: id,
+      turns: parseTurns(data['turns']),
       fallback: data['fallback'] as bool,
+    );
+  }
+
+  @override
+  Future<String> sendCircle(
+    String bookId,
+    String text,
+    String requestId, {
+    required String date,
+  }) async {
+    final data = await _request(
+      'circle/message',
+      body: {
+        'bookId': bookId,
+        'date': date,
+        'content': text,
+        'clientRequestId': requestId,
+      },
+    );
+    return data['messageId'] as String;
+  }
+
+  @override
+  Future<CircleDelta> circleSync(
+    String bookId,
+    String? since, {
+    String? date,
+  }) async {
+    final data = await _request(
+      'circle/sync',
+      query: {
+        'bookId': bookId,
+        if (date != null) 'date': date,
+        if (since != null) 'since': since,
+      },
+    );
+    final finish = _finishState(data);
+    final day = data['date'] as String?;
+    final cursor = data['nextCursor'] as String?;
+    final more = data['hasMore'] as bool;
+    final rows = data['items'] as List;
+    if (!finish.bothFinished) {
+      if (day != null ||
+          date != null ||
+          rows.isNotEmpty ||
+          more ||
+          cursor != null) {
+        throw const FormatException('未读齐时不能返回读书会数据');
+      }
+    } else if (day == null ||
+        day.length != 10 ||
+        DateTime.tryParse(day)?.toIso8601String().split('T').first != day ||
+        (date != null && date != day) ||
+        cursor == null ||
+        cursor.isEmpty) {
+      throw const FormatException('读书会节点或游标不匹配');
+    }
+    final items = <CircleMessage>[];
+    for (final row in rows) {
+      final opening = since == null && items.isEmpty;
+      final agent = row['role'] == 'agent';
+      if ((row['bookId'] != null && row['bookId'] != bookId) ||
+          (row['date'] != null && row['date'] != day) ||
+          (opening && !agent) ||
+          (agent
+              ? (opening ? row['replyTo'] != null : row['replyTo'] is! String)
+              : row['role'] != 'user' ||
+                  ![viewerId, _partnerId].contains(row['authorId']) ||
+                  row['replyTo'] != null)) {
+        throw const FormatException('读书会消息无效');
+      }
+      items.add((
+        agent: agent,
+        fallback: row['fallback'] == true,
+        id: row['messageId'] as String,
+        author: row['authorName'] as String,
+        text: row['content'] as String,
+        time: DateTime.parse(row['createdAt']),
+        replyTo: row['replyTo'] as String?,
+      ));
+    }
+    return (
+      finish: finish,
+      date: day,
+      items: items,
+      nextCursor: cursor,
+      hasMore: more,
     );
   }
 }

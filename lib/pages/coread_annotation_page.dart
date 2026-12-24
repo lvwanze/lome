@@ -1,3 +1,4 @@
+import 'coread_circle_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lome/services/coread_book.dart';
 import 'package:lome/services/coread_service.dart';
@@ -25,13 +26,56 @@ class CoreadAnnotationPage extends StatefulWidget {
 class _CoreadAnnotationPageState extends State<CoreadAnnotationPage> {
   late ReadingSession session = ReadingSession(widget.book, widget.service);
   bool finishing = false;
+  bool _opening = false;
+  @override
+  void initState() {
+    super.initState();
+    session.addListener(_onSync);
+  }
+
+  void _onSync() {
+    if (session.finish.bothFinished &&
+        widget.book.status == BookStatus.reading &&
+        !_opening &&
+        !finishing &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      _circle();
+    }
+  }
+
+  Future<void> _circle() async {
+    if (_opening) return;
+    _opening = true;
+    final current = session;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder:
+              (_) => CoreadCirclePage(
+                service: current.service,
+                bookId: current.book.id,
+                title: current.book.title,
+              ),
+        ),
+      );
+      if (mounted &&
+          current == session &&
+          current.book.status == BookStatus.reading) {
+        Navigator.pop(context, true);
+      }
+    } finally {
+      _opening = false;
+    }
+  }
 
   @override
   void didUpdateWidget(CoreadAnnotationPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.book != widget.book || oldWidget.service != widget.service) {
       session.dispose();
-      session = ReadingSession(widget.book, widget.service);
+      session = ReadingSession(widget.book, widget.service)
+        ..addListener(_onSync);
       finishing = false;
     }
   }
@@ -44,14 +88,20 @@ class _CoreadAnnotationPageState extends State<CoreadAnnotationPage> {
       final confirmed = await AppDialog.confirm(
         context,
         title: '把这本书标记为读完？',
-        content: '这本书会移到双方书架的「读完」栏，已有批注会保留。',
+        content: '双方都点过读完后，就能一起参加读书会。',
         confirmText: '确认读完',
       );
       if (!confirmed || !mounted || current != session) return;
-      await current.service
+      final state = await current.service
           .finish(current.book.id)
           .timeout(const Duration(seconds: 10));
-      if (mounted && current == session) Navigator.pop(context, true);
+      if (!mounted || current != session) return;
+      if (!current.finish.bothFinished) current.finish = state;
+      if (current.finish.bothFinished) {
+        await _circle();
+      } else {
+        AppToast.info(context, '你已读完，等对方读完就能开读书会');
+      }
     } catch (_) {
       if (mounted && current == session) {
         AppToast.error(context, '暂时无法标记读完，请重试');
@@ -83,12 +133,31 @@ class _CoreadAnnotationPageState extends State<CoreadAnnotationPage> {
         overflow: TextOverflow.ellipsis,
       ),
       actions: [
-        if (widget.book.status == BookStatus.reading)
-          AppButton(
-            label: '读完了',
-            size: AppButtonSize.small,
-            variant: AppButtonVariant.ghost,
-            onPressed: finishing ? null : _finish,
+        if (widget.book.status != BookStatus.archived)
+          ListenableBuilder(
+            listenable: session,
+            builder: (_, child) {
+              final ready =
+                  session.finish.bothFinished ||
+                  widget.book.status == BookStatus.finished;
+              final waiting = session.finish.myFinished && !ready;
+              return AppButton(
+                label:
+                    ready
+                        ? '读书会'
+                        : waiting
+                        ? '等对方读完'
+                        : '读完了',
+                size: AppButtonSize.small,
+                variant: AppButtonVariant.ghost,
+                onPressed:
+                    finishing || waiting
+                        ? null
+                        : ready
+                        ? _circle
+                        : _finish,
+              );
+            },
           ),
         const SizedBox(width: 16),
       ],

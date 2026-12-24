@@ -182,7 +182,13 @@ class _CoreadShelfPageState extends State<CoreadShelfPage>
               style: AppTextStyles.title,
             ),
             subtitle: Text(
-              '${book.author.isEmpty ? '佚名' : book.author}  ·  ${last == null ? '共 ${book.chapters.length} 章' : '读到第 ${last.chapter + 1} 章'}',
+              '${book.author.isEmpty ? '佚名' : book.author}  ·  ${book.status == BookStatus.finished
+                  ? '进入读书会'
+                  : book.myFinished
+                  ? '等对方读完'
+                  : last == null
+                  ? '共 ${book.chapters.length} 章'
+                  : '读到第 ${last.chapter + 1} 章'}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.body,
