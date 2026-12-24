@@ -632,13 +632,19 @@
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
-        <LinearAnimation duration="1" name="LookLeft" id="1:440">
+        <LinearAnimation duration="18" name="LookLeft" id="1:440">
             <KeyedObject objectId="1:400">
                 <KeyedProperty propertyKey="13">
-                    <KeyFrameDouble value="94.2" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="96.8" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="89.9" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="93.2" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="91.6" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="-0.055" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.12" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.068" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.09" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -652,20 +658,29 @@
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
-        <LinearAnimation duration="1" name="LookRight" id="1:442">
+        <LinearAnimation duration="18" name="LookRight" id="1:442">
             <KeyedObject objectId="1:400">
                 <KeyedProperty propertyKey="13">
-                    <KeyFrameDouble value="99.4" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="96.8" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="103.7" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="100.4" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="102" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
                 <KeyedProperty propertyKey="15">
-                    <KeyFrameDouble value="0.055" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.12" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.068" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.09" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
-        <LinearAnimation duration="1" name="LookUp" id="1:443">
+        <LinearAnimation duration="18" name="LookUp" id="1:443">
             <KeyedObject objectId="1:401">
                 <KeyedProperty propertyKey="14">
-                    <KeyFrameDouble value="-59.3" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-56.7" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-62.7" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-59.8" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-61.2" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -676,10 +691,13 @@
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
-        <LinearAnimation duration="1" name="LookDown" id="1:445">
+        <LinearAnimation duration="18" name="LookDown" id="1:445">
             <KeyedObject objectId="1:401">
                 <KeyedProperty propertyKey="14">
-                    <KeyFrameDouble value="-54.3" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-56.7" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-50.7" frame="4" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-53.6" frame="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-52.2" frame="16" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
