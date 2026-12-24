@@ -105,6 +105,9 @@
 | 13204 | 共读 | 同一幂等键对应不同请求内容 |
 | 13205 | 共读 | 同步游标失效 |
 | 13206 | 共读 | 批注、笔记或提问内容无效 |
+| 13207 | 共读 | 召唤不存在、无权追问或锚点不匹配 |
+| 13208 | 共读 | 双方尚未读完，读书会未开启 |
+| 13209 | 共读 | 读书会消息无效 |
 | 13301 | 画像 | 画像条目不存在或不属于本人 |
 | 13302 | 画像 | 纠正动作无效 |
 | 13303 | 画像 | 画像条目已被替代 |
@@ -170,13 +173,15 @@
 | POST | `/api/v1/letters/attachment/upload` | 原始图片字节，`Content-Type` 为真实 MIME | 上传附件，返回 `{attachmentId}` |
 | GET | `/api/v1/letters/attachment/content` | query `letterId, attachmentId` | 取附件原图 |
 
-### 3.5 汤圆 Agent 与共读（v2.1，尚未部署）
+### 3.5 汤圆 Agent 与共读（v2.2 评审稿）
 
 沿用 §1。GET 走 query，POST 走 JSON。身份、关系、记录归属均由服务端依据 JWT 校验。书目、来源、游标及请求键必须限定当前关系和允许访问的用户。所有错误均返回非零 code，失败 data 为 null，即使 HTTP 200 也需判 code。未单列的参数错误统一返回 `13002`。以下每条 Mock 都是完整成功响应。问号表示可选，日期按北京时间，时间戳带时区。
 
 四种模式中 weekly、coread、insight 共用 agent/invoke，daily 只走下列三个专用接口。模型调用前查授权，fallback 为 true 表示模板结果。不得在共享输出中复述私有笔记、信件、画像或给出人格与意图判断。
 
-共读书目保存关系级不可变章节快照。anchorId = bookId:chapterIdx:paraIdx，章段均从零计数。clientRequestId 为 UUID v4，丢失响应时重用原键，同键不同内容拒绝。书架与问答只使用下列六个共读接口及已有的 agent/invoke。前端比较本人阅读锚点与对方最近的共享批注锚点来提示相遇或跳转，禁止据此推断对方在线或增加在线判断接口。
+共读书目保存关系级不可变章节快照。anchorId = bookId:chapterIdx:paraIdx，章段均从零计数。clientRequestId 为 UUID v4，丢失响应时重用原键，同键不同内容拒绝。书架与问答只使用下列八个共读接口及已有的 agent/invoke。前端比较本人阅读锚点与对方最近的共享批注锚点来提示相遇或跳转，禁止据此推断对方在线或增加在线判断接口。
+
+沿用 Agent 13001–13006。建议保留猜题 131xx、共读 132xx、画像 133xx、授权 134xx 各自的号段，读书会沿用共读号段。新增 13207–13209 与下述追问同步方案请队长确认。当前 agent_core.js 仍接受旧触发方式并返回单轮问答，数据模型仍为 v2.1。切换前由队长同步网关、集合和模型，李卓对齐 C6.3–C6.5，客户端与服务端一同升级。
 
 #### 3.5.1 周报
 
@@ -197,12 +202,12 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/agent/invoke` |
 | 鉴权 | JWT（必须） |
-| 请求 | {mode:"coread",bookId:string,anchorId:string,passage:string,question?:string,trigger:"inline" 或 "finish"}。inline 必填原问题，finish 由读完流程触发 |
-| 成功 data | {question:string,answer:string,anchorId:string,fallback:bool}。服务端在返回的 anchorId 下写入一条共享 `agent_question` 批注，`authorId` 取触发提问或读完的用户。`content` 为 `{q, a}` 的 JSON 字符串，q 取 question，a 取 answer。客户端不重复写入 |
-| 业务错误码 | 4001、13001–13006、13201、13202、13206 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"question":"读到哪一段想停下来？","answer":"一起读读灯塔亮起来的那一段吧。","anchorId":"b7:1:0","fallback":false}}` |
+| 请求 | {mode:"coread",bookId:string,anchorId:string,passage:string,question?:string,summonId?:string,trigger:"inline",clientRequestId:string}。首轮省略 summonId，追问传原值。用户提问时传 1–300 字，未传问题时由汤圆引导。服务端核验当前关系、书目、段落及追问发起者，重试复用请求键 |
+| 成功 data | {turns:[{q:string,a:string}],summonId:string,fallback:bool}。返回追加后的完整对话。服务端按 §3.5.13 追加一条共享记录，客户端不另写批注。fallback 表示本轮使用模板 |
+| 业务错误码 | 4001、13001–13006、13201、13202、13204、13206、13207 |
+| 新增/修改 | 修改 |
+| 兼容性 | 取消 finish 触发和单轮响应。旧批注由服务端迁移为单轮 turns 并分配 summonId。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"turns":[{"q":"灯为什么亮了？","a":"也许有人在等船靠岸。"},{"q":"会是谁？","a":"再读读下一段，看看石阶上坐着谁。"}],"summonId":"s1","fallback":false}}` |
 
 #### 3.5.3 察觉
 
@@ -210,11 +215,11 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/agent/invoke` |
 | 鉴权 | JWT（必须） |
-| 请求 | {mode:"insight",source:"weekly" 或 "letter_review"}。回顾需双方各满五封并分别同意 |
+| 请求 | {mode:"insight",source:"weekly"}。仅使用获准的周报行为线索 |
 | 成功 data | {observation:string,question:string,fallback:bool}，仅陈述行为或主题频次 |
 | 业务错误码 | 4001、13001–13006 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
+| 新增/修改 | 修改 |
+| 兼容性 | 建议随阶段回顾取消旧来源 letter_review，待队长确认。 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"observation":"近期三次提到旅行。","question":"下一次想去哪儿？","fallback":false}}` |
 
 #### 3.5.4 今日猜题
@@ -288,12 +293,12 @@
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/agent/consent` |
 | 鉴权 | JWT（必须） |
-| 请求 | {target:"mirror" 或 "letter_review" 或 "notice_read",on:bool}。仅允许本人操作，`notice_read` 表示已阅读首次知情提示 |
-| 成功 data | {target:string,on:bool}。镜子默认开，阶段回顾按双方分别授权，撤回立即生效 |
+| 请求 | {target:"mirror" 或 "notice_read",on:bool}。仅允许本人操作，notice_read 表示已阅读首次知情提示 |
+| 成功 data | {target:string,on:bool}。镜子默认开，知情提示默认未读，撤回立即生效 |
 | 业务错误码 | 4001、13003、13401–13403 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"target":"letter_review","on":true}}` |
+| 新增/修改 | 修改 |
+| 兼容性 | 移除阶段回顾授权目标，旧值不视作深聊授权。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"target":"mirror","on":true}}` |
 
 #### 3.5.10 书架
 
@@ -302,11 +307,11 @@
 | 方法 / 路径 | `GET /api/v1/coread/books` |
 | 鉴权 | JWT（必须） |
 | 请求 | 无，返回当前关系的书目，lastAnchor 仅取本人 |
-| 成功 data | {books:[{bookId,title,author,cover?,status,source,chapters:[{title,paragraphs:string[]}],lastAnchor?}]}。status 为 reading、finished 或 archived |
+| 成功 data | {books:[{bookId,title,author,cover?,status,source,chapters:[{title,paragraphs:string[]}],lastAnchor?,myFinished:bool}]}。未齐为 reading，双方读完为 finished，归档为 archived。myFinished 仅表示本人 |
 | 业务错误码 | 4001、13003 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"books":[{"bookId":"b7","title":"等潮水来","author":"林岚","status":"reading","source":"txt","chapters":[{"title":"第一章","paragraphs":["列车停靠。"]},{"title":"第二章","paragraphs":["灯亮了。"]}],"lastAnchor":"b7:1:0"}]}}` |
+| 新增/修改 | 修改 |
+| 兼容性 | 新增本人读完标记。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"books":[{"bookId":"b7","title":"等潮水来","author":"林岚","status":"reading","source":"txt","chapters":[{"title":"第一章","paragraphs":["列车停靠。"]},{"title":"第二章","paragraphs":["灯亮了。"]}],"lastAnchor":"b7:1:0","myFinished":false}]}}` |
 
 #### 3.5.11 创建书目
 
@@ -341,14 +346,14 @@
 | 方法 / 路径 | `GET /api/v1/coread/sync` |
 | 鉴权 | JWT（必须） |
 | 请求 | {bookId,since?:string}。首屏省略 since，此后原样传 nextCursor。前台每 3～5 秒拉取，hasMore 为真立即续页。收到 `13205` 时清除游标重新拉取，按 `annotationId` 去重 |
-| 成功 data | {items:[{annotationId,bookId,anchorId,authorId,authorName,kind,content,createdAt}],nextCursor:string,partnerLastAnchor:string 或 null,hasMore:bool,myNotes?:[{noteId,anchorId?,content,tags,createdAt}]} |
-| 共享批注 items | 只返回当前关系在本书的共享批注。先按 `createdAt` 升序，时间相同时按 `annotationId` 升序。游标记录这两个排序键，续页从上一页最后一条之后开始。首次无批注时返回空数组和可用于轮询的起始游标。轮询无新增时返回空数组并保留原游标。普通批注（`comment`）的 content 为文本，`agent_question` 的 content 为 `{q, a}` 的 JSON 字符串 |
+| 成功 data | {items:[{annotationId,bookId,anchorId,authorId,authorName,kind,content,summonId?,createdAt}],nextCursor:string,partnerLastAnchor:string 或 null,hasMore:bool,myNotes?:[{noteId,anchorId?,content,tags,createdAt}],myFinished:bool,bothFinished:bool} |
+| 共享批注 items | 只返回当前关系在本书的共享批注。先按 `createdAt` 升序，时间相同时按 `annotationId` 升序。游标记录这两个排序键，续页从上一页最后一条之后开始。首次无批注时返回空数组和可用于轮询的起始游标。轮询无新增时返回空数组并保留原游标。普通批注（`comment`）的 content 为文本，`agent_question` 必须携带 summonId，content 为 `{"turns":[{"q":"…","a":"…"}]}` 的 JSON 字符串。每轮追加新 annotationId 和该会话的完整快照，绝不原地改旧记录。服务端按会话串行追加，保证排序键递增。客户端先按 annotationId 去重，再按本书、锚点、作者与 summonId 聚合，取轮次最多的快照，禁止拼接重复历史。访问状态按最新记录 ID 判断 |
 | 对方最近批注位置 partnerLastAnchor | 在当前关系、本书的全部共享批注中，按 `authorId` 筛选对方写入的记录（含对方触发的 `agent_question`），取上述排序中最后一条的 `anchorId`。每次同步均返回，不受 `since` 或当前页限制。无记录返回 `null`。该字段不表示实时阅读位置，不读取私有笔记 |
 | 私有笔记 myNotes | 未传 `since` 时（首次加载或重置游标后），全量返回本人在本书的笔记，无笔记返回 `[]`。携带 `since` 的续页和轮询省略该字段，客户端保留已有笔记。笔记不进入 `items`，不影响 `nextCursor` 和 `hasMore` |
 | 业务错误码 | 4001、13003、13201、13205 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"annotationId":"q1","bookId":"b7","anchorId":"b7:1:0","authorId":"a","authorName":"阿澄","kind":"agent_question","content":"{\"q\":\"读到哪一段想停下来？\",\"a\":\"一起读读灯塔亮起来的那一段吧。\"}","createdAt":"2026-12-22T18:00:00+08:00"}],"nextCursor":"c2","partnerLastAnchor":"b7:1:0","hasMore":false,"myNotes":[{"noteId":"n1","anchorId":"b7:1:0","content":"重读灯塔这一段。","tags":["重读"],"createdAt":"2026-12-22T18:02:00+08:00"}]}}` |
+| 新增/修改 | 修改 |
+| 兼容性 | 以新增记录传递追问，沿用原游标。每次轮询都返回双方是否读齐，即使 items 为空。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"annotationId":"q1","bookId":"b7","anchorId":"b7:1:0","authorId":"a","authorName":"阿澄","kind":"agent_question","content":"{\"turns\":[{\"q\":\"灯为什么亮了？\",\"a\":\"也许有人在等船靠岸。\"},{\"q\":\"会是谁？\",\"a\":\"再读读下一段，看看石阶上坐着谁。\"}]}","createdAt":"2026-12-22T18:00:00+08:00","summonId":"s1"}],"nextCursor":"c2","partnerLastAnchor":"b7:1:0","hasMore":false,"myNotes":[{"noteId":"n1","anchorId":"b7:1:0","content":"重读灯塔这一段。","tags":["重读"],"createdAt":"2026-12-22T18:02:00+08:00"}],"myFinished":true,"bothFinished":false}}` |
 
 #### 3.5.14 写私有笔记
 
@@ -363,19 +368,18 @@
 | 兼容性 | 旧客户端无调用，既有接口不变 |
 | Mock 示例 | `{"code":0,"message":"ok","data":{"noteId":"n1"}}` |
 
-#### 3.5.15 手动读完
+#### 3.5.15 本人读完
 
 | 项 | 内容 |
 | --- | --- |
 | 方法 / 路径 | `POST /api/v1/coread/finish` |
 | 鉴权 | JWT（必须） |
-| 请求 | {bookId}。服务端首次标记读完时触发一次 `agent/invoke`（`mode="coread"`，`trigger="finish"`）。客户端无需另调 invoke，重试不重复生成问答或写入批注 |
-| 成功 data | {status:"finished",anchorId:string,question?:string,answer?:string,fallback:bool}。正常生成或使用模板兜底时，`question` 和 `answer` 成对返回。若模型与模板均未能提供完整问答，仍保留读完状态，省略问答字段，不写入批注，`fallback` 为 `false` |
-| 问答写入 | 读完流程只通过 §3.5.2 在该锚点写入一条共享 `agent_question` 批注。`content` 为 `{q, a}` 的 JSON 字符串，q 取 question，a 取 answer |
-| 业务错误码 | 4001、13003、13201 |
-| 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"status":"finished","anchorId":"b7:1:0","question":"读到哪一段想停下来？","answer":"一起读读灯塔亮起来的那一段吧。","fallback":true}}` |
+| 请求 | {bookId:string}。只标记本人，每位成员各自手动确认，同一人重试返回当前状态 |
+| 成功 data | {myFinished:true,bothFinished:bool}。未齐等待，双方齐时原子开启本书唯一读书会，先读完的一端可通过 §3.5.13 感知 |
+| 业务错误码 | 4001、13002、13003、13201 |
+| 新增/修改 | 修改 |
+| 兼容性 | 不再触发问答，不写 annotations，移除旧响应字段。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"myFinished":true,"bothFinished":false}}` |
 
 #### 3.5.16 汤圆的记录
 
@@ -383,12 +387,38 @@
 | --- | --- |
 | 方法 / 路径 | `GET /api/v1/agent/records` |
 | 鉴权 | JWT（必须） |
-| 请求 | {cursor?:string,limit?:int}，默认 10，范围 1～50，按 createdAt、recordId 倒序。仅当前关系已授权内容 |
-| 成功 data | {items:[{recordId,type,layer,createdAt,summary,detail}],nextCursor:string 或 null,hasMore:bool}。weekly 复用周报，letter_review 提供 topics 与 question，coread 提供 bookId、anchorId、q、a。禁止包含私有笔记、画像或镜子结果 |
-| 业务错误码 | 4001、13002、13003 |
+| 请求 | {cursor?:string,limit?:int}，默认 10，范围 1–50，按 createdAt、recordId 倒序，仅限当前关系 |
+| 成功 data | {items:[{recordId,type:"weekly",layer:"light" 或 "deep",createdAt,summary,detail}],nextCursor:string 或 null,hasMore:bool}。detail 复用 §3.5.1，深周报可含获准的阶段汇总。排除慢信深聊、读书会、共读问答、私有笔记、画像和镜子结果 |
+| 业务错误码 | 4001、13002、13003、13004 |
+| 新增/修改 | 修改 |
+| 兼容性 | 只归档轻、深周报，取消独立阶段回顾。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"recordId":"r1","type":"weekly","layer":"deep","createdAt":"2026-12-24T10:00:00+08:00","summary":"这周留下了三条留言。","detail":{"summary":"这周留下了三条留言。","mood":"平静","highlight":"周六一起散步","fallback":false}}],"nextCursor":null,"hasMore":false}}` |
+
+#### 3.5.17 读书会发言
+
+| 项 | 内容 |
+| --- | --- |
+| 方法 / 路径 | `POST /api/v1/coread/circle/message` |
+| 鉴权 | JWT（必须） |
+| 请求 | {bookId:string,content:string,clientRequestId:string}。仅限双方已读完的当前关系。内容去空白后非空。按关系、书、发言者和请求键幂等，同键同内容重放原结果，异内容拒绝 |
+| 成功 data | {messageId:string}。返回本人消息 ID。每条人消息对应一条汤圆回复，以 replyTo 唯一关联，模型失败时使用模板。两条均由 §3.5.18 同步 |
+| 业务错误码 | 4001、13002、13003、13201、13204、13208、13209 |
 | 新增/修改 | 新增 |
-| 兼容性 | 旧客户端无调用，既有接口不变 |
-| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"recordId":"r1","type":"letter_review","layer":"deep","createdAt":"2026-12-22T18:00:00+08:00","summary":"这一阶段的慢信","detail":{"topics":[{"name":"旅行","count":3}],"question":"下一次想去哪儿？"}}],"nextCursor":null,"hasMore":false}}` |
+| 兼容性 | 独立线程，不写 annotations。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"messageId":"m1"}}` |
+
+#### 3.5.18 读书会同步
+
+| 项 | 内容 |
+| --- | --- |
+| 方法 / 路径 | `GET /api/v1/coread/circle/sync` |
+| 鉴权 | JWT（必须） |
+| 请求 | {bookId:string,since?:string}。校验当前关系、书目和双方完成状态。首次省略 since，前台每 3–5 秒原样传 nextCursor，hasMore 时立即续页。13205 重拉首屏 |
+| 成功 data | {items:[{messageId,role:"user" 或 "agent",authorId?,authorName,content,replyTo?,createdAt}],nextCursor:string,hasMore:bool}。人消息带 authorId，汤圆带 replyTo。按 createdAt、messageId 升序，游标包含两键，空页保留游标，客户端按 messageId 去重 |
+| 业务错误码 | 4001、13002、13003、13201、13205、13208 |
+| 新增/修改 | 新增 |
+| 兼容性 | 与批注游标独立，不含私有资料。 |
+| Mock 示例 | `{"code":0,"message":"ok","data":{"items":[{"messageId":"m1","role":"user","authorId":"a","authorName":"阿澄","content":"我喜欢最后一段。","createdAt":"2026-12-24T10:00:00+08:00"},{"messageId":"m2","role":"agent","authorName":"汤圆","content":"哪一句让你停了下来？","replyTo":"m1","createdAt":"2026-12-24T10:00:01+08:00"}],"nextCursor":"circle2","hasMore":false}}` |
 
 ## 4. 新增接口模板
 
