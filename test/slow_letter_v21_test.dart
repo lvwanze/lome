@@ -245,7 +245,8 @@ void main() {
         await tester.pageBack();
         await tester.pumpAndSettle();
         expect(find.byType(LetterChatInvite), findsOneWidget);
-        await tester.tap(find.text(LetterChatInvite.prompt));
+        expect(find.text(LetterChatInvite.prompt), findsNothing);
+        await tester.tap(find.text('继续和汤圆聊这封信'));
         await tester.pumpAndSettle();
         expect(find.text('我想去看海'), findsOneWidget);
         expect(find.text('想和他一起去'), findsOneWidget);
@@ -261,7 +262,15 @@ void main() {
   test('深聊仅同一登录、关系和信件可见，换号后旧会话也不能继续读写', () async {
     await login('a');
     final thread = (await LetterConversation.open('pair', 'private'))!;
-    await thread.send('只留在这封信');
+    expect(thread.readyToChat, isTrue);
+    await thread.send('只留在这封信', clientRequestId: 'r1');
+    expect(thread.readyToChat, isFalse);
+    expect((await thread.send('只留在这封信', clientRequestId: 'r1'))!.length, 1);
+    await expectLater(
+      thread.send('替换', clientRequestId: 'r1'),
+      throwsStateError,
+    );
+    expect((await thread.history())!.length, 1);
     expect(
       await (await LetterConversation.open('pair', 'other'))!.history(),
       isEmpty,
@@ -273,7 +282,7 @@ void main() {
     expect(await LetterConversation.open('', 'private'), isNull);
     await login('b');
     expect(await thread.history(), isNull);
-    expect(await thread.send('不能写入'), isNull);
+    expect(await thread.send('不能写入', clientRequestId: 'r2'), isNull);
     expect(
       await (await LetterConversation.open('pair', 'private'))!.history(),
       isEmpty,

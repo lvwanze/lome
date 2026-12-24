@@ -3,13 +3,17 @@ import 'package:lome/services/auth_service.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_text_styles.dart';
 import 'package:lome/widgets/app_button.dart';
+import 'package:lome/widgets/app_toast.dart';
+import 'package:uuid/uuid.dart';
 
 /// M4.4 接入前的调试会话。只保留当前登录期间的内存数据，不读信件正文。
 class LetterConversation {
   LetterConversation._(this._owner, this._partner, this._session);
   final String _owner, _partner;
   final Object _session;
-  final _messages = <(String, String)>[];
+  // 模拟 §3.5.19 的已就绪来信，首轮发送后改为从历史继续。
+  final _messages = <String, (String, String)>{};
+  bool get readyToChat => _messages.isEmpty;
   static final _archive = <(String, String, String), LetterConversation>{};
   static String? _login;
   static Object _sessionKey = Object();
@@ -57,18 +61,31 @@ class LetterConversation {
 
   Future<List<(String, String)>?> history() async {
     if (!await isCurrent()) return null;
-    return List.unmodifiable(_messages);
+    return List.unmodifiable(_messages.values);
   }
 
-  Future<List<(String, String)>?> send(String text) async {
+  Future<List<(String, String)>?> send(
+    String text, {
+    required String clientRequestId,
+  }) async {
     if (!await isCurrent()) return null;
     const replies = [
       '读到哪一句时，你有了这样的感受？',
       '如果把刚才的感受写进回信，你想从哪里说起？',
       '还有什么想留在这里，慢慢想一想？',
     ];
-    _messages.add((text, replies[_messages.length % replies.length]));
-    return List.unmodifiable(_messages);
+    if (text.trim().isEmpty || clientRequestId.isEmpty) {
+      throw const FormatException('深聊消息无效');
+    }
+    final existing = _messages[clientRequestId];
+    if (existing != null && existing.$1 != text) {
+      throw StateError('同一请求不能更改内容');
+    }
+    _messages.putIfAbsent(
+      clientRequestId,
+      () => (text, replies[_messages.length % replies.length]),
+    );
+    return List.unmodifiable(_messages.values);
   }
 }
 
@@ -105,6 +122,7 @@ class _LetterChatInviteState extends State<LetterChatInvite> {
               ),
         ),
       );
+      if (mounted && thread == widget.thread) setState(() {});
     } finally {
       _opening = false;
     }
@@ -132,7 +150,9 @@ class _LetterChatInviteState extends State<LetterChatInvite> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        LetterChatInvite.prompt,
+                        widget.thread.readyToChat
+                            ? LetterChatInvite.prompt
+                            : '继续和汤圆聊这封信',
                         style: AppTextStyles.body.copyWith(
                           color: AppColors.textPrimary,
                         ),
@@ -173,6 +193,7 @@ class _LetterChatPage extends StatefulWidget {
 class _LetterChatPageState extends State<_LetterChatPage>
     with WidgetsBindingObserver {
   final _text = TextEditingController();
+  String? _requestId;
   late List<(String, String)> _rows = widget.initial;
   bool _busy = false, _hidden = false;
   @override
@@ -210,17 +231,24 @@ class _LetterChatPageState extends State<_LetterChatPage>
     final text = _text.text.trim();
     if (text.isEmpty || _busy) return;
     setState(() => _busy = true);
-    final next = await widget.thread.send(text);
-    if (!mounted) return;
-    if (next == null) {
-      Navigator.pop(context);
-      return;
-    }
-    setState(() {
+    try {
+      final next = await widget.thread.send(
+        text,
+        clientRequestId: _requestId ??= const Uuid().v4(),
+      );
+      if (!mounted) return;
+      if (next == null) {
+        Navigator.pop(context);
+        return;
+      }
+      _requestId = null;
       _text.clear();
       _rows = next;
-      _busy = false;
-    });
+    } catch (_) {
+      if (mounted) AppToast.error(context, '未确认发送，请重试');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _bubble(String text, {bool mine = false}) => Align(
@@ -294,6 +322,7 @@ class _LetterChatPageState extends State<_LetterChatPage>
                         Expanded(
                           child: TextField(
                             controller: _text,
+                            onChanged: (_) => _requestId = null,
                             enabled: !_busy,
                             minLines: 1,
                             maxLines: 4,
