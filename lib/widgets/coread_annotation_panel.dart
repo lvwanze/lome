@@ -17,8 +17,16 @@ class CoreadAnnotationPanel extends StatefulWidget {
 }
 
 class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
-  final drafts = <(String, EntryKind), String>{};
-  final keys = <(String, EntryKind), String>{};
+  final focus = FocusNode();
+  @override
+  void dispose() {
+    focus.dispose();
+    super.dispose();
+  }
+
+  final drafts = <(String, EntryKind, String?), String>{};
+  final keys = <(String, EntryKind, String?), String>{};
+  final selected = <String, String>{};
   EntryKind kind = EntryKind.comment;
   bool busy = false;
   int sentCount = 0;
@@ -35,6 +43,7 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
     if (oldWidget.session != widget.session) {
       widget.session.ensureLoaded();
       drafts.clear();
+      selected.clear();
       keys.clear();
       busy = false;
       kind = EntryKind.comment;
@@ -44,7 +53,11 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
   Future<void> _send() async {
     if (busy) return;
     final session = widget.session;
-    final key = (session.anchor, kind);
+    final key = (
+      session.anchor,
+      kind,
+      kind == EntryKind.question ? selected[session.anchor] : null,
+    );
     final text = drafts[key]?.trim() ?? '';
     if (text.isEmpty) {
       AppToast.info(context, '请先写点内容');
@@ -53,7 +66,7 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
     setState(() => busy = true);
     final id = keys.putIfAbsent(key, () => const Uuid().v4());
     try {
-      await session.submit(key.$1, key.$2, text, id);
+      await session.submit(key.$1, key.$2, text, id, summonId: key.$3);
       if (!mounted || session != widget.session) return;
       drafts.remove(key);
       keys.remove(key);
@@ -72,7 +85,12 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
     listenable: widget.session,
     builder: (_, child) {
       final s = widget.session;
-      final key = (s.anchor, kind);
+      final key = (
+        s.anchor,
+        kind,
+        kind == EntryKind.question ? selected[s.anchor] : null,
+      );
+      final asking = kind == EntryKind.question;
       final private = kind == EntryKind.note;
       final entries =
           s
@@ -99,28 +117,46 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final type in [EntryKind.comment, EntryKind.note])
+              for (final type in EntryKind.values)
                 AppButton(
-                  label: type == EntryKind.comment ? '共享批注' : '私有笔记',
+                  label: switch (type) {
+                    EntryKind.comment => '共享批注',
+                    EntryKind.note => '私有笔记',
+                    EntryKind.question => '召唤汤圆',
+                  },
                   variant:
                       kind == type
                           ? AppButtonVariant.primary
                           : AppButtonVariant.ghost,
                   size: AppButtonSize.small,
-                  onPressed: busy ? null : () => setState(() => kind = type),
+                  onPressed:
+                      busy
+                          ? null
+                          : () => setState(() {
+                            kind = type;
+                            if (type == EntryKind.question) {
+                              selected.remove(s.anchor);
+                            }
+                          }),
                 ),
             ],
           ),
           const SizedBox(height: AppTextStyles.spacingM),
           Text(
-            private ? '仅自己可见 · 授权后 agent 可获取，仅用于选题' : '这段批注双方可见',
+            private
+                ? '仅自己可见 · 授权后 agent 可获取，仅用于选题'
+                : asking
+                ? (key.$3 == null ? '问问汤圆 · 双方可见' : '继续追问 · 双方可见')
+                : '这段批注双方可见',
             style: AppTextStyles.body,
           ),
           TextFormField(
             key: ValueKey((s, key, sentCount)),
             style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+            focusNode: focus,
             initialValue: drafts[key] ?? '',
             enabled: !busy,
+            maxLength: asking ? 300 : null,
             minLines: 1,
             maxLines: 4,
             onChanged: (value) {
@@ -128,12 +164,22 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
               keys.remove(key);
             },
             decoration: InputDecoration(
-              hintText: private ? '写下自己的想法' : '在这段旁边写点什么…',
+              hintText:
+                  private
+                      ? '写下自己的想法'
+                      : asking
+                      ? '想问汤圆什么？'
+                      : '在这段旁边写点什么…',
             ),
           ),
           const SizedBox(height: 12),
           AppButton(
-            label: private ? '保存笔记' : '发表批注',
+            label:
+                private
+                    ? '保存笔记'
+                    : asking
+                    ? '发送问题'
+                    : '发表批注',
             loading: busy,
             onPressed: _send,
             size: AppButtonSize.medium,
@@ -144,11 +190,34 @@ class _CoreadAnnotationPanelState extends State<CoreadAnnotationPanel> {
             const AppStateView.loading()
           else if (entries.isEmpty && !s.failed)
             AppStateView.empty(message: private ? '本段还没有笔记' : '本段还没有批注'),
-          for (final entry in entries)
+          for (final entry in entries) ...[
             ReadingEntryTile(
               entry: entry,
               firstAuthorId: s.service.firstAuthorId,
             ),
+            if (entry.kind == EntryKind.question &&
+                entry.authorId == s.service.viewerId)
+              Align(
+                alignment: Alignment.centerRight,
+                child: AppButton(
+                  label: '继续追问',
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.small,
+                  onPressed:
+                      busy
+                          ? null
+                          : () {
+                            setState(() {
+                              selected[s.anchor] = entry.summonId!;
+                              kind = EntryKind.question;
+                            });
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted) focus.requestFocus();
+                            });
+                          },
+                ),
+              ),
+          ],
         ],
       );
     },
@@ -205,15 +274,38 @@ class ReadingEntryTile extends StatelessWidget {
             style: AppTextStyles.navLabel,
           ),
           const SizedBox(height: 4),
-          Text(
-            e.text,
-            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
-          ),
-          if (e.answer != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('汤圆  ${e.answer}', style: AppTextStyles.body),
-            ),
+          if (!question)
+            Text(
+              e.text,
+              style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+            )
+          else
+            for (final turn in e.turns) ...[
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .85),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    turn.q,
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text('汤圆  ${turn.a}', style: AppTextStyles.body),
+              ),
+            ],
+          if (question) Text('AI 生成，仅供参考', style: AppTextStyles.caption),
         ],
       ),
     );

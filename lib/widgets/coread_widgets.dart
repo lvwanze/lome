@@ -71,9 +71,12 @@ class _CoreadBadgeState extends State<CoreadBadge> with WidgetsBindingObserver {
               : session.book.locate(question.anchor);
       if (target == null) return const SizedBox.shrink();
       final same = target == session.position;
+      final text = question?.text.replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
+      final summary =
+          text.characters.length > 10 ? '${text.characters.take(10)}…' : text;
       final label =
           question != null
-              ? 'TA 在第 ${target.chapter + 1} 章留了个问题'
+              ? 'TA 召唤汤圆问了“$summary”'
               : same
               ? 'TA 最近也在这里留了批注'
               : 'TA 的批注 · 第 ${target.chapter + 1} 章第 ${target.paragraph + 1} 段';
