@@ -79,6 +79,7 @@ test('红线·兜底模板全部通过口径校验（无禁词、结构合规、
     ['insight', { source: 'letter_review', topics: [] }, {}],
     ['insight', { source: 'letter_review', topics: ['旅行', '晚饭'] }, {}],
     ['daily', {}, {}],
+    ['letter_chat', {}, {}],
   ];
   for (const [mode, context, meta] of scenarios) {
     const template = fallbackFor(mode, context);

@@ -62,6 +62,7 @@ const FIELD_LIMITS = {
   coread: { question: [1, 120], answer: [1, 300] },
   insight: { observation: [1, 120], question: [1, 80] },
   daily: { questionSubject: [1, 80], questionGuess: [1, 80] },
+  letter_chat: { reply: [1, 300] },
 };
 
 function isPlainObject(value) {
@@ -221,12 +222,20 @@ function dailyFallback() {
   };
 }
 
+function letterChatFallback() {
+  return {
+    reply: '汤圆在这里陪着你。读完这封信，你想从哪一处说起？',
+    fallback: true,
+  };
+}
+
 // 返回含 fallback:true 的模板对象；该模式无模板（coread inline）返回 null
 function fallbackFor(mode, context = {}) {
   if (mode === 'weekly') return weeklyFallback(context);
   if (mode === 'coread') return coreadFallback(context);
   if (mode === 'insight') return insightFallback(context);
   if (mode === 'daily') return dailyFallback(context);
+  if (mode === 'letter_chat') return letterChatFallback(context);
   return null;
 }
 

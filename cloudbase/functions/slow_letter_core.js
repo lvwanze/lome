@@ -203,7 +203,7 @@ function createLetterService({ store, crypt, now = Date.now }) {
         try { proof = crypt.verify(params.viewToken, 'letter-read'); } catch { fail(12007, '阅读凭证无效或已过期'); }
         if (proof.userId !== userId || proof.relationshipId !== context.relationshipId || proof.letterId !== letter._id || !Number.isFinite(proof.expiresAt) || proof.expiresAt <= now()) fail(12007, '阅读凭证无效或已过期');
         const openedAt = now();
-        await store.update(LETTERS, letter._id, { openedAt }, transaction);
+        await store.update(LETTERS, letter._id, { openedAt, chatPending: { [userId]: true } }, transaction);
         return { letterId: letter._id, readState: 'opened', openedAt, firstOpen: true };
       });
     },

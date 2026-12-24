@@ -472,6 +472,19 @@ test('T0.3：七集合在 COLLECTIONS 中齐全，索引以 relationshipId 打�
   for (const route of Object.values(ROUTES)) assert.ok(route.startsWith('/api/v1/'));
 });
 
+test('T0.3 v2.2：coread_circles / letter_chats 两集合入 COLLECTIONS，索引与数据模型 §8–§9 一致', () => {
+  for (const name of ['coread_circles', 'letter_chats']) {
+    assert.ok(Array.isArray(COLLECTIONS[name]) && COLLECTIONS[name].length > 0, `${name} 不在 COLLECTIONS`);
+    for (const [, , keys] of COLLECTIONS[name]) assert.equal(keys[0][0], 'relationshipId', `${name} 的索引必须 relationshipId 打头`);
+  }
+  const uniqueOf = (name) => COLLECTIONS[name].filter(([, unique]) => unique).map(([indexName]) => indexName).sort();
+  assert.deepEqual(uniqueOf('coread_circles'), ['relationship_book_date']);
+  assert.deepEqual(COLLECTIONS.coread_circles.find(([name]) => name === 'relationship_book_date')[2], [['relationshipId', '1'], ['bookId', '1'], ['date', '1']]);
+  assert.deepEqual(uniqueOf('letter_chats'), ['owner_letter_request']);
+  assert.deepEqual(COLLECTIONS.letter_chats.find(([name]) => name === 'owner_letter')[2], [['relationshipId', '1'], ['ownerId', '1'], ['letterId', '1'], ['createdAt', '1'], ['_id', '1']]);
+  assert.deepEqual(COLLECTIONS.letter_chats.find(([name]) => name === 'owner_letter_request')[2], [['relationshipId', '1'], ['ownerId', '1'], ['letterId', '1'], ['clientRequestId', '1']]);
+});
+
 test('agentInvoke 同步副本与 functions 根目录真源一致', () => {
   const root = path.resolve(__dirname, '../functions');
   const normalize = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
