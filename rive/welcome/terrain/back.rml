@@ -1,0 +1,153 @@
+<Rive version="1" kind="fragment">
+    <!-- Original tree_back.svg. Keep the inner edges clipped to each bough. -->
+    <ComponentAsset artboardId="65:1" name="Rear pine" id="65:6"/>
+    <Artboard x="2500" width="379" height="972" name="Rear pine" styleId="65:5" clip="false" isComponent="true" id="65:1">
+        <LayoutComponentStyle id="65:5"/>
+        <Shape x="2.19705" y="147.712" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-35.3324" y="-63.6993" outRotation="-1.24266" outDistance="17.8332"/>
+                <CubicDetachedVertex x="3.31108" y="-69.4786" inRotation="-2.19819" inDistance="17.855"/>
+                <CubicDetachedVertex x="71.3745" y="24.3847" outRotation="0.94341" outDistance="19.7328"/>
+                <CubicAsymmetricVertex x="47.9858" y="53.5527" rotation="-2.73348" inDistance="19.7338" outDistance="9.78644"/>
+                <CubicDetachedVertex x="23.5801" y="61.4907" inRotation="-1.03829" inDistance="9.77322"/>
+                <CubicDetachedVertex x="20.3803" y="66.9207" outRotation="2.1034" outDistance="1.49278"/>
+                <CubicDetachedVertex x="17.7326" y="70.5177" inRotation="-0.834398" inDistance="1.4928"/>
+                <CubicDetachedVertex x="16.9575" y="71.3727" outRotation="2.30714" outDistance="9.26002"/>
+                <CubicDetachedVertex x="-7.69742" y="76.9347" inRotation="0.389722" inDistance="9.27272"/>
+                <CubicDetachedVertex x="-15.2305" y="73.8407" outRotation="-2.75194" outDistance="1.73743"/>
+                <CubicDetachedVertex x="-19.7696" y="71.3147" inRotation="0.625905" inDistance="1.73771"/>
+                <CubicDetachedVertex x="-26.8986" y="66.1617" outRotation="-2.51571" outDistance="7.84381"/>
+                <CubicAsymmetricVertex x="-47.6392" y="67.5827" rotation="2.37775" inDistance="7.83252" outDistance="16.9872"/>
+                <CubicDetachedVertex x="-74.2486" y="50.6117" inRotation="1.89892" inDistance="16.9894"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="33.8904" y="256.761" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-69.4407" y="-146.358" outRotation="-1.35391" outDistance="25.4278"/>
+                <CubicDetachedVertex x="-17.9804" y="-154.56" inRotation="-2.10379" inDistance="25.4276"/>
+                <CubicDetachedVertex x="128.049" y="92.976" outRotation="1.03778" outDistance="19.7428"/>
+                <CubicDetachedVertex x="108.34" y="134.854" inRotation="-0.158029" inDistance="19.743"/>
+                <CubicDetachedVertex x="-99.5338" y="167.985" outRotation="2.98351" outDistance="19.7425"/>
+                <CubicDetachedVertex x="-131.285" y="134.309" inRotation="1.78769" inDistance="19.7425"/>
+            </PointsPath>
+            <Stroke thickness="10" name="Stroke">
+                <SolidColor colorValue="8077B785" name="Color"/>
+            </Stroke>
+            <ClippingShape sourceId="65:2" name="Clip"/>
+        </Shape>
+        <Shape x="33.8904" y="256.761" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-69.4407" y="-146.358" outRotation="-1.35391" outDistance="25.4278"/>
+                <CubicDetachedVertex x="-17.9804" y="-154.56" inRotation="-2.10379" inDistance="25.4276"/>
+                <CubicDetachedVertex x="128.049" y="92.976" outRotation="1.03778" outDistance="19.7428"/>
+                <CubicDetachedVertex x="108.34" y="134.854" inRotation="-0.158029" inDistance="19.743"/>
+                <CubicDetachedVertex x="-99.5338" y="167.985" outRotation="2.98351" outDistance="19.7425"/>
+                <CubicDetachedVertex x="-131.285" y="134.309" inRotation="1.78769" inDistance="19.7425"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF77C477" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="64.6298" y="423.558" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-78.4531" y="-179.492" outRotation="-1.31503" outDistance="24.3791"/>
+                <CubicDetachedVertex x="-27.8191" y="-187.562" inRotation="-2.14267" inDistance="24.379"/>
+                <CubicDetachedVertex x="165.073" y="112.139" outRotation="0.998905" outDistance="20.2098"/>
+                <CubicDetachedVertex x="145.935" y="154.944" inRotation="-0.158057" inDistance="20.2099"/>
+                <CubicDetachedVertex x="-137.126" y="200.059" outRotation="2.98353" outDistance="20.2093"/>
+                <CubicDetachedVertex x="-168.622" y="165.324" inRotation="1.82658" inDistance="20.2095"/>
+            </PointsPath>
+            <Stroke thickness="10" name="Stroke">
+                <SolidColor colorValue="8077B785" name="Color"/>
+            </Stroke>
+            <ClippingShape sourceId="65:3" name="Clip"/>
+        </Shape>
+        <Shape x="64.6298" y="423.558" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-78.4531" y="-179.492" outRotation="-1.31503" outDistance="24.3791"/>
+                <CubicDetachedVertex x="-27.8191" y="-187.562" inRotation="-2.14267" inDistance="24.379"/>
+                <CubicDetachedVertex x="165.073" y="112.139" outRotation="0.998905" outDistance="20.2098"/>
+                <CubicDetachedVertex x="145.935" y="154.944" inRotation="-0.158057" inDistance="20.2099"/>
+                <CubicDetachedVertex x="-137.126" y="200.059" outRotation="2.98353" outDistance="20.2093"/>
+                <CubicDetachedVertex x="-168.622" y="165.324" inRotation="1.82658" inDistance="20.2095"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF6CA76C" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="94.5429" y="605.54" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-80.6408" y="-192.625" outRotation="-1.24858" outDistance="22.6465"/>
+                <CubicDetachedVertex x="-31.595" y="-200.441" inRotation="-2.2091" inDistance="22.647"/>
+                <CubicDetachedVertex x="199.266" y="110.72" outRotation="0.932471" outDistance="21.0187"/>
+                <CubicDetachedVertex x="181.186" y="155.055" inRotation="-0.158084" inDistance="21.0191"/>
+                <CubicDetachedVertex x="-172.368" y="211.404" outRotation="2.9835" outDistance="21.0186"/>
+                <CubicDetachedVertex x="-203.334" y="174.887" inRotation="1.89303" inDistance="21.0177"/>
+            </PointsPath>
+            <Stroke thickness="10" name="Stroke">
+                <SolidColor colorValue="808DB777" name="Color"/>
+            </Stroke>
+            <ClippingShape sourceId="65:4" name="Clip"/>
+        </Shape>
+        <Shape x="94.5429" y="605.54" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-80.6408" y="-192.625" outRotation="-1.24858" outDistance="22.6465"/>
+                <CubicDetachedVertex x="-31.595" y="-200.441" inRotation="-2.2091" inDistance="22.647"/>
+                <CubicDetachedVertex x="199.266" y="110.72" outRotation="0.932471" outDistance="21.0187"/>
+                <CubicDetachedVertex x="181.186" y="155.055" inRotation="-0.158084" inDistance="21.0191"/>
+                <CubicDetachedVertex x="-172.368" y="211.404" outRotation="2.9835" outDistance="21.0186"/>
+                <CubicDetachedVertex x="-203.334" y="174.887" inRotation="1.89303" inDistance="21.0177"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF588F58" name="Color"/>
+            </Fill>
+        </Shape>
+        <Node x="33.8738" y="741.169" rotation="-0.202016" scaleX="1" scaleY="0.999972" name="Transform">
+            <Shape x="20.2591" y="100.26" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="40.5181" height="200.521" cornerRadiusTL="20.259" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF7F5F4E" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Node name="clip-clip_l2" id="65:2">
+            <Shape x="33.8904" y="256.761" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <CubicDetachedVertex x="-69.4407" y="-146.358" outRotation="-1.35391" outDistance="25.4278"/>
+                    <CubicDetachedVertex x="-17.9804" y="-154.56" inRotation="-2.10379" inDistance="25.4276"/>
+                    <CubicDetachedVertex x="128.049" y="92.976" outRotation="1.03778" outDistance="19.7428"/>
+                    <CubicDetachedVertex x="108.34" y="134.854" inRotation="-0.158029" inDistance="19.743"/>
+                    <CubicDetachedVertex x="-99.5338" y="167.985" outRotation="2.98351" outDistance="19.7425"/>
+                    <CubicDetachedVertex x="-131.285" y="134.309" inRotation="1.78769" inDistance="19.7425"/>
+                </PointsPath>
+            </Shape>
+        </Node>
+        <Node name="clip-clip_l1" id="65:3">
+            <Shape x="64.6298" y="423.558" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <CubicDetachedVertex x="-78.4531" y="-179.492" outRotation="-1.31503" outDistance="24.3791"/>
+                    <CubicDetachedVertex x="-27.8191" y="-187.562" inRotation="-2.14267" inDistance="24.379"/>
+                    <CubicDetachedVertex x="165.073" y="112.139" outRotation="0.998905" outDistance="20.2098"/>
+                    <CubicDetachedVertex x="145.935" y="154.944" inRotation="-0.158057" inDistance="20.2099"/>
+                    <CubicDetachedVertex x="-137.126" y="200.059" outRotation="2.98353" outDistance="20.2093"/>
+                    <CubicDetachedVertex x="-168.622" y="165.324" inRotation="1.82658" inDistance="20.2095"/>
+                </PointsPath>
+            </Shape>
+        </Node>
+        <Node name="clip-clip_l0" id="65:4">
+            <Shape x="94.5429" y="605.54" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <CubicDetachedVertex x="-80.6408" y="-192.625" outRotation="-1.24858" outDistance="22.6465"/>
+                    <CubicDetachedVertex x="-31.595" y="-200.441" inRotation="-2.2091" inDistance="22.647"/>
+                    <CubicDetachedVertex x="199.266" y="110.72" outRotation="0.932471" outDistance="21.0187"/>
+                    <CubicDetachedVertex x="181.186" y="155.055" inRotation="-0.158084" inDistance="21.0191"/>
+                    <CubicDetachedVertex x="-172.368" y="211.404" outRotation="2.9835" outDistance="21.0186"/>
+                    <CubicDetachedVertex x="-203.334" y="174.887" inRotation="1.89303" inDistance="21.0177"/>
+                </PointsPath>
+            </Shape>
+        </Node>
+    </Artboard>
+</Rive>
