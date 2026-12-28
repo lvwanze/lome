@@ -25,14 +25,16 @@ const _sweepPeriod = Duration(milliseconds: 1400);
 const _bubblePress = .96;
 
 const _frostBlur = 14.0;
-const _veil = .36;
-const _tint = .18;
+// 抵消 GlassSurface 默认的背景增艳，保留底图的明暗变化。
+const _frostSaturation = .68;
+const _veil = .20;
+const _tint = .10;
 const _rimWidth = 1.5;
 const _rimStrength = .55;
 const _tipHeight = 7.0;
 
-const _userVeil = .24;
-const _userTint = .55;
+const _userVeil = .16;
+const _userTint = .34;
 const _userPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
 const _userHeight = 44.0;
 const _userMultiRadius = 20.0;
@@ -44,6 +46,13 @@ const _sendDiameter = 34.0;
 const _sendIcon = 20.0;
 const _sendPress = .92;
 const _inputLimit = 2000;
+
+// 共用婴儿蓝的色相，亮部接近银白，折射处过渡到灰蓝。
+final _blueHue = HSLColor.fromColor(AppColors.babyBlue);
+final _mist = _blueHue.withSaturation(.36).withLightness(.86).toColor();
+final _silver = Color.lerp(_mist, AppColors.surface, .72)!;
+final _steel = _blueHue.withSaturation(.38).withLightness(.68).toColor();
+final _slate = _blueHue.withSaturation(.32).withLightness(.46).toColor();
 
 enum TangyuanBubbleStatus { idle, thinking, answered, failed }
 
@@ -448,10 +457,7 @@ class _TangyuanInputBarState extends State<TangyuanInputBar> {
                               height: _sendDiameter,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color:
-                                    active
-                                        ? AppColors.babyBlue
-                                        : AppColors.sand,
+                                color: active ? _mist : AppColors.sand,
                               ),
                               child: Icon(
                                 Icons.arrow_upward_rounded,
@@ -495,8 +501,9 @@ Widget _surface({
         child: GlassSurface(
           borderRadius: radius,
           blur: _frostBlur,
+          saturation: _frostSaturation,
           veilOpacity: user ? _userVeil : _veil,
-          tint: AppColors.babyBlue.withValues(alpha: user ? _userTint : _tint),
+          tint: _mist.withValues(alpha: user ? _userTint : _tint),
           rimWidth: _rimWidth,
           rimStrength: _rimStrength,
           contentPadding: EdgeInsets.zero,
@@ -602,18 +609,6 @@ class _PearlShape extends CustomPainter {
   final double radius;
 
   static const _white = AppColors.surface;
-  // 浅蓝高光、天蓝中间色和深蓝折射共用项目的蓝色色板。
-  static final _ice = Color.lerp(AppColors.babyBlue, _white, .62)!;
-  static final _skyBlue =
-      HSLColor.fromColor(AppColors.accentBlue).withSaturation(.78).toColor();
-  static final _blue =
-      HSLColor.fromColor(
-        AppColors.babyBlue,
-      ).withSaturation(.90).withLightness(.61).toColor();
-  static final _deepBlue =
-      HSLColor.fromColor(
-        Color.lerp(_blue, AppColors.homeNight, .38)!,
-      ).withSaturation(.82).toColor();
   static final _spark =
       Path()
         ..moveTo(0, -1)
@@ -688,19 +683,15 @@ class _PearlShape extends CustomPainter {
     }
     canvas.save();
     canvas.clipPath(path);
-    // 打开时把饱和色让到边缘，中间保留文字所需的霜白底。
+    // 展开时降低填色的不透明度，文字和镜面高光保持清晰。
     final user = kind == _Kind.user;
     final body = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        _ice,
-        Color.lerp(
-          _skyBlue,
-          AppColors.babyBlue,
-          open,
-        )!.withValues(alpha: 1 - (user ? .45 : .66) * open),
-        _blue.withValues(alpha: 1 - (user ? .52 : .68) * open),
+        _silver.withValues(alpha: .32 + .10 * orb),
+        _mist.withValues(alpha: .17 + .09 * orb),
+        _steel.withValues(alpha: user ? .27 : .13 + .42 * orb),
       ],
     );
     canvas.drawPath(path, Paint()..shader = body.createShader(rect));
@@ -710,29 +701,22 @@ class _PearlShape extends CustomPainter {
             : kind == _Kind.user
             ? .50
             : 1.0;
-    final light = Color.lerp(_white, AppColors.babyBlue, orb)!;
-    final color = Color.lerp(AppColors.babyBlue, _deepBlue, .62 + .38 * orb)!;
+    final light = Color.lerp(_white, _mist, orb)!;
+    final color = Color.lerp(_mist, _slate, .5 + .5 * orb)!;
     _wave(canvas, size, open, time, light, color, intensity, top: false);
     _wave(
       canvas,
       size,
       open,
       time * 2 + 1.4,
-      _ice,
-      _skyBlue,
+      _silver,
+      _steel,
       intensity,
       top: true,
     );
-    // 展开时减淡中心的颜色，给文字留出清透的区域。
-    if (open > 0) {
-      canvas.drawPath(
-        path,
-        Paint()..color = _white.withValues(alpha: open * (user ? .12 : .25)),
-      );
-    }
     if (orb > 0) {
       final center = Offset(w / 2 + glint, h / 2 + math.sin(2 * time) * 1.8);
-      _shine(canvas, center, 18, 18, 0, .34 * orb);
+      _shine(canvas, center, 18, 18, 0, .14 * orb);
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(.17 * math.sin(time));
@@ -749,10 +733,10 @@ class _PearlShape extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            _blue.withValues(alpha: .46),
+            _steel.withValues(alpha: .32),
             _white.withValues(alpha: .15),
-            _ice.withValues(alpha: .42),
-            _deepBlue.withValues(alpha: .45),
+            _silver.withValues(alpha: .34),
+            _slate.withValues(alpha: .33),
           ],
           stops: const [0, .26, .67, 1],
         ).createShader(rect)
@@ -790,11 +774,11 @@ class _PearlShape extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            _blue.withValues(alpha: .55),
+            _steel.withValues(alpha: .42),
             _white,
-            AppColors.babyBlue,
+            _mist.withValues(alpha: .58),
             _white,
-            _deepBlue.withValues(alpha: .49),
+            _slate.withValues(alpha: .36),
           ],
         ).createShader(rect),
     );
@@ -834,7 +818,7 @@ class _PearlShape extends CustomPainter {
           ..lineTo(w + 1, h + _tipHeight)
           ..lineTo(-1, h + _tipHeight)
           ..close();
-    final alpha = intensity * (1 - .35 * open);
+    final alpha = intensity * (.32 + .32 * amount);
     // 展开后仍按球的高度采样渐变，避免光带在长句中变成一条竖斑。
     final slant = .18 * math.min(1.0, h / w);
     canvas.drawPath(
@@ -844,9 +828,9 @@ class _PearlShape extends CustomPainter {
           begin: Alignment(-slant, .32 * open + .1 * math.sin(t)),
           end: Alignment(slant, 1 + .16 * open),
           colors: [
-            light.withValues(alpha: .83 * alpha),
+            light.withValues(alpha: .48 * alpha),
             shade.withValues(alpha: .97 * alpha),
-            light.withValues(alpha: .82 * alpha),
+            light.withValues(alpha: .76 * alpha),
           ],
           stops: const [0, .58, 1],
         ).createShader(Offset.zero & size),
@@ -929,11 +913,11 @@ class _SweepState extends State<_Sweep> with SingleTickerProviderStateMixin {
               begin: const Alignment(-.46, -.46),
               end: const Alignment(.46, .46),
               colors: [
-                AppColors.babyBlue.withValues(alpha: 0),
-                AppColors.babyBlue.withValues(alpha: .38),
-                AppColors.surface.withValues(alpha: .92),
-                AppColors.babyBlue.withValues(alpha: .28),
-                AppColors.babyBlue.withValues(alpha: 0),
+                _mist.withValues(alpha: 0),
+                _mist.withValues(alpha: .18),
+                AppColors.surface.withValues(alpha: .66),
+                _mist.withValues(alpha: .14),
+                _mist.withValues(alpha: 0),
               ],
             ),
           ),
