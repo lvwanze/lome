@@ -1,0 +1,25 @@
+<Rive version="1" kind="fragment">
+    <!-- Original cloud.svg at the left edge of the home scene. -->
+    <ComponentAsset artboardId="68:1" name="Low cloud" id="68:6"/>
+    <Artboard x="2500" y="1150" width="216" height="145" name="Low cloud" styleId="68:5" clip="false" isComponent="true" id="68:1">
+        <LayoutComponentStyle id="68:5"/>
+        <Shape x="99.1708" y="72.2993" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-70.9622" y="71.5437" inRotation="-0.152134" inDistance="53.3032" outRotation="2.94004" outDistance="21.8786"/>
+                <CubicAsymmetricVertex x="-114.946" y="38.4317" rotation="-1.77235" inDistance="22.8179" outDistance="25.4505"/>
+                <CubicAsymmetricVertex x="-88.1801" y="-12.7201" rotation="-0.201556" inDistance="20.4201" outDistance="12.398"/>
+                <CubicMirroredVertex x="-62.2932" y="-13.5309" rotation="-0.518682" distance="8.4432"/>
+                <CubicDetachedVertex x="-51.2821" y="-50.7147" inRotation="2.12468" inDistance="18.0832" outRotation="-1.05367" outDistance="22.1536"/>
+                <CubicDetachedVertex x="-4.08818" y="-71.1068" inRotation="-2.91331" inDistance="16.8477" outRotation="0.194851" outDistance="18.1835"/>
+                <CubicAsymmetricVertex x="34.1792" y="-36.8264" rotation="1.20454" inDistance="17.7929" outDistance="13.3447"/>
+                <CubicMirroredVertex x="53.7992" y="-31.878" rotation="-0.743229" distance="10.2134"/>
+                <CubicDetachedVertex x="81.3032" y="-35.7064" inRotation="-2.83617" inDistance="10.8449" outRotation="0.263221" outDistance="19.5794"/>
+                <CubicAsymmetricVertex x="115.283" y="-0.550003" rotation="1.36922" inDistance="17.5521" outDistance="21.0626"/>
+                <CubicDetachedVertex x="88.3772" y="38.9857" inRotation="-0.246111" inDistance="19.7099" outRotation="2.89061" outDistance="53.303"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="CCFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+    </Artboard>
+</Rive>

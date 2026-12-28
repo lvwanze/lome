@@ -1,15 +1,20 @@
 # Rive 工程：从源码重建 .riv
 
-主页场景的四个 Rive 动画都以 **RML 源码**（`scene.rml`）为唯一权威来源，放在本目录；
+主页、慢信和首次引导的 Rive 动画都以本目录各工程的 **RML 源码** 为准。
 `assets/rive/*.riv` 是发布拷贝，App 只读它。改动画 = 改 `scene.rml` → 重建 → 覆盖发布拷贝，两步都要提交。
 
-| 工程 | 发布拷贝 | 主页用途 | 输入契约 |
+| 工程 | 发布拷贝 | 用途 | 输入契约 |
 | --- | --- | --- | --- |
 | `avatar/` | `assets/rive/avatar.riv` | 小白海豹 user1 | `pet` / `drag` / `isHeld` |
 | `user2/` | `assets/rive/user2.riv` | 黄色小鸡 user2 | 同上 |
-| `tangyuan/` | `assets/rive/tangyuan.riv` | 汤圆（智能体） | 同上 |
-| `fire/` | `assets/rive/fire.riv` | 篝火：常燃摇曳 / 点按熄灭冒烟 / 复燃 / 角色 pet 时 cheer | `lit`(bool) / `cheer`(trigger) |
+| `tangyuan/` | `assets/rive/tangyuan.riv` | 首页 `Artboard 1`（187 × 118），首次引导 `Guide`（680 × 1491） | 首页默认 7 个输入照旧。引导用 `Guide` → `Journey`，停稳时设 `page`（1–4）。第 2–4 页首次落定后分别在 0.65、0.20、0.35 秒触发 `speak`，依次招手、取暖、转圈 |
+| `welcome/` | `assets/rive/welcome.riv` | 680 × 1491，雪岛、前景雪、双云、山与松树 | 第 2 页起持续使用 `SnowIsland` → `Soft`。`forest` 数字 0 只显示岛和雪，1 播放山林生长，2 直接显示长成的山林。静态布局复用入口为 `SnowIsland` → `Home`，独立雪层为默认 `Snowfall` → `Snow` |
+| `fire/` | `assets/rive/fire.riv` | 首页和引导共用的篝火、暖光、游动火星与熄灭烟雾 | `lit` 布尔量控制熄灭和复燃，`cheer` 触发火苗上蹿。两个页面各用独立实例 |
 | `letter/` | `assets/rive/letter.riv` | 慢信：信封合上/打开 + 封口贴揭下 + 信纸拉出（4 主题 × 4 封口贴 = 16 画板） | `peel` / `open` / `pull` / `reset`(trigger) |
+
+引导页动效由范嘉博对接。背景工程需一起保留 `welcome/scene.rml` 和 `welcome/terrain/` 的四个分层源文件。跨页时序、锚点和验收见[首次引导接入说明](welcome/README.md)。
+
+首页围炉复用上表中的角色、雪景和篝火。54 秒循环、交互入口和关键帧见[围炉工程说明](hearth/README.md)。`hearth/` 存放合成与动作编排源码，无需单独导出 `.riv`。
 
 `letter/` 是多文件工程：`scene.rml` 放 4 个封口贴源画板（`封口贴-*`，isComponent）与「日子沉淀」主题 4 画板，
 `themes/{寸不已,哲思,星星日}.rml` 各 4 画板；画板命名 `<主题>-<封口贴>`（封口贴序：小火苗/四叶草/栗子/糖屑纸杯蛋糕）。
@@ -36,7 +41,7 @@ rive doctor
 ## 2. 重建与发布
 
 ```bash
-cd rive/fire                 # 或 avatar / user2 / tangyuan / letter
+cd rive/fire                 # 或 avatar / user2 / tangyuan / letter / welcome
 rive . --verify              # 只编译检查，不写 .riv；报错会 exit 1
 rive . --publish             # local 默认：写 build/<工程名>.riv（需先 rive login 一次；无脚本时 unsigned）
 cmp build/fire.riv ../../assets/rive/fire.riv   # 未改源码时应逐字节一致

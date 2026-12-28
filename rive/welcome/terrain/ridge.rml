@@ -1,0 +1,70 @@
+<Rive version="1" kind="fragment">
+    <!-- Original mountain.svg. The small cloud passes behind the snow cap. -->
+    <ComponentAsset artboardId="67:1" name="Ridge" id="67:6"/>
+    <Artboard x="1640" width="747" height="1435" name="Ridge" styleId="67:5" isComponent="true" clip="true" id="67:1">
+        <LayoutComponentStyle id="67:5"/>
+        <Shape x="615.961" y="328.088" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-8.66449" y="-80.694" inRotation="2.3105" inDistance="46.7978" outRotation="-0.819087" outDistance="40.0343"/>
+                <CubicDetachedVertex x="55.8055" y="-74.526" inRotation="-1.89584" inDistance="37.1724" outRotation="1.22763" outDistance="62.7103"/>
+                <CubicDetachedVertex x="112.492" y="90.5561" inRotation="-1.93641" inDistance="56.0582"/>
+                <CubicDetachedVertex x="-112.492" y="42.0171" inRotation="0.739426" inDistance="140.697" outRotation="-0.879449" outDistance="54.8296"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="527.499" y="618.117" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="79.796" y="-370.723" inRotation="2.31049" inDistance="46.7971" outRotation="-0.819068" outDistance="40.0351"/>
+                <CubicDetachedVertex x="144.266" y="-364.555" inRotation="-1.89584" inDistance="37.1725" outRotation="1.22762" outDistance="62.7107"/>
+                <CubicDetachedVertex x="204.936" y="-188.082" inRotation="-1.93641" inDistance="56.0582" outRotation="1.22157" outDistance="141.056"/>
+                <CubicDetachedVertex x="327.131" y="242.173" inRotation="-1.93502" inDistance="145.098" outRotation="1.20518" outDistance="56.0582"/>
+                <CubicAsymmetricVertex x="379.077" y="371.396" rotation="1.8737" inDistance="29.0324" outDistance="29.0285"/>
+                <CubicDetachedVertex x="295.679" y="383.823" inRotation="0.25604" inDistance="39.447" outRotation="-2.91669" outDistance="200.049"/>
+                <CubicDetachedVertex x="-312.268" y="224.703" inRotation="0.287065" inDistance="200.05" outRotation="-2.88559" outDistance="40.8069"/>
+                <CubicMirroredVertex x="-379.406" y="175.012" rotation="-1.31479" distance="26.9296"/>
+                <CubicDetachedVertex x="-296.597" y="89.6236" inRotation="2.35799" inDistance="45.648" outRotation="-0.770601" outDistance="123.483"/>
+                <CubicDetachedVertex x="-24.031" y="-248.012" inRotation="2.26875" inDistance="155.832" outRotation="-0.879435" outDistance="54.8302"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF435E87" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="431.821" y="390.772" name="Mountain cloud" id="67:2">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-55.5978" y="25.9979" inRotation="0.199077" inDistance="34.5412" outRotation="-2.9875" outDistance="14.2033"/>
+                <CubicAsymmetricVertex x="-74.4058" y="-1.52411" rotation="-1.38124" inDistance="13.455" outDistance="15.0088"/>
+                <CubicAsymmetricVertex x="-46.0408" y="-23.8111" rotation="0.154179" inDistance="13.2571" outDistance="8.04847"/>
+                <CubicMirroredVertex x="-30.1548" y="-18.7261" rotation="-0.13251" distance="5.48713"/>
+                <CubicDetachedVertex x="-14.6558" y="-36.7301" inRotation="2.5455" inDistance="11.3784" outRotation="-0.631823" outDistance="13.8905"/>
+                <CubicDetachedVertex x="18.7942" y="-37.8141" inRotation="-2.58774" inDistance="10.6337" outRotation="0.521797" outDistance="11.512"/>
+                <CubicAsymmetricVertex x="33.8602" y="-10.8731" rotation="1.57845" inDistance="10.4563" outDistance="7.84224"/>
+                <CubicMirroredVertex x="44.5802" y="-3.97308" rotation="-0.337875" distance="6.57049"/>
+                <CubicDetachedVertex x="62.1632" y="-0.195099" inRotation="-2.51325" inDistance="6.79478" outRotation="0.587485" outDistance="12.3171"/>
+                <CubicAsymmetricVertex x="74.4212" y="26.3099" rotation="1.76033" inDistance="10.3504" outDistance="12.4204"/>
+                <CubicDetachedVertex x="48.7282" y="42.2079" inRotation="0.113733" inDistance="12.8118" outRotation="-3.03223" outDistance="34.651"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="CCFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <LinearAnimation name="High wind" duration="660" loopValue="loop" id="67:8">
+            <KeyedObject objectId="67:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="431.821" interpolationType="cubic"><CubicEaseInterpolator x1="0.32" y1="0.17" x2="0.68" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="270" value="313" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.62" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="600" value="440" interpolationType="cubic"><CubicEaseInterpolator x1="0.33" y1="0" x2="0.67" y2="0.46"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="660" value="431.821"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="390.772" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="171" value="375" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="375" value="398" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="523" value="382" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="660" value="390.772"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

@@ -1,0 +1,703 @@
+<Rive version="1" kind="fragment">
+    <!-- Snowfall stays the transparent, reusable layer. SnowIsland adds the page 2 entrance.
+         Each depth keys its own instances, never a shared transform.
+         Local centre (48,16) for dots, (52,16) for larger crystals with room at both extremes.
+         Mirror about the vertical axis to reverse both sway and tilt. -->
+    <ComponentAsset artboardId="60:1" name="Snowfall" id="60:6"/>
+    <Artboard name="Snowfall" width="680" height="1491" clip="true" defaultStateMachineId="60:7" styleId="60:5" isComponent="true" includeInExport="true" id="60:1">
+        <LayoutComponentStyle id="60:5"/>
+
+        <!-- Near. Soft, six-pointed crystals. 6–8 full sways per descent. -->
+        <NestedArtboard artboardId="63:1" x="368" y="95" opacity="0.74" name="Near 01" id="60:101">
+            <NestedSimpleAnimation animationId="63:7" isPlaying="true" speed="1.1666667"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="269" y="240" scaleX="-1" opacity="0.8" name="Near 02" id="60:102">
+            <NestedSimpleAnimation animationId="63:8" isPlaying="true" speed="1"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="50" y="501" opacity="0.67" name="Near 03" id="60:103">
+            <NestedSimpleAnimation animationId="63:8" isPlaying="true" speed="1.3333333"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="597" y="689.5" scaleX="-1" opacity="0.78" name="Near 04" id="60:104">
+            <NestedSimpleAnimation animationId="63:7" isPlaying="true" speed="1"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="313" y="885.25" opacity="0.69" name="Near 05" id="60:105">
+            <NestedSimpleAnimation animationId="63:7" isPlaying="true" speed="1.3333333"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="296" y="1115.8" scaleX="-1" opacity="0.73" name="Near 06" id="60:106">
+            <NestedSimpleAnimation animationId="63:8" isPlaying="true" speed="1.1666667"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="63:1" x="417" y="1368.1" opacity="0.76" name="Near 07" id="60:107">
+            <NestedSimpleAnimation animationId="63:8" isPlaying="true" speed="1"/>
+        </NestedArtboard>
+
+        <!-- Middle. Soft flakes, less contrast, independent phase. -->
+        <NestedArtboard artboardId="62:1" x="552" y="12" opacity="0.51" name="Mid 01" id="60:201">
+            <NestedSimpleAnimation animationId="62:7" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="174" y="147" scaleX="-1" opacity="0.46" name="Mid 02" id="60:202">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="0.9411765"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="253" y="354" opacity="0.53" name="Mid 03" id="60:203">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="1.1764706"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="567" y="457" scaleX="-1" opacity="0.49" name="Mid 04" id="60:204">
+            <NestedSimpleAnimation animationId="62:7" isPlaying="true" speed="0.8235294"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="-2" y="616" opacity="0.57" name="Mid 05" id="60:205">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="675" y="778" scaleX="-1" opacity="0.5" name="Mid 06" id="60:206">
+            <NestedSimpleAnimation animationId="62:7" isPlaying="true" speed="1.1764706"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="130" y="922" opacity="0.54" name="Mid 07" id="60:207">
+            <NestedSimpleAnimation animationId="62:7" isPlaying="true" speed="0.9411765"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="465" y="1047" scaleX="-1" opacity="0.48" name="Mid 08" id="60:208">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="1.1764706"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="3" y="1238" opacity="0.59" name="Mid 09" id="60:209">
+            <NestedSimpleAnimation animationId="62:7" isPlaying="true" speed="0.8235294"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="570" y="1335" scaleX="-1" opacity="0.46" name="Mid 10" id="60:210">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="62:1" x="157" y="1460" opacity="0.55" name="Mid 11" id="60:211">
+            <NestedSimpleAnimation animationId="62:8" isPlaying="true" speed="0.8235294"/>
+        </NestedArtboard>
+
+        <!-- Far. Cool, dim grains, mostly near the edges of the portrait frame. -->
+        <NestedArtboard artboardId="61:1" x="236" y="49" opacity="0.29" name="Far 01" id="60:301">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.7941176"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="567" y="181" scaleX="-1" opacity="0.35" name="Far 02" id="60:302">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.9705882"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="27" y="274" opacity="0.32" name="Far 03" id="60:303">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="1.1470588"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="415" y="436" scaleX="-1" opacity="0.27" name="Far 04" id="60:304">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.8823529"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="541" y="562" opacity="0.38" name="Far 05" id="60:305">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="190" y="670" scaleX="-1" opacity="0.31" name="Far 06" id="60:306">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.7941176"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="428" y="805" opacity="0.25" name="Far 07" id="60:307">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.9705882"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="314" y="928" scaleX="-1" opacity="0.3" name="Far 08" id="60:308">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="71" y="1069" opacity="0.37" name="Far 09" id="60:309">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.8823529"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="666" y="1162" scaleX="-1" opacity="0.33" name="Far 10" id="60:310">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="1.1470588"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="297" y="1318" opacity="0.26" name="Far 11" id="60:311">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="1.0588235"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="61:1" x="598" y="1429" scaleX="-1" opacity="0.34" name="Far 12" id="60:312">
+            <NestedSimpleAnimation animationId="61:7" isPlaying="true" speed="0.8823529"/>
+        </NestedArtboard>
+
+        <StateMachine name="Snow" id="60:7">
+            <StateMachineLayer name="Far">
+                <AnyState x="320" y="-120"/><ExitState x="480" y="-120"/>
+                <EntryState><StateTransition stateToId="60:11"/></EntryState>
+                <AnimationState x="180" animationId="60:21" id="60:11"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="Middle">
+                <AnyState x="320" y="-120"/><ExitState x="480" y="-120"/>
+                <EntryState><StateTransition stateToId="60:12"/></EntryState>
+                <AnimationState x="180" animationId="60:22" id="60:12"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="Near">
+                <AnyState x="320" y="-120"/><ExitState x="480" y="-120"/>
+                <EntryState><StateTransition stateToId="60:13"/></EntryState>
+                <AnimationState x="180" animationId="60:23" id="60:13"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <!-- Tangents stay linear at both ends. One held frame wraps each flake
+             outside the clip, resuming one step below the upper boundary. -->
+        <LinearAnimation name="Far fall" loopValue="loop" duration="2040" id="60:21">
+            <!-- From -32 to 1498 at 0.75 units/frame. -->
+            <KeyedObject objectId="60:301"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="49" interpolationType="linear"/>
+                <KeyFrameDouble frame="1932" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1933" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="49"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:302"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="181" interpolationType="linear"/>
+                <KeyFrameDouble frame="1756" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1757" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="181"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:303"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="274" interpolationType="linear"/>
+                <KeyFrameDouble frame="1632" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1633" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="274"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:304"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="436" interpolationType="linear"/>
+                <KeyFrameDouble frame="1416" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1417" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="436"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:305"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="562" interpolationType="linear"/>
+                <KeyFrameDouble frame="1248" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1249" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="562"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:306"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="670" interpolationType="linear"/>
+                <KeyFrameDouble frame="1104" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1105" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="670"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:307"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="805" interpolationType="linear"/>
+                <KeyFrameDouble frame="924" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="925" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="805"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:308"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="928" interpolationType="linear"/>
+                <KeyFrameDouble frame="760" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="761" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="928"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:309"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1069" interpolationType="linear"/>
+                <KeyFrameDouble frame="572" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="573" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="1069"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:310"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1162" interpolationType="linear"/>
+                <KeyFrameDouble frame="448" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="449" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="1162"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:311"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1318" interpolationType="linear"/>
+                <KeyFrameDouble frame="240" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="241" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="1318"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:312"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1429" interpolationType="linear"/>
+                <KeyFrameDouble frame="92" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="93" value="-31.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="2040" value="1429"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Middle fall" loopValue="loop" duration="1530" id="60:22">
+            <!-- From -32 to 1498 at 1 unit/frame. -->
+            <KeyedObject objectId="60:201"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="12" interpolationType="linear"/>
+                <KeyFrameDouble frame="1486" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1487" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="12"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:202"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="147" interpolationType="linear"/>
+                <KeyFrameDouble frame="1351" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1352" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="147"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:203"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="354" interpolationType="linear"/>
+                <KeyFrameDouble frame="1144" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1145" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="354"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:204"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="457" interpolationType="linear"/>
+                <KeyFrameDouble frame="1041" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="1042" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="457"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:205"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="616" interpolationType="linear"/>
+                <KeyFrameDouble frame="882" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="883" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="616"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:206"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="778" interpolationType="linear"/>
+                <KeyFrameDouble frame="720" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="721" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="778"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:207"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="922" interpolationType="linear"/>
+                <KeyFrameDouble frame="576" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="577" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="922"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:208"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1047" interpolationType="linear"/>
+                <KeyFrameDouble frame="451" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="452" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="1047"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:209"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1238" interpolationType="linear"/>
+                <KeyFrameDouble frame="260" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="261" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="1238"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:210"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1335" interpolationType="linear"/>
+                <KeyFrameDouble frame="163" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="164" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="1335"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:211"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1460" interpolationType="linear"/>
+                <KeyFrameDouble frame="38" value="1498" interpolationType="hold"/>
+                <KeyFrameDouble frame="39" value="-31" interpolationType="linear"/>
+                <KeyFrameDouble frame="1530" value="1460"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Near fall" loopValue="loop" duration="1080" id="60:23">
+            <!-- From -50 to 1516 at 1.45 units/frame. -->
+            <KeyedObject objectId="60:101"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="95" interpolationType="linear"/>
+                <KeyFrameDouble frame="980" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="981" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="95"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:102"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="240" interpolationType="linear"/>
+                <KeyFrameDouble frame="880" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="881" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="240"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:103"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="501" interpolationType="linear"/>
+                <KeyFrameDouble frame="700" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="701" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="501"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:104"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="689.5" interpolationType="linear"/>
+                <KeyFrameDouble frame="570" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="571" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="689.5"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:105"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="885.25" interpolationType="linear"/>
+                <KeyFrameDouble frame="435" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="436" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="885.25"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:106"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1115.8" interpolationType="linear"/>
+                <KeyFrameDouble frame="276" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="277" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="1115.8"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="60:107"><KeyedProperty propertyKey="14">
+                <KeyFrameDouble frame="0" value="1368.1" interpolationType="linear"/>
+                <KeyFrameDouble frame="102" value="1516" interpolationType="hold"/>
+                <KeyFrameDouble frame="103" value="-48.55" interpolationType="linear"/>
+                <KeyFrameDouble frame="1080" value="1368.1"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- Match assets/scene/home/island.svg and HomeSceneBackground at design width.
+         Keep the night, character, text and pager outside this transparent scene.
+         The island occludes snow below the ridge, so flakes disappear as they land. -->
+    <ComponentAsset artboardId="64:1" name="SnowIsland" id="64:6"/>
+    <Artboard name="SnowIsland" x="800" width="680" height="1491" clip="true" defaultStateMachineId="64:7" styleId="64:5" isComponent="true" includeInExport="true" id="64:1">
+        <LayoutComponentStyle id="64:5"/>
+        <Node name="Arrival" id="64:2" opacity="0">
+            <!-- Foreground snowfall has a single clock for the whole visit.
+                 Shore clips follow the island. The moving flakes cross both pines. -->
+            <Node name="Sky">
+                <NestedArtboard name="Snow" exportName="true" artboardId="60:1" id="64:4">
+                    <NestedStateMachine animationId="60:7"/>
+                </NestedArtboard>
+                <ClippingShape sourceId="64:10" fillRule="evenOdd"/>
+                <ClippingShape sourceId="64:11"/>
+            </Node>
+            <Node name="Forest" id="64:12" opacity="0">
+                <Node name="Low cloud arrival" exportName="true" opacity="0" id="64:13">
+                    <NestedArtboard name="Cloud by the trees" x="-10" y="624.2" scaleX="0.63" scaleY="0.63" artboardId="68:1" id="64:14"/>
+                </Node>
+                <Node name="Front root" exportName="true" y="949.75" id="64:15">
+                    <NestedArtboard name="Front pine" x="-2.98" y="-414.75" scaleX="0.525" scaleY="0.525" artboardId="66:1"/>
+                </Node>
+                <Node name="Rear root" exportName="true" y="964.5" id="64:16">
+                    <NestedArtboard name="Back pine" x="-0.66" y="-510.3" scaleX="0.525" scaleY="0.525" artboardId="65:1"/>
+                </Node>
+                <Node name="On the snow">
+                    <Node name="Front pine shade" exportName="true" x="150" y="920.6" rotation="-0.096" id="64:20">
+                        <Shape x="-1" scaleY="0.275">
+                            <Ellipse width="78" height="78"/>
+                            <Fill><RadialGradient endX="39">
+                                <GradientStop colorValue="6D435476" position="0"/>
+                                <GradientStop colorValue="33465F8D" position="0.39"/>
+                                <GradientStop colorValue="00465F8D" position="1"/>
+                            </RadialGradient></Fill>
+                        </Shape>
+                        <Shape x="-29" scaleY="0.205">
+                            <Ellipse width="222" height="222"/>
+                            <Fill><RadialGradient endX="111">
+                                <GradientStop colorValue="406081AF" position="0"/>
+                                <GradientStop colorValue="265F85BB" position="0.45"/>
+                                <GradientStop colorValue="005F85BB" position="1"/>
+                            </RadialGradient></Fill>
+                        </Shape>
+                    </Node>
+                    <Node name="Rear pine shade" exportName="true" x="47.5" y="943.2" rotation="-0.164" id="64:21">
+                        <Shape scaleY="0.28">
+                            <Ellipse width="86" height="86"/>
+                            <Fill><RadialGradient endX="43">
+                                <GradientStop colorValue="69425275" position="0"/>
+                                <GradientStop colorValue="2E485C82" position="0.42"/>
+                                <GradientStop colorValue="00485C82" position="1"/>
+                            </RadialGradient></Fill>
+                        </Shape>
+                        <Shape x="-24" scaleY="0.19">
+                            <Ellipse width="210" height="210"/>
+                            <Fill><RadialGradient endX="105">
+                                <GradientStop colorValue="466887B4" position="0"/>
+                                <GradientStop colorValue="266888B9" position="0.43"/>
+                                <GradientStop colorValue="006888B9" position="1"/>
+                            </RadialGradient></Fill>
+                        </Shape>
+                    </Node>
+                    <ClippingShape sourceId="64:22"/>
+                </Node>
+                <Shape x="321.16" y="1151.525" name="Snow surface" id="64:22">
+                    <Ellipse width="925" height="540.75"/>
+                </Shape>
+            </Node>
+            <Node name="Island" y="878" scaleX="0.5234796" scaleY="0.525" id="64:3">
+                <Shape x="613.5" y="521" name="Snow rim">
+                    <Ellipse width="1767" height="1032"/>
+                    <Stroke thickness="10"><SolidColor colorValue="4DAFC5AE"/></Stroke>
+                </Shape>
+                <Shape x="613.5" y="521" name="Snow cap">
+                    <Ellipse width="1777" height="1042"/>
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                </Shape>
+                <!-- Remove the hidden sand during the fade. Leave a one-pixel
+                     overlap under the rim to avoid an antialiasing seam. -->
+                <Node name="Shore">
+                    <Shape x="649.5" y="741.5" name="Sand">
+                        <Rectangle width="1299" height="863"/>
+                        <Fill><SolidColor colorValue="FFDBC8BF"/></Fill>
+                    </Shape>
+                    <ClippingShape sourceId="64:10" fillRule="evenOdd"/>
+                </Node>
+                <Shape name="Outside the snow" id="64:10">
+                    <Rectangle x="649.5" y="-400" width="1320" height="3200"/>
+                    <Ellipse x="613.5" y="521" width="1773" height="1038"/>
+                </Shape>
+                <Shape name="Above the shore" id="64:11">
+                    <Rectangle x="649.5" y="-750" width="1320" height="2500"/>
+                </Shape>
+            </Node>
+            <Node name="Mountain foot" y="1214.175" id="64:17" opacity="0">
+                <NestedArtboard name="Mountain and high cloud" artboardId="67:1" x="290.9" y="-753.375" scaleX="0.525" scaleY="0.525" id="64:18" isPaused="true">
+                    <NestedSimpleAnimation animationId="67:8" isPlaying="true"/>
+                </NestedArtboard>
+            </Node>
+        </Node>
+        <StateMachine name="Soft" id="64:7">
+            <!-- 0 = clear, 1 = grow once, 2 = revisit a fully grown scene. -->
+            <StateMachineNumber name="forest" value="0" id="64:23"/>
+            <StateMachineLayer name="Arrival">
+                <AnyState x="320" y="-120"/><ExitState x="480" y="-120"/>
+                <EntryState><StateTransition stateToId="64:8"/></EntryState>
+                <AnimationState x="180" animationId="64:9" id="64:8"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="Landscape">
+                <EntryState x="0" y="0"><StateTransition stateToId="64:24"/></EntryState>
+                <AnyState x="190" y="160">
+                    <StateTransition stateToId="64:24" duration="200"><TransitionNumberCondition inputId="64:23" value="0" opValue="equal"/></StateTransition>
+                    <StateTransition stateToId="64:25"><TransitionNumberCondition inputId="64:23" value="1" opValue="equal"/></StateTransition>
+                    <StateTransition stateToId="64:26"><TransitionNumberCondition inputId="64:23" value="2" opValue="equal"/></StateTransition>
+                </AnyState>
+                <ExitState x="655" y="0"/>
+                <AnimationState x="370" y="0" animationId="64:30" reset="true" id="64:24"/>
+                <AnimationState x="370" y="130" animationId="64:31" reset="true" id="64:25"/>
+                <AnimationState x="370" y="260" animationId="64:32" reset="true" id="64:26"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="Wind">
+                <AnyState x="120" y="-140"/><ExitState x="380" y="-140"/>
+                <EntryState><StateTransition stateToId="64:27"/></EntryState>
+                <AnimationState x="200" animationId="64:33" id="64:27"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <!-- A separate entry for a settled home scene. Keep host UI and actors above it. -->
+        <StateMachine name="Home" id="64:28">
+            <StateMachineLayer name="Winter">
+                <AnyState x="120" y="-140"/><ExitState x="380" y="-140"/>
+                <EntryState><StateTransition stateToId="64:29"/></EntryState>
+                <BlendStateDirect x="200" id="64:29">
+                    <BlendAnimationDirect animationId="64:34" blendSource="mixValue"/>
+                    <BlendAnimationDirect animationId="64:32" blendSource="mixValue"/>
+                    <BlendAnimationDirect animationId="64:35" blendSource="mixValue"/>
+                </BlendStateDirect>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation name="On shore" duration="1" id="64:34">
+            <KeyedObject objectId="64:2"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:3"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="878"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Open horizon" duration="1" id="64:30">
+            <KeyedObject objectId="64:12"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:17"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:18"><KeyedProperty propertyKey="895"><KeyFrameBool frame="0" value="true"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Growth" duration="57" id="64:31">
+            <KeyedObject objectId="64:17">
+                <KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:18"><KeyedProperty propertyKey="895"><KeyFrameBool frame="0" value="false"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:12"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:16">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="9" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="39" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:21">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="10" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.26" x2="0.51"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="28" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="9" value="0.24" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="39" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:15">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="21" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.175" y1="0.885" x2="0.32" y2="1.275"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="51" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:20">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="22" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.26" x2="0.51"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="39" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble frame="21" value="0.24" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="51" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:13">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="42" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="0" x2="0.55" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="57" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Grown" duration="1" id="64:32">
+            <KeyedObject objectId="64:12"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:13"><KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:15"><KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:16"><KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:17">
+                <KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:18"><KeyedProperty propertyKey="895"><KeyFrameBool frame="0" value="false"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="64:20">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:21">
+                <KeyedProperty propertyKey="16"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty propertyKey="18"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <!-- The home visit lasts longer. Give the low cloud room to drift
+             between the pines, without changing the guide's entrance. -->
+        <LinearAnimation name="Home breeze" duration="720" loopValue="loop" id="64:35">
+            <KeyedObject objectId="64:14">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="-10" interpolationType="cubic"><CubicEaseInterpolator x1="0.33" y1="0.52" x2="0.67" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" y1="0" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="540" value="-30" interpolationType="cubic"><CubicEaseInterpolator x1="0.33" y1="0" x2="0.67" y2="0.48"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="720" value="-10"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="641" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" x2="0.64"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="360" value="633.4" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" x2="0.64"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="720" value="641"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Low wind" duration="720" loopValue="loop" id="64:33">
+            <KeyedObject objectId="64:14">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="-10" interpolationType="cubic"><CubicEaseInterpolator x1="0.33" y1="0.52" x2="0.67" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="10" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" y1="0" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="540" value="-30" interpolationType="cubic"><CubicEaseInterpolator x1="0.33" y1="0" x2="0.67" y2="0.48"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="720" value="-10"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="639" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" y1="0" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="360" value="635.4" interpolationType="cubic"><CubicEaseInterpolator x1="0.36" y1="0" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="720" value="639"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Arrival" duration="30" id="64:9">
+            <KeyedObject objectId="64:2">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="64:3">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="926" interpolationType="cubic"><CubicEaseInterpolator x1="0.215" y1="0.61" x2="0.355" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="878"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <!-- Local X and tilt use matching curves. A quarter-cycle shift and mirrored
+         instances keep the flakes from moving as one. Angles are in radians. -->
+    <ComponentAsset artboardId="61:1" name="Grain" id="61:6"/>
+    <Artboard name="Grain" x="-250" width="96" height="32" styleId="61:5" id="61:1" isComponent="true" includeInExport="true">
+        <LayoutComponentStyle id="61:5"/>
+        <Shape x="48" y="16" name="Grain" id="61:2">
+            <Ellipse width="5.3" height="6.5"/>
+            <Fill><SolidColor colorValue="FFDAE9FF"/></Fill>
+        </Shape>
+        <LinearAnimation name="Drift" duration="180" loopValue="loop" id="61:7">
+            <KeyedObject objectId="61:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="70" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="26"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.6636" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="-0.3836" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="0.6636"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ComponentAsset artboardId="62:1" name="Fluff" id="62:6"/>
+    <Artboard name="Fluff" x="-250" y="150" width="96" height="32" styleId="62:5" id="62:1" isComponent="true" includeInExport="true">
+        <LayoutComponentStyle id="62:5"/>
+        <Node x="48" y="16" name="Fluff" id="62:2">
+            <Shape rotation="0.24">
+                <Ellipse width="10.8" height="14"/>
+                <Fill><SolidColor colorValue="FFF1F6FF"/></Fill>
+            </Shape>
+            <Shape opacity="0.16">
+                <Ellipse width="16" height="16"/>
+                <Fill><SolidColor colorValue="FFE7F3FF"/></Fill>
+            </Shape>
+        </Node>
+        <LinearAnimation name="Drift" duration="180" loopValue="loop" id="62:7">
+            <KeyedObject objectId="62:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="78" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="18"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="-0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="0.5236"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Glide" duration="180" loopValue="loop" id="62:8">
+            <KeyedObject objectId="62:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="48" interpolationType="cubic"><CubicEaseInterpolator x1="0.32" y1="0.503" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="45" value="78" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="135" value="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.68" y2="0.497"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="48"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.32" y1="0.503" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="45" value="-0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="135" value="0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.68" y2="0.497"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ComponentAsset artboardId="63:1" name="Crystal" id="63:6"/>
+    <Artboard name="Crystal" x="-250" y="300" width="104" height="32" styleId="63:5" id="63:1" isComponent="true" includeInExport="true">
+        <LayoutComponentStyle id="63:5"/>
+        <Node x="52" y="16" name="Crystal" id="63:2">
+            <Shape rotation="0.12">
+                <Rectangle width="4.6" height="26" cornerRadiusTL="2.3"/>
+                <Fill><SolidColor colorValue="FFFFFCF5"/></Fill>
+            </Shape>
+            <Shape rotation="1.1672">
+                <Rectangle width="4.6" height="24" cornerRadiusTL="2.3"/>
+                <Fill><SolidColor colorValue="FFFFFCF5"/></Fill>
+            </Shape>
+            <Shape rotation="2.2144">
+                <Rectangle width="4.6" height="24" cornerRadiusTL="2.3"/>
+                <Fill><SolidColor colorValue="FFFFFCF5"/></Fill>
+            </Shape>
+        </Node>
+        <LinearAnimation name="Drift" duration="180" loopValue="loop" id="63:7">
+            <KeyedObject objectId="63:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="88" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="16"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="-0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="0.5236"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation name="Glide" duration="180" loopValue="loop" id="63:8">
+            <KeyedObject objectId="63:2">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="52" interpolationType="cubic"><CubicEaseInterpolator x1="0.32" y1="0.503" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="45" value="88" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="135" value="16" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.68" y2="0.497"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="52"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.32" y1="0.503" x2="0.65" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="45" value="-0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.37" y1="0" x2="0.63" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="135" value="0.5236" interpolationType="cubic"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.68" y2="0.497"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="180" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

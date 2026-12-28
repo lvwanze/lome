@@ -55,6 +55,8 @@
 | `cloudbase/functions/letterChatSend/` | 吕宛泽 | M4.4 | 已落盘：`POST /api/v1/agent/letter_chat/send`（目录以 `letter` 开头才注入 `LETTER_MASTER_KEYS`），含 `common.js` 与同步副本 |
 | `cloudbase/functions/letterChatSync/` | 吕宛泽 | M4.4 | 已落盘：`GET /api/v1/agent/letter_chat/sync`（同上），含 `common.js` 与同步副本 |
 | `cloudbase/test/agent_letter_chat.test.js` | 吕宛泽 | M4.4 | 已落盘：慢信深聊契约 / 隔离 / 幂等 / 兜底 / 游标用例 |
+| `rive/welcome/`、`assets/rive/welcome.riv`、`docs/welcome/` | 范嘉博 | 首次引导 W1–W3 | 雪景工程、三幕节奏表与截图。汤圆醒来和跨页动作在 `rive/tangyuan/`，首页默认交互仍按 R9 分工维护 |
+| `rive/hearth/` | 范嘉博 | 首页围炉动效 | 雪夜围炉合成与时序。首页页面接入和 R9.4 仍归申金玄 |
 
 > 后续 PR 新建文件时在此表最下方追加一行；不单独开登记文档。
 
