@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lome/styles/app_colors.dart';
 import 'package:lome/styles/app_text_styles.dart';
@@ -9,6 +11,7 @@ import 'package:lome/widgets/app_state_view.dart';
 import 'package:lome/widgets/app_toast.dart';
 import 'package:lome/widgets/glass_back_button.dart';
 import 'package:lome/widgets/rive_character.dart';
+import 'package:lome/widgets/tangyuan_bubble.dart';
 
 /// 组件预览页（/gallery）。新组件先在这里自测，再进业务页面。
 class AppGalleryPage extends StatelessWidget {
@@ -28,6 +31,7 @@ class AppGalleryPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppTextStyles.spacingL),
         children: [
+          _section('汤圆气泡 · C1（四态 / 用户气泡 / 输入胶囊）', const [_TangyuanExamples()]),
           _section('慢信拆信 · Rive 演示（16 画板可切换）', [
             Text(
               '真按钮驱动 peel / open / pull / reset：揭下封口贴 → 打开信封 → 拉出信纸。'
@@ -476,6 +480,338 @@ class AppGalleryPage extends StatelessWidget {
 
   String _hex(Color color) =>
       '#${color.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0').substring(2)}';
+}
+
+class _TangyuanExamples extends StatefulWidget {
+  const _TangyuanExamples();
+
+  @override
+  State<_TangyuanExamples> createState() => _TangyuanExamplesState();
+}
+
+class _TangyuanExamplesState extends State<_TangyuanExamples> {
+  static const _frameWidth = 390.0;
+  static const _shortReply = '一起读读这一段吧。';
+  static const _reply = '这封信里有没有一句话，让你想起了很久以前的事？';
+  static const _longReply = '如果能给那时的自己写封信，你最想告诉他哪件小事？';
+  static const _demoWait = Duration(milliseconds: 1800);
+  static const _replyWait = Duration(milliseconds: 1500);
+  static const _historyHeight = 372.0;
+
+  int _count = 0;
+  TangyuanBubbleStatus _demo = TangyuanBubbleStatus.idle;
+  TangyuanBubbleStatus _retry = TangyuanBubbleStatus.failed;
+  Timer? _demoTimer;
+  final _pending = <Timer>{};
+  final _messages = ScrollController();
+  final _turns = <({String user, String? reply})>[
+    (user: '我反复读了信里的最后一句。', reply: '再读那句话的时候，你想起了什么？'),
+  ];
+
+  Timer _later(Duration delay, VoidCallback update) {
+    late final Timer timer;
+    timer = Timer(delay, () {
+      _pending.remove(timer);
+      setState(update);
+    });
+    _pending.add(timer);
+    return timer;
+  }
+
+  void _play() {
+    setState(() {
+      _count++;
+      _demo = TangyuanBubbleStatus.thinking;
+    });
+    _demoTimer = _later(_demoWait, () => _demo = TangyuanBubbleStatus.answered);
+  }
+
+  void _reset() {
+    _demoTimer?.cancel();
+    _pending.remove(_demoTimer);
+    setState(() {
+      _count = 0;
+      _demo = TangyuanBubbleStatus.idle;
+    });
+  }
+
+  void _tryAgain() {
+    if (_retry == TangyuanBubbleStatus.answered) {
+      setState(() => _retry = TangyuanBubbleStatus.failed);
+      return;
+    }
+    setState(() => _retry = TangyuanBubbleStatus.thinking);
+    _later(_replyWait, () => _retry = TangyuanBubbleStatus.answered);
+  }
+
+  void _send(String text) {
+    final index = _turns.length;
+    setState(() => _turns.add((user: text, reply: null)));
+    if (_messages.hasClients) _messages.jumpTo(0);
+    _later(_replyWait, () {
+      _turns[index] = (user: text, reply: '如果写封回信，你想怎么开头？');
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final timer in _pending) {
+      timer.cancel();
+    }
+    _messages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final examples = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _block('A', '四态陈列', _states(), '对照待机呼吸、思考扫光和长短句换行。点失败气泡可以重试。'),
+            const SizedBox(height: AppTextStyles.spacingL),
+            _block('B', '交互演练', _playground(), '点一下，球会展开成气泡，回复后停住。连点三次只计一次。'),
+          ],
+        );
+        final conversation = SizedBox(
+          width: _frameWidth,
+          child: _block(
+            'C',
+            '单人深聊示意',
+            _conversation(),
+            '试着输入一句话，查看右侧消息和左侧的本地模拟回复。',
+          ),
+        );
+        const gap = AppTextStyles.spacingL;
+        if (constraints.maxWidth < 1024) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [examples, const SizedBox(height: gap), conversation],
+          );
+        }
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1240),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: examples),
+              const SizedBox(width: gap),
+              conversation,
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _block(String letter, String title, Widget child, String caption) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: AppTextStyles.spacingL,
+              height: AppTextStyles.spacingL,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.babyBlue,
+              ),
+              child: Text(
+                letter,
+                style: AppTextStyles.navLabel.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppTextStyles.spacingS),
+            Text(
+              title,
+              style: AppTextStyles.navLabel.copyWith(
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTextStyles.spacingS),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppTextStyles.spacingM),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTextStyles.spacingL),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.babyBlue.withValues(alpha: .66),
+                AppColors.surfaceSheet,
+                AppColors.babyBlue.withValues(alpha: .46),
+              ],
+            ),
+          ),
+          child: child,
+        ),
+        const SizedBox(height: AppTextStyles.spacingS),
+        Text(
+          caption,
+          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+
+  Widget _states() {
+    Widget sample(String name, TangyuanBubble bubble) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        bubble,
+        const SizedBox(height: AppTextStyles.spacingS),
+        Text(
+          name,
+          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+
+    final samples = [
+      sample('待机', const TangyuanBubble(status: TangyuanBubbleStatus.idle)),
+      sample('思考', const TangyuanBubble(status: TangyuanBubbleStatus.thinking)),
+      sample(
+        '输出 · 短句',
+        const TangyuanBubble(
+          status: TangyuanBubbleStatus.answered,
+          text: _shortReply,
+        ),
+      ),
+      sample(
+        '输出 · 长文',
+        const TangyuanBubble(
+          status: TangyuanBubbleStatus.answered,
+          text: _longReply,
+        ),
+      ),
+      sample(
+        switch (_retry) {
+          TangyuanBubbleStatus.answered => '重试成功 · 点按还原',
+          TangyuanBubbleStatus.thinking => '正在重试',
+          _ => '失败',
+        },
+        TangyuanBubble(
+          status: _retry,
+          text: _retry == TangyuanBubbleStatus.answered ? '这次听清啦。' : '',
+          onTap: _tryAgain,
+        ),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 560) {
+          return Wrap(
+            spacing: AppTextStyles.spacingL,
+            runSpacing: AppTextStyles.spacingM,
+            children: samples,
+          );
+        }
+        // 每一列保留自己的位置，胶囊拉长或重试时不挤动旁边的样例。
+        return Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: samples[0]),
+                Expanded(flex: 2, child: samples[1]),
+                Expanded(flex: 2, child: samples[2]),
+              ],
+            ),
+            const SizedBox(height: AppTextStyles.spacingM),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: samples[3]),
+                Expanded(flex: 2, child: samples[4]),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _playground() {
+    final bubble = TangyuanBubble(
+      status: _demo,
+      text: _demo == TangyuanBubbleStatus.answered ? _reply : '',
+      onTap: _play,
+    );
+    final controls = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppTextStyles.spacingS,
+      children: [
+        Text('点击计数 $_count', style: AppTextStyles.navLabel),
+        TextButton.icon(
+          onPressed: _reset,
+          style: TextButton.styleFrom(foregroundColor: AppColors.textPrimary),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('重置'),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stage = ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 96),
+          child: Align(alignment: Alignment.topLeft, child: bubble),
+        );
+        if (constraints.maxWidth >= 520) {
+          return Row(children: [Expanded(child: stage), controls]);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [stage, controls],
+        );
+      },
+    );
+  }
+
+  Widget _conversation() {
+    return Column(
+      children: [
+        SizedBox(
+          height: _historyHeight,
+          child: SingleChildScrollView(
+            controller: _messages,
+            reverse: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _historyHeight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, turn) in _turns.indexed) ...[
+                    UserMessageBubble(text: turn.user),
+                    const SizedBox(height: AppTextStyles.spacingM),
+                    TangyuanBubble(
+                      status:
+                          turn.reply == null
+                              ? TangyuanBubbleStatus.thinking
+                              : TangyuanBubbleStatus.answered,
+                      text: turn.reply ?? '',
+                      showFootnote: index == _turns.length - 1,
+                    ),
+                    const SizedBox(height: AppTextStyles.spacingL),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppTextStyles.spacingM),
+        TangyuanInputBar(onSend: _send),
+      ],
+    );
+  }
 }
 
 /// 试装舞台：液态玻璃要有彩色背板才看得出模糊与高光，
